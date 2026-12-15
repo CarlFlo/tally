@@ -88,6 +88,10 @@ Labels are user-facing behavior and part of the testable interface. Dynamic vali
 
 Stable accessibility contracts improve assistive technology support and make browser tests less brittle at the same time.
 
+### Check the whole header when adding controls
+
+Moving a trigger can push a neighboring dropdown past the viewport edge even when every button still fits. Anchor wide panels to the header on narrow screens and allow for the scrollbar and any minimum page width. Test the bounds of each open panel, since a visible trigger alone does not prove its contents are reachable.
+
 ## Async work, networking, and performance
 
 ### Bound concurrency and queues

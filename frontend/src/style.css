@@ -2531,7 +2531,7 @@ td .table-error {
   color: var(--muted);
   font-size: 10px;
 }
-.theme-options > button.selected {
+.theme-options > button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-bg);

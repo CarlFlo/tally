@@ -30,6 +30,7 @@ import { Notice, type Toast } from "./Notice";
 import { CalendarPage } from "./pages/Calendar";
 import { AddShow, ShowPage, ShowsPage } from "./pages/Shows";
 import { PasswordGate } from "./PasswordGate";
+import { HeaderAppearance } from "./ProfileAppearance";
 import { ProfilePicker } from "./ProfilePicker";
 import { RegisterProfile } from "./RegisterProfile";
 import { queryKeys } from "./queryKeys";
@@ -296,6 +297,7 @@ function App() {
                 </div>
                 <div className="topbar-right">
                   <InboxDropdown />
+                  <HeaderAppearance />
                   <HeaderProfileMenu />
                 </div>
               </header>

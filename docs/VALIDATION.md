@@ -40,6 +40,8 @@ External-service protocol tests use local fixtures or in-memory requesters. Vali
 
 Run the production frontend build and the focused browser tests. Run the full Playwright suite before finalizing a branch that changes shared navigation, dialogs, state management, localization, live updates, settings, or reusable components.
 
+For appearance changes, verify that the header and Account agree after a save, preserve profile drafts and leave the login theme alone. Check persistence after reload, failed saves, keyboard dismissal and the bounds of all three header menus on narrow screens.
+
 For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation.
 
 When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
