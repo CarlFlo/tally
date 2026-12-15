@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 67
+    "catalogVersion": 68
   },
   "common": {
     "save": "Save",
@@ -158,6 +158,8 @@
     "fridayShort": "FRI",
     "saturdayShort": "SAT",
     "noRangeTitle": "A little breathing room",
+    "noMatches": "No episodes match this filter",
+    "filterHelp": "Show all episodes to see the other releases in this period.",
     "noRangeHelp": "No episodes in this date range. Your followed shows will appear here when they air.",
     "upcoming": "Upcoming",
     "favoriteLabel": "Favorite",
@@ -979,6 +981,7 @@
     "emptyTitle": "Your next obsession starts here.",
     "explore": "Explore shows",
     "tryFilter": "Try a different filter.",
+    "clearFilters": "Clear filters",
     "emptyHelp": "Follow a show to bring every episode, special, and upcoming premiere into your space.",
     "favorites": "Favorites",
     "watchedProgress": "{{watched}} of {{total}} watched",

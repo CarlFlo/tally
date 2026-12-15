@@ -55,12 +55,13 @@ export function CalendarGrid({
                   watched = episodes.every((ep) => ep.watched),
                   downloaded = episodes.every((ep) => ep.downloaded),
                   favorite = episodes.some((ep) => ep.favorite),
-                  completed = watched || downloaded;
+                  completed = watched || downloaded,
+                  label = releaseLabel(episodes);
                 return (
                   <button
                     className={`calendar-episode ${completed ? "completed" : favorite ? "favorite" : ""}`}
                     key={episode.show_id}
-                    title={`${episode.show_name}: ${releaseLabel(episodes)}`}
+                    title={`${episode.show_name}: ${label}`}
                     onClick={() => select(episodes)}
                   >
                     <strong>
@@ -75,7 +76,7 @@ export function CalendarGrid({
                       {episode.show_name}
                     </strong>
                     <span className="release-codes">
-                      {releaseLabel(episodes)}
+                      {label}
                       <span className="calendar-state-icons">
                         {downloaded && <Download size={11} aria-label={t("calendar.downloaded")} />}
                         {watched && <Check size={11} aria-label={t("calendar.watched")} />}

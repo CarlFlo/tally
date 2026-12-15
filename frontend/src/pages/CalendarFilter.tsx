@@ -1,6 +1,7 @@
 import { Check, ChevronDown, ListFilter } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { usePopover } from "../usePopover";
 
 const options = ["all", "unwatched", "watched"] as const;
 
@@ -12,27 +13,28 @@ export function CalendarFilter({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const { open, setOpen, root, trigger } = usePopover();
+  const active = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (open) active.current?.focus();
+  }, [open]);
   const selected = t(`calendar.${value === "all" ? "allEpisodes" : value}`);
 
-  useEffect(() => {
-    function close(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-
   return (
-    <div className="calendar-filter-menu" ref={ref}>
+    <div className="calendar-filter-menu" ref={root}>
       <button
+        ref={trigger}
         type="button"
         className="calendar-filter-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
         onClick={() => setOpen(!open)}
-        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       >
         <ListFilter size={15} />
         {selected}
@@ -43,16 +45,29 @@ export function CalendarFilter({
           className="calendar-filter-options"
           role="listbox"
           aria-label={t("calendar.filter")}
+          onKeyDown={(event) => {
+            const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+            const index = buttons.findIndex((button) => button === event.target);
+            if (event.key === "ArrowDown") buttons[(index + 1) % buttons.length].focus();
+            else if (event.key === "ArrowUp") buttons[(index + buttons.length - 1) % buttons.length].focus();
+            else if (event.key === "Home") buttons[0].focus();
+            else if (event.key === "End") buttons[buttons.length - 1].focus();
+            else return;
+            event.preventDefault();
+          }}
         >
           {options.map((key) => (
             <button
               key={key}
+              ref={value === key ? active : undefined}
+              tabIndex={value === key ? 0 : -1}
               type="button"
               role="option"
               aria-selected={value === key}
               onClick={() => {
                 onChange(key);
                 setOpen(false);
+                trigger.current?.focus();
               }}
             >
               <span>{t(`calendar.${key === "all" ? "allEpisodes" : key}`)}</span>

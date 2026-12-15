@@ -65,6 +65,10 @@ The shared logo uses the browser's local calendar and switches seasonal artwork 
 
 React Query owns server-read caching, deduplication, invalidation, and AbortSignals. Imperative actions that can be superseded use explicit latest-request ownership. Shared API transport is bounded so rapid navigation cannot create unbounded concurrent work or queues.
 
+Calendar uses the same period calculation for navigation and prefetching. It groups releases by the profile's timezone and discards date padding before applying the watched filter to the grid, agenda and upcoming list. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+
+Discovery checks follow status only for the TVmaze IDs in the response. While a new search term settles, the dialog releases the previous query and hides its actions. Pending library changes take precedence over cached search results.
+
 Components clean up dialogs, listeners, observers, timers, subscriptions, and asynchronous work on unmount. Durable writes may complete after navigation, but callbacks from an abandoned page must not mutate or navigate the newly active page.
 
 Overlays that are meaningful navigation state should participate in browser history. For example, opening Calendar show details pushes overlay state so browser Back closes the overlay before leaving the Calendar page.

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -36,22 +37,29 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
   const [optimistic, setOptimistic] = useState<Record<number, boolean>>({});
   const desired = useRef<Record<number, boolean>>({});
   const chains = useRef(new Map<number, Promise<void>>());
-  const versions = useRef(new Map<number, number>());
   const seen = useRef(new Set<string>());
-  const previous = useRef("");
   const actions = useQuery<Action[]>({
     queryKey: queryKeys.showActions(boot.profile?.id),
     queryFn: ({ signal }) =>
       api("/show-actions", "GET", undefined, signal),
     enabled: !!boot.profile && !boot.restricted,
   });
+  const { follows, pending } = useMemo(() => {
+    const follows = new Map<number, boolean>();
+    let pending = 0;
+    for (const action of actions.data ?? []) {
+      const queued = action.status === "queued" || action.status === "running";
+      if (queued) pending++;
+      follows.set(action.external_id, queued ? !!action.desired : !!action.followed);
+    }
+    return { follows, pending };
+  }, [actions.data]);
+
   function submit(r: Candidate, follow: boolean) {
     const id = r.show.id;
-    const version = (versions.current.get(id) || 0) + 1;
-    versions.current.set(id, version);
     desired.current[id] = follow;
     setOptimistic((old) => ({ ...old, [id]: follow }));
-    const next = (chains.current.get(id) || Promise.resolve()).then(
+    const next: Promise<void> = (chains.current.get(id) || Promise.resolve()).then(
       async () => {
         try {
           await api("/show-actions", "POST", {
@@ -63,7 +71,7 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
         } catch (e) {
           notify((e as Error).message, true, () => submit(r, follow));
         } finally {
-          if (versions.current.get(id) === version) {
+          if (chains.current.get(id) === next) {
             delete desired.current[id];
             setOptimistic((old) => {
               const copy = { ...old };
@@ -78,13 +86,12 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
     chains.current.set(id, next);
   }
   useEffect(() => {
-    const signature = JSON.stringify(actions.data);
-    if (signature === previous.current) return;
-    previous.current = signature;
-    for (const action of actions.data || []) {
-      const token = `${action.external_id}:${action.revision}`;
-      if (action.status === "failed" && !seen.current.has(token)) {
-        seen.current.add(token);
+    const failures = new Set<string>();
+    for (const action of actions.data ?? []) {
+      if (action.status !== "failed") continue;
+      const token = `${boot.profile?.id}:${action.external_id}:${action.revision}`;
+      failures.add(token);
+      if (!seen.current.has(token)) {
         notify(action.error || t("library.updateFailed", { name: action.name }), true, () =>
           submit(
             {
@@ -96,24 +103,18 @@ export function LibraryActionsProvider({ children }: { children: ReactNode }) {
         );
       }
     }
-  }, [actions.data]);
+    seen.current = failures;
+  }, [actions.data, boot.profile?.id]);
+
   function followed(r: Candidate) {
-    if (r.show.id in optimistic) return optimistic[r.show.id];
-    const action = actions.data?.find((a) => a.external_id === r.show.id);
-    return action
-      ? ["queued", "running"].includes(action.status)
-        ? !!action.desired
-        : !!action.followed
-      : !!r.followed;
+    return optimistic[r.show.id] ?? follows.get(r.show.id) ?? r.followed;
   }
   return (
     <Context.Provider
       value={{
         followed,
         toggle: (r) => submit(r, !(desired.current[r.show.id] ?? followed(r))),
-        pending: (actions.data || []).filter((a) =>
-          ["queued", "running"].includes(a.status),
-        ).length,
+        pending,
       }}
     >
       {children}

@@ -128,6 +128,10 @@ Filesystem watchers and similar long-lived event sources can fail, close their c
 
 A watcher is an optimization for freshness, not a second source of truth. If watching is unavailable, the application should remain usable even if freshness requires a later explicit revisit or refresh.
 
+### Match database work to the question
+
+An existence check or a few result badges can silently inherit the cost of reading a whole library. Use indexed existence checks scoped to the current profile and the IDs on screen. Benchmark a small result against a large fixture, record allocations and verify that another profile's records cannot affect the response.
+
 ### Isolate frequently changing state
 
 Do not rerender a large page subtree for a one-second countdown or similarly small changing value. Keep high-frequency state close to the component that displays it.

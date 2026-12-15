@@ -437,23 +437,24 @@ export function localDay(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 export function episodeDay(e: Episode, timezone: string) {
-  if (!e.airstamp || !Number.isFinite(new Date(e.airstamp).getTime()))
-    return e.airdate;
+  const stamp = Date.parse(e.airstamp);
+  if (!Number.isFinite(stamp)) return e.airdate;
   return dateTimeFormatter("en-CA", {
     timeZone: timezone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(e.airstamp));
+  }).format(stamp);
 }
 export function timeLabel(e: Episode, prefs: Prefs) {
-  return e.airstamp && Number.isFinite(new Date(e.airstamp).getTime())
+  const stamp = Date.parse(e.airstamp);
+  return Number.isFinite(stamp)
     ? dateTimeFormatter(displayLocale(i18n.resolvedLanguage), {
         timeZone: prefs.timezone,
         hour: "numeric",
         minute: "2-digit",
         hour12: prefs.time_format === "12h",
-      }).format(new Date(e.airstamp))
+      }).format(stamp)
     : i18n.t("calendar.timeTBA");
 }
 export function dateLabel(value: number | string | null) {

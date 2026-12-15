@@ -46,6 +46,10 @@ For Statistics, check that the chart and totals cover the same 30 UTC days. Test
 
 For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation.
 
+Check that changing the discovery query immediately removes stale actions and that clearing it cancels pending work. My Shows must distinguish a failed load, an empty library and a filter with no matches.
+
+For Calendar, verify that Next reuses the prefetched range and that an empty period can check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
+
 When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
 
 Check grouped admin links at desktop and mobile widths, including the active destination, heading alignment and navigation between Operations and Settings. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft.
@@ -57,6 +61,8 @@ Run `go test ./...` and `go vet ./...`. Use `go test -race ./...` for concurrenc
 For shared database row handling, compare `go test ./internal/database -run '^$' -bench BenchmarkRows100 -benchmem -count=3` on the same machine and verify independent row values, including binary data and nulls.
 
 For changes to library progress queries, compare `go test ./internal/api -run '^$' -bench '^BenchmarkLibraryShows$' -benchmem` on the same machine and fixture. Verify counts separately for shared shows, shows without episodes and unreleased episodes.
+
+Use `BenchmarkShowPresence` to measure the Calendar onboarding check on the same library fixture. `BenchmarkSearchResults` measures follow status and response encoding for ten search results with 1,000 followed shows. Both benchmarks exclude external requests.
 
 ### Database, migrations, and backups
 

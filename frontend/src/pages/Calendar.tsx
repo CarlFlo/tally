@@ -17,7 +17,6 @@ import {
   api,
   Empty,
   episodeCode,
-  episodeDay,
   EpisodeDrawer,
   ErrorState,
   localDay,
@@ -26,8 +25,8 @@ import {
   useApp,
   useLocal,
   type Episode,
-  type Show,
 } from "../lib";
+import { calendarRange, calendarReleases, movePeriod } from "../calendarReleases";
 import { useNow } from "../releaseTime";
 import { dateTimeFormatter, displayLocale } from "../dateFormatting";
 import { CalendarGrid } from "./CalendarGrid";
@@ -51,37 +50,21 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   const today = new Date(todayKey + "T12:00:00");
   const [date, setDate] = useState(today);
   const [view, setView] = useState(prefs.calendar_view || "month");
-  const [group, setGroup] = useState<string[]>([]);
+  const [group, setGroup] = useState<Set<string> | null>(null);
   const [filter, setFilter] = useState("all");
   const [expanded, setExpanded] = useState<string[]>([]);
   const calendarSection = useRef<HTMLElement | null>(null);
   const [calendarHeight, setCalendarHeight] = useState<number>();
-  const shows = useLocal<Show[]>("shows", "/shows");
-  const { start, end, days } = useMemo(() => {
-    const start = new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      view === "month" ? 1 : date.getDate(),
-      12,
-    );
-    if (view !== "agenda")
-      start.setDate(
-        start.getDate() - ((start.getDay() - prefs.week_start + 7) % 7),
-      );
-    const count = view === "month" ? 42 : view === "week" ? 7 : 30;
-    const end = new Date(start);
-    end.setDate(end.getDate() + count);
-    return {
-      start,
-      end,
-      days: Array.from({ length: count }, (_, i) => {
-        const d = new Date(start);
-        d.setDate(d.getDate() + i);
-        return d;
-      }),
-    };
+  const { start, days, from, to, path, prefetchPath } = useMemo(() => {
+    const range = calendarRange(date, view, prefs.week_start);
+    const next = calendarRange(movePeriod(date, view, 1), view, prefs.week_start);
+    const days = Array.from({ length: range.count }, (_, i) => {
+      const day = new Date(range.start);
+      day.setDate(day.getDate() + i);
+      return day;
+    });
+    return { ...range, days, prefetchPath: next.path };
   }, [date, view, prefs.week_start]);
-  const path = `/calendar?from=${localDay(start)}&to=${localDay(end)}`;
   const activePath = useRef(path);
   activePath.current = path;
   const episodes = useQuery<Episode[]>({
@@ -89,6 +72,9 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
     queryFn: ({ signal }) => api(path, "GET", undefined, signal),
     placeholderData: (prev) => prev,
   });
+  const checkLibrary = view !== "agenda" && !episodes.isPlaceholderData && episodes.data?.length === 0;
+  const presence = useLocal<{ has_shows: boolean }>("shows", "/shows/presence", checkLibrary);
+  const showOnboarding = checkLibrary && presence.data?.has_shows === false;
   useEffect(() => {
     const node = calendarSection.current;
     if (!node) return;
@@ -97,12 +83,8 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
     const observer = new ResizeObserver(updateHeight);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [view, episodes.data?.length, shows.data?.length]);
+  }, []);
   useEffect(() => {
-    const from = new Date(end);
-    const to = new Date(end);
-    to.setDate(to.getDate() + 42);
-    const prefetchPath = `/calendar?from=${localDay(from)}&to=${localDay(to)}`;
     const queryKey = queryKeys.calendar(prefetchPath);
     void cache.prefetchQuery({
       queryKey,
@@ -112,7 +94,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
       if (activePath.current !== prefetchPath)
         void cache.cancelQueries({ queryKey, exact: true, type: "inactive" });
     };
-  }, [localDay(end), cache]);
+  }, [prefetchPath, cache]);
   const all = episodes.data || [];
   const overlayEpisodeId =
     new URLSearchParams(location.search).get("episode") || undefined;
@@ -129,34 +111,16 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   function closeEpisode() {
     if (overlayEpisodeId) navigate(-1);
   }
-  const filtered = all.filter(
-    (e) =>
-      filter === "all" || (filter === "unwatched" ? !e.watched : !!e.watched),
-  );
-  const byDay = new Map<string, Episode[]>();
-  for (const ep of filtered) {
-    const key = episodeDay(ep, prefs.timezone);
-    const group = byDay.get(key);
-    if (group) group.push(ep);
-    else byDay.set(key, [ep]);
-  }
-  const inRange = all.filter((e) => {
-    const key = episodeDay(e, prefs.timezone);
-    return key >= localDay(start) && key < localDay(end);
-  });
-  const upcoming = inRange.filter(
-    (e) => episodeDay(e, prefs.timezone) >= todayKey,
+  const { byDay, upcoming, latest, hasHidden, hasHiddenUpcoming } = useMemo(
+    () => calendarReleases(episodes.data ?? [], prefs.timezone, from, to, todayKey, filter),
+    [episodes.data, prefs.timezone, from, to, todayKey, filter],
   );
   function move(direction: number) {
-    const next = new Date(date);
-    if (view === "month") {
-      next.setDate(1);
-      next.setMonth(next.getMonth() + direction);
-    } else
-      next.setDate(next.getDate() + (view === "week" ? 7 : 30) * direction);
-    setDate(next);
+    setExpanded([]);
+    setDate((current) => movePeriod(current, view, direction));
   }
   async function changeView(next: string) {
+    if (view === next && prefs.calendar_view === next) return;
     setView(next);
     try {
       await api("/preferences", "PATCH", { calendar_view: next });
@@ -165,10 +129,12 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
       notify((e as Error).message, true);
     }
   }
-  const heading =
-    view === "week"
-      ? `${start.toLocaleDateString(displayLocale(i18n.resolvedLanguage), { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(displayLocale(i18n.resolvedLanguage), { month: "short", day: "numeric" })}`
-      : date.toLocaleDateString(displayLocale(i18n.resolvedLanguage), { month: "long", year: "numeric" });
+  const locale = displayLocale(i18n.resolvedLanguage);
+  const heading = view === "month"
+    ? dateTimeFormatter(locale, { month: "long", year: "numeric" }).format(date)
+    : dateTimeFormatter(locale, { month: "short", day: "numeric" }).formatRange(start, days[days.length - 1]);
+  const weekday = dateTimeFormatter(locale, { weekday: "short" });
+  const agendaDay = dateTimeFormatter(locale, { month: "short", weekday: "short" });
   return (
     <div className="page calendar-page">
       <PageHeader
@@ -201,7 +167,10 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                   <ChevronRight size={18} />
                 </button>
               </div>
-              <button className="button small" onClick={() => setDate(today)}>
+              <button className="button small" onClick={() => {
+                setExpanded([]);
+                setDate(today);
+              }}>
                 {t("calendar.today")}
               </button>
               <h2>{heading}</h2>
@@ -231,20 +200,9 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
           <div className={"calendar-board view-" + view}>
             {view !== "agenda" && (
               <div className="weekdays">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <span key={i}>
-                    {new Intl.DateTimeFormat(displayLocale(i18n.resolvedLanguage), {
-                      weekday: "short",
-                    })
-                      .format(
-                        new Date(
-                          2026,
-                          8,
-                          13 + ((i + prefs.week_start) % 7),
-                          12,
-                        ),
-                      )
-                      .toLocaleUpperCase(displayLocale(i18n.resolvedLanguage))}
+                {days.slice(0, 7).map((day) => (
+                  <span key={localDay(day)}>
+                    {weekday.format(day).toLocaleUpperCase(locale)}
                   </span>
                 ))}
               </div>
@@ -263,10 +221,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                       >
                         <strong>{d.getDate()}</strong>
                         <span>
-                          {d.toLocaleDateString(displayLocale(i18n.resolvedLanguage), {
-                            month: "short",
-                            weekday: "short",
-                          })}
+                          {agendaDay.format(d)}
                         </span>
                       </div>
                       <div>
@@ -309,12 +264,17 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                       </div>
                     </div>
                   ))}
-                {!filtered.length && (
+                {!byDay.size && !episodes.isFetching && !episodes.error && (
                   <Empty
                     icon={<CalendarDays size={28} />}
-                    title={t("calendar.noRangeTitle")}
+                    title={t(hasHidden ? "calendar.noMatches" : "calendar.noRangeTitle")}
+                    action={hasHidden && (
+                      <button className="button small" onClick={() => setFilter("all")}>
+                        {t("calendar.allEpisodes")}
+                      </button>
+                    )}
                   >
-{t("calendar.noRangeHelp")}
+                    {t(hasHidden ? "calendar.filterHelp" : "calendar.noRangeHelp")}
                   </Empty>
                 )}
               </div>
@@ -331,7 +291,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                 select={(entries) =>
                   entries.length === 1
                     ? selectEpisode(entries[0])
-                    : setGroup(entries.map((ep) => ep.id))
+                    : setGroup(new Set(entries.map((ep) => ep.id)))
                 }
               />
             )}
@@ -352,7 +312,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
               </span>
             </div>
           </div>
-          {view !== "agenda" && shows.data?.length === 0 && (
+          {showOnboarding && (
             <div className="calendar-onboarding">
               <span className="mini-orbit">
                 <Tv size={21} />
@@ -369,21 +329,23 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
           )}
         </section>
         <CalendarHorizon
-          episodes={upcoming}
+          days={upcoming}
+          latest={latest}
+          filtered={hasHiddenUpcoming}
           prefs={prefs}
           today={todayKey}
           select={selectEpisode}
           maxHeight={calendarHeight}
         />
       </div>
-      {!!group.length && (
+      {group && (
         <ReleaseGroupDialog
-          episodes={all.filter((ep) => group.includes(ep.id))}
+          episodes={all.filter((ep) => group.has(ep.id))}
           select={(episode) => {
-            setGroup([]);
+            setGroup(null);
             selectEpisode(episode);
           }}
-          close={() => setGroup([])}
+          close={() => setGroup(null)}
         />
       )}
       {selected && (
