@@ -28,10 +28,6 @@ import { Logo } from "./Logo";
 import { LiveUpdates } from "./LiveUpdates";
 import { Notice, type Toast } from "./Notice";
 import { CalendarPage } from "./pages/Calendar";
-import { SearchPage } from "./pages/Search";
-import { DownloadsPage } from "./pages/Downloads";
-import { TorrentAutomationPage } from "./pages/TorrentAutomation";
-import { PreviousTorrentRunsPage } from "./pages/PreviousTorrentRuns";
 import { AddShow, ShowPage, ShowsPage } from "./pages/Shows";
 import { PasswordGate } from "./PasswordGate";
 import { ProfilePicker } from "./ProfilePicker";
@@ -44,6 +40,18 @@ import "./style.css";
 import "./activity.css";
 import "./workspace.css";
 
+const SearchPage = lazy(() =>
+  import("./pages/Search").then((module) => ({ default: module.SearchPage })),
+);
+const DownloadsPage = lazy(() =>
+  import("./pages/Downloads").then((module) => ({ default: module.DownloadsPage })),
+);
+const TorrentAutomationPage = lazy(() =>
+  import("./pages/TorrentAutomation").then((module) => ({ default: module.TorrentAutomationPage })),
+);
+const PreviousTorrentRunsPage = lazy(() =>
+  import("./pages/PreviousTorrentRuns").then((module) => ({ default: module.PreviousTorrentRunsPage })),
+);
 const LogsPage = lazy(() =>
   import("./pages/Logs").then((module) => ({ default: module.LogsPage })),
 );

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus, Search, Star, X } from "lucide-react";
 import { api, Busy, Dialog, Empty, ErrorState, Poster, useApp } from "../lib";
-import { useLibraryActions } from "../LibraryActions";
+import { useLibraryActions, type Candidate } from "../LibraryActions";
 import { queryKeys } from "../queryKeys";
 import { useDebouncedValue } from "../useDebouncedValue";
 
@@ -37,18 +37,20 @@ export function AddShow({ onClose }: { onClose: () => void }) {
   });
   const browsing = !query.trim();
   const results = browsing ? suggestions : search;
-  const button = (result: any) => (
-    <button
-      className={
-        "button small " + (library.followed(result) ? "added" : "primary")
-      }
-      aria-pressed={library.followed(result)}
-      onClick={() => library.toggle(result)}
-    >
-      {library.followed(result) ? <Check size={17} /> : <Plus size={17} />}
-      <span>{library.followed(result) ? t("discovery.added") : t("common.add")}</span>
-    </button>
-  );
+  function addButton(result: Candidate) {
+    const followed = library.followed(result);
+    return (
+      <button
+        type="button"
+        className={`button small discovery-action ${followed ? "added" : "primary"}`}
+        aria-pressed={followed}
+        onClick={() => library.toggle(result)}
+      >
+        {followed ? <Check size={17} /> : <Plus size={17} />}
+        <span>{followed ? t("discovery.added") : t("common.add")}</span>
+      </button>
+    );
+  }
   return (
     <>
       <Dialog
@@ -116,47 +118,34 @@ export function AddShow({ onClose }: { onClose: () => void }) {
           <div className="discovery-grid">
             {results.data.map((result) => (
               <article className="search-show-card" key={result.show.id}>
-                <div
+                <button
+                  type="button"
                   className="discovery-card-main"
-                  role="button"
-                  tabIndex={0}
                   onClick={() => setSelected(result)}
                   aria-label={t("discovery.about", { name: result.show.name })}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setSelected(result);
-                    }
-                  }}
-                >
-                  <div className="discovery-poster-wrap">
-                    <Poster
-                      image={result.show.image?.medium}
-                      name={result.show.name}
-                    />
-                    <div
-                      className="discovery-add"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      {button(result)}
-                    </div>
-                  </div>
-                  <h3>
-                    {result.show.name}{" "}
-                    <span>{result.show.premiered?.slice(0, 4)}</span>
-                  </h3>
-                  <p>
-                    {result.show.network?.name ||
-                      result.show.webChannel?.name ||
-                      result.show.status}
-                  </p>
-                  {result.show.rating?.average > 0 && (
-                    <span className="discovery-rating">
-                      <Star size={12} />
-                      {result.show.rating.average}
-                    </span>
-                  )}
+                />
+                <div className="discovery-poster-wrap">
+                  <Poster
+                    image={result.show.image?.medium}
+                    name={result.show.name}
+                  />
+                  <div className="discovery-add">{addButton(result)}</div>
                 </div>
+                <h3>
+                  {result.show.name}{" "}
+                  <span>{result.show.premiered?.slice(0, 4)}</span>
+                </h3>
+                <p>
+                  {result.show.network?.name ||
+                    result.show.webChannel?.name ||
+                    result.show.status}
+                </p>
+                {result.show.rating?.average > 0 && (
+                  <span className="discovery-rating">
+                    <Star size={12} />
+                    {result.show.rating.average}
+                  </span>
+                )}
               </article>
             ))}
           </div>
@@ -209,7 +198,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
                   <span key={g}>{g}</span>
                 ))}
               </div>
-              {button(selected)}
+              {addButton(selected)}
             </div>
           </div>
         </Dialog>

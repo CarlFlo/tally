@@ -34,6 +34,10 @@ Publish state changes after the authoritative operation has actually completed. 
 
 When multiple pages need the same interaction or visual treatment, implement it in one reusable component or shared style and let each page provide only its content and layout-specific options. Do not copy a polished header, toggle, save bar, or navigation guard into individual routes; duplicated implementations drift in dimensions, accessibility, animation, and bug fixes. Before adding a second implementation, search for the existing template and extend it with explicit slots or props. Add coverage that exercises the shared behavior so one change protects every consumer.
 
+Keep a shared button's foreground and background together. Replacing just the background over an image can leave the label unreadable until hover restores the original colors. Use an opaque surface over variable artwork and check computed contrast in each theme before moving the pointer onto the control. Give separate card actions sibling controls so keyboard activation reaches only the intended action.
+
+When a card reveals actions on hover, reveal them for keyboard focus too and keep them available on devices without hover. Prevent hidden actions from intercepting pointer clicks and respect reduced motion for hover animations.
+
 ### Distinguish draft state from applied state
 
 A form value is not saved merely because the UI displays it. Staged forms should apply only after an explicit save succeeds; immediate toggles should be used only when the toggle itself is intentionally the save action.
@@ -220,6 +224,8 @@ Do not encode administrator power into a magic account ID such as `user0`. Use g
 ### Re-authenticate the actor for sensitive changes
 
 When Administrator A changes Administrator B, verification should prove the identity of Administrator A, not ask for B's credential. This preserves a clear security model and audit trail.
+
+Credential verification may take long enough for a reset or revocation to finish concurrently. Keep expensive hashing outside the write transaction, then check the verified credential or active session again inside the transaction that grants access. Test by resetting a credential between the two steps and verifying that stale work cannot issue a cookie or replace the reset credential.
 
 ### Keep internal identifiers out of the UI unless useful
 

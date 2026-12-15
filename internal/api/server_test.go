@@ -40,7 +40,7 @@ func (f *fakeTV) GetEpisodes(context.Context, string) ([]metadata.Episode, error
 	return []metadata.Episode{{ID: 10, Season: 1, Number: 1, Name: "Pilot", Airdate: "2026-01-02", Airstamp: "2026-01-02T20:00:00Z"}, {ID: 11, Season: 1, Number: 0, Name: "Special", Type: "significant_special", Airdate: "2026-01-03"}}, nil
 }
 
-func testServer(t *testing.T, mode string) (*Server, http.Handler, *fakeTV) {
+func testServer(t testing.TB, mode string) (*Server, http.Handler, *fakeTV) {
 	t.Helper()
 	dir := t.TempDir()
 	db, e := database.Open(context.Background(), dir)

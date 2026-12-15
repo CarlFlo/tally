@@ -57,20 +57,43 @@ func (s *Service) Resolve(r *http.Request) (Session, error) {
 }
 
 func (s *Service) NewSession(ctx context.Context, w http.ResponseWriter, r *http.Request, profile string, restricted bool) error {
-	token := Token()
-	now := time.Now()
 	tx, e := s.DB.BeginTx(ctx, nil)
 	if e != nil {
 		return e
 	}
 	defer tx.Rollback()
+	return s.issueSession(ctx, tx, w, r, profile, restricted)
+}
+
+// SelectProfile verifies passwordless access in the same transaction that
+// issues the session. A concurrent authentication change must invalidate it.
+func (s *Service) SelectProfile(ctx context.Context, w http.ResponseWriter, r *http.Request, profile string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	method, err := profileAuthMethod(ctx, tx, profile)
+	if err != nil {
+		return err
+	}
+	if method != ProfileAuthNone {
+		return ErrPasswordRequired
+	}
+	return s.issueSession(ctx, tx, w, r, profile, false)
+}
+
+// issueSession commits the caller's transaction before setting the cookie.
+func (s *Service) issueSession(ctx context.Context, tx *sql.Tx, w http.ResponseWriter, r *http.Request, profile string, restricted bool) error {
+	token := Token()
+	now := time.Now()
 	if old, e := r.Cookie("tally_session"); e == nil {
 		_, e = tx.ExecContext(ctx, "DELETE FROM sessions WHERE id=?", Digest(old.Value))
 		if e != nil {
 			return e
 		}
 	}
-	_, e = tx.ExecContext(ctx, "INSERT INTO sessions VALUES(?,?,?,?,?,?,?)", Digest(token), profile, now.Unix(), now.Unix(), now.Add(s.Config.SessionAbsolute).Unix(), restricted, truncate(r.UserAgent(), 250))
+	_, e := tx.ExecContext(ctx, "INSERT INTO sessions VALUES(?,?,?,?,?,?,?)", Digest(token), profile, now.Unix(), now.Unix(), now.Add(s.Config.SessionAbsolute).Unix(), restricted, truncate(r.UserAgent(), 250))
 	if e != nil {
 		return e
 	}

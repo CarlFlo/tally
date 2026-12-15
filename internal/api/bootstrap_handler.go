@@ -8,7 +8,7 @@ import (
 )
 
 func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
-	profiles, e := s.DB.Rows(r.Context(), "SELECT p.id,p.display_name,p.avatar,p.locale,r.is_admin,p.auth_method,(p.auth_method='password') AS has_password FROM profiles p JOIN profile_roles r ON r.profile_id=p.id ORDER BY p.created_at,p.id")
+	profiles, e := s.DB.Rows(r.Context(), profileListSQL)
 	if e != nil {
 		return e
 	}

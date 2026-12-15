@@ -1,15 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
-import { api, Busy, resetSession, useApp } from "./lib";
+import { api, Busy, resetSession, useApp, type AuthMethod } from "./lib";
 import { useLocalization } from "./i18n";
 import {
   ProfileAvatarChoices,
   ProfileAvatarPreview,
   isValidHexColor,
 } from "./ProfileCreateAvatar";
-
-type AuthMethod = "password" | "none";
 
 export function RegisterProfile() {
   const { t } = useTranslation();

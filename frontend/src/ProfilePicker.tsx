@@ -2,18 +2,10 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, useNavigate, useParams } from "react-router-dom";
-import { api, Avatar, resetSession, type Boot, type Profile } from "./lib";
+import { api, Avatar, profileAuth, resetSession, type Boot, type Profile } from "./lib";
 import { LoginCredentials } from "./LoginCredentials";
 import { Logo } from "./Logo";
 import { useLocalization } from "./i18n";
-
-type AuthProfile = Profile & {
-  auth_method?: "password" | "none";
-};
-
-function authMethod(profile: AuthProfile) {
-  return profile.auth_method || (profile.has_password ? "password" : "none");
-}
 
 export function ProfilePicker({
   boot,
@@ -26,18 +18,16 @@ export function ProfilePicker({
   const { previewLocale } = useLocalization();
   const { profileId } = useParams();
   const navigate = useNavigate();
-  const selected = boot.profiles.find((profile) => profile.id === profileId) as
-    | AuthProfile
-    | undefined;
+  const selected = boot.profiles.find((profile) => profile.id === profileId);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     previewLocale(selected?.locale || null);
     return () => previewLocale(null);
   }, [previewLocale, selected?.locale]);
-  if (profileId && (!selected || authMethod(selected) !== "password"))
+  if (profileId && (!selected || profileAuth(selected) !== "password"))
     return <Navigate to="/login" replace />;
-  async function choose(profile: AuthProfile) {
-    const method = authMethod(profile);
+  async function choose(profile: Profile) {
+    const method = profileAuth(profile);
     if (method === "password") {
       navigate("/login/" + profile.id);
       return;
@@ -67,7 +57,7 @@ export function ProfilePicker({
           <LoginCredentials key={selected.id} profile={selected} />
         ) : (
           <div className="profile-grid">
-            {(boot.profiles as AuthProfile[]).map((p) => (
+            {boot.profiles.map((p) => (
               <button
                 className="picker-profile"
                 key={p.id}

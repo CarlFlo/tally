@@ -1,5 +1,97 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { selectProfileByName } from "./navigation";
+
+async function openDiscoveryWithSuggestions(page: Page) {
+  await selectProfileByName(page, "My profile");
+  await page.route("**/api/shows/suggestions", (route) =>
+    route.fulfill({
+      json: [
+        { show: { id: 501, name: "First show" }, followed: false },
+        { show: { id: 502, name: "Second show" }, followed: true },
+      ],
+    }),
+  );
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Add show", exact: true }).click();
+  return page.getByRole("dialog", { name: "Find your next favorite" });
+}
+
+test("discovery actions reveal on card hover and stay readable in both themes", async ({ page }) => {
+  const dialog = await openDiscoveryWithSuggestions(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  const addOverlay = dialog.locator(".discovery-add").filter({ has: add });
+  await page.mouse.move(0, 0);
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+  await expect(addOverlay).toHaveCSS("pointer-events", "none");
+
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "About First show" })).toBeFocused();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Tab");
+  await expect(add).toBeFocused();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await dialog.getByRole("textbox").focus();
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+
+  for (const theme of ["dark", "light", "system"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    for (const name of ["Add", "Added"]) {
+      const action = page.getByRole("button", { name, exact: true });
+      const card = dialog.locator(".search-show-card").filter({ has: action });
+      await card.hover({ position: { x: 12, y: 12 } });
+      await expect(card.locator(".discovery-add")).toHaveCSS("opacity", "1");
+      for (const hover of [false, true]) {
+        if (hover) await action.hover();
+        const { ratio, transform } = await action.evaluate(async (button) => {
+          // Require opaque colors so the poster cannot change text contrast.
+          function luminance(rgb: string) {
+            if (!rgb.startsWith("rgb(")) throw new Error("Expected opaque RGB, got " + rgb);
+            const [r, g, b] = rgb.match(/\d+/g)!.map((channel) => {
+              const v = Number(channel) / 255;
+              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          }
+          await Promise.all(button.getAnimations().map((animation) => animation.finished));
+          const style = getComputedStyle(button);
+          const fg = luminance(style.color);
+          const bg = luminance(style.backgroundColor);
+          return {
+            ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+            transform: style.transform,
+          };
+        });
+        expect(ratio, [theme, name, hover].join(" ")).toBeGreaterThanOrEqual(4.5);
+        if (hover) expect(transform).not.toBe("none");
+        else expect(transform).toBe("none");
+      }
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dialog.getByRole("button", { name: "About First show" }).hover();
+  await add.hover();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await expect(add).toHaveCSS("transform", "none");
+  await page.mouse.move(0, 0);
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+});
+
+test.describe("touch discovery", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("poster actions are available without hovering", async ({ page }) => {
+    const dialog = await openDiscoveryWithSuggestions(page);
+    await expect(dialog.locator(".discovery-add")).toHaveCount(2);
+    for (const overlay of await dialog.locator(".discovery-add").all()) {
+      await expect(overlay).toHaveCSS("opacity", "1");
+      await expect(overlay).toHaveCSS("pointer-events", "auto");
+    }
+  });
+});
 
 test("discovery focus, inside clicks, queued add/undo, retry notice, favorites and episode toggles", async ({
   page,
@@ -64,8 +156,8 @@ test("discovery focus, inside clicks, queued add/undo, retry notice, favorites a
     dialog.locator(".search-show-card").filter({
       has: page.getByRole("heading", { name: `Fixture show ${id} 2026` }),
     });
-  await card(71).hover();
-  await card(71).getByRole("button", { name: "Add", exact: true }).click();
+  await card(71).getByRole("button", { name: "Add", exact: true }).press("Space");
+  await expect(page.getByRole("dialog", { name: "Fixture show 71" })).toHaveCount(0);
   await expect(
     card(71).getByRole("button", { name: "Added", exact: true }),
   ).toBeEnabled();

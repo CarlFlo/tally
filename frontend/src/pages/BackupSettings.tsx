@@ -8,9 +8,9 @@ const scheduleOrder = ["metadata", "torrent_automation", "maintenance", "backup"
 
 export function SchedulingBackupsSettings({ section = "all" }: { section?: "schedules" | "backups" | "all" }) {
   const { t } = useTranslation();
-  const settings = useLocal<any>("editable-settings", "/settings/backups");
-  const deployment = useLocal<any>("settings", "/settings");
-  const schedules = useLocal<Schedule[]>("schedules", "/settings/scheduling");
+  const settings = useLocal<any>("editable-settings", "/settings/backups", section !== "schedules");
+  const deployment = useLocal<any>("settings", "/settings", section !== "backups");
+  const schedules = useLocal<Schedule[]>("schedules", "/settings/scheduling", section !== "backups");
   const orderedSchedules = schedules.data?.slice().sort(
     (a, b) => scheduleOrder.indexOf(a.key) - scheduleOrder.indexOf(b.key),
   );

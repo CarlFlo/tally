@@ -86,14 +86,20 @@ export async function api<T = any>(
     window.clearTimeout(timer);
   }
 }
+export type AuthMethod = "password" | "none";
 export type Profile = {
   id: string;
   display_name: string;
   avatar: string;
   locale: string;
+  auth_method?: AuthMethod;
   has_password?: boolean | number;
   is_admin?: boolean | number;
 };
+export function profileAuth(profile: Profile): AuthMethod {
+  return profile.auth_method ?? (profile.has_password ? "password" : "none");
+}
+
 export type Prefs = {
   theme: string;
   timezone: string;
@@ -117,7 +123,6 @@ export type Boot = {
   profile: Profile | null;
   preferences: Prefs;
   preferences_initialized: boolean;
-  auth_mode: string;
   restricted: boolean;
   warning: string;
   max_profiles: number;

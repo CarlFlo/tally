@@ -61,3 +61,33 @@ func TestRestrictedSessionAndRevocation(t *testing.T) {
 		t.Fatal("password replacement failed")
 	}
 }
+
+func TestStoredCredentialRequiresPasswordEvenWithStaleProfileFlag(t *testing.T) {
+	s, h, _ := testServer(t, "local")
+	hash, err := auth.Hash("protected")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.Exec("INSERT INTO local_credentials VALUES('profile-admin',?,0)", hash); err != nil {
+		t.Fatal(err)
+	}
+	selectResponse := request(t, h, "POST", "/api/profiles/select", map[string]string{"profile": "profile-admin"})
+	expect(t, selectResponse, http.StatusForbidden)
+	if len(selectResponse.Result().Cookies()) != 0 {
+		t.Fatal("passwordless selection issued a cookie")
+	}
+	login := request(t, h, "POST", "/api/auth/login", map[string]string{"profile": "profile-admin", "password": "protected"})
+	expect(t, login, http.StatusOK)
+	cookie := sessionCookie(t, login)
+	invalid := map[string]string{"current": "incorrect", "password": "replacement"}
+	expect(t, request(t, h, "POST", "/api/auth/password", invalid, cookie), http.StatusBadRequest)
+	expect(t, request(t, h, "POST", "/api/auth/password", invalid, cookie), http.StatusTooManyRequests)
+	for _, path := range []string{"/api/bootstrap", "/api/profiles"} {
+		resp := request(t, h, "GET", path, nil, cookie)
+		expect(t, resp, http.StatusOK)
+		body := resp.Body.String()
+		if !strings.Contains(body, `"auth_method":"password"`) || !strings.Contains(body, `"has_password":1`) || strings.Contains(body, hash) {
+			t.Errorf("%s returned inconsistent or sensitive profile data", path)
+		}
+	}
+}

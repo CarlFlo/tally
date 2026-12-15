@@ -17,7 +17,6 @@ test.describe("seasonal logo effects", () => {
       ["2026-03-31T12:00:00Z", null],
       ["2026-04-01T12:00:00Z", "april-fools-day"],
       ["2026-04-02T12:00:00Z", null],
-      ["2026-04-02T12:00:00Z", null],
       ["2026-04-03T12:00:00Z", "easter"],
       ["2026-04-04T12:00:00Z", "easter"],
       ["2026-04-05T12:00:00Z", "easter"],
@@ -36,14 +35,14 @@ test.describe("seasonal logo effects", () => {
       ["2026-10-30T12:00:00Z", null],
       ["2026-10-31T12:00:00Z", "halloween"],
       ["2026-11-01T12:00:00Z", null],
-      ["2026-12-23T12:00:00Z", null],
       ["2026-12-12T12:00:00Z", null],
       ["2026-12-13T12:00:00Z", "st-lucia-day"],
-      ["2026-12-14T12:00:00Z", null],
+      ["2026-12-14T00:00:00Z", "christmas"],
       ["2026-12-24T12:00:00Z", "christmas"],
       ["2026-12-25T12:00:00Z", "christmas"],
       ["2026-12-26T12:00:00Z", "christmas"],
-      ["2026-12-27T12:00:00Z", null],
+      ["2026-12-28T23:59:59Z", "christmas"],
+      ["2026-12-29T00:00:00Z", null],
       ["2026-12-30T12:00:00Z", null],
       ["2026-12-31T12:00:00Z", "new-year"],
       ["2027-01-01T12:00:00Z", "new-year"],
@@ -62,6 +61,9 @@ test.describe("seasonal logo effects", () => {
           "data-seasonal-effect",
           expectedEffect,
         );
+        await expect(overlay).toBeVisible();
+        await expect(overlay).toHaveCSS("pointer-events", "none");
+        await expect(overlay).toHaveAttribute("aria-hidden", "true");
       } else {
         await expect(overlay).toHaveCount(0);
       }
@@ -72,13 +74,13 @@ test.describe("seasonal logo effects", () => {
     page,
   }) => {
     await page.clock.install({
-      time: new Date("2026-12-23T23:59:30Z"),
+      time: new Date("2026-12-13T23:59:30Z"),
     });
     await selectProfileByName(page, "My profile");
     await page.goto("/calendar");
 
     const overlay = page.locator(".sidebar [data-seasonal-effect]");
-    await expect(overlay).toHaveCount(0);
+    await expect(overlay).toHaveAttribute("data-seasonal-effect", "st-lucia-day");
 
     await page.clock.fastForward(60_000);
     await expect(overlay).toHaveAttribute("data-seasonal-effect", "christmas");
@@ -92,12 +94,24 @@ test.describe("seasonal logo effects", () => {
     await page.goto("/admin/advanced/diagnostics");
 
     const logo = page.locator(".sidebar .logo");
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const before = await logo.boundingBox();
     expect(before).not.toBeNull();
 
     await page.getByRole("combobox", { name: "Effect" }).selectOption("christmas");
     await page.getByRole("checkbox", { name: "Override seasonal effect" }).check();
 
+    const overlay = logo.locator('[data-seasonal-effect="christmas"]');
+    await expect(overlay).toBeVisible();
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "dark";
+    });
+    await overlay.screenshot({
+      path: "../docs/screenshots/christmas-dark.png",
+    });
+    await expect.poll(() =>
+      overlay.evaluate((el) => el.getAnimations({ subtree: true }).length),
+    ).toBe(0);
     const after = await logo.boundingBox();
     expect(after).not.toBeNull();
     expect(after!.width).toBeCloseTo(before!.width, 1);
@@ -108,9 +122,13 @@ test.describe("seasonal logo effects", () => {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open navigation" }).click();
-    await expect(
-      page.locator('.sidebar [data-seasonal-effect="christmas"]'),
-    ).toBeVisible();
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toBeInViewport({ ratio: 1 });
+    const art = await overlay.boundingBox();
+    const close = await page.getByRole("button", { name: "Close navigation" }).boundingBox();
+    expect(art!.x).toBeGreaterThanOrEqual(0);
+    expect(art!.x + art!.width).toBeLessThanOrEqual(close!.x);
+    await overlay.screenshot({ path: "../docs/screenshots/christmas-light.png" });
   });
 
   test("keeps debug overrides usable when session storage is unavailable", async ({
@@ -199,7 +217,7 @@ test.describe("seasonal logo effects", () => {
     ).toBeVisible();
 
     await effectSelect.selectOption("christmas");
-    await expect(page.getByText(/Applies: December 24.*26/)).toBeVisible();
+    await expect(page.getByText(/Applies: December 14.*28/)).toBeVisible();
     await expect(
       page.locator('.sidebar [data-seasonal-effect="christmas"]'),
     ).toBeVisible();

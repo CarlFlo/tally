@@ -13,10 +13,26 @@ import (
 	"github.com/CarlFlo/tally/internal/database"
 )
 
+// Unix socket paths have a small fixed byte limit. Including the whole test
+// name in the path can exceed it on systems with a long temporary directory.
+func operatorTestDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "tally-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Error(err)
+		}
+	})
+	return dir
+}
+
 func TestOperatorServerResetsPasswordWhileApplicationIsRunning(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	dir := t.TempDir()
+	dir := operatorTestDir(t)
 	c := config.Config{DataDir: dir, Timezone: "UTC", PasswordMin: 4, PasswordMax: 128}
 	db, err := database.Open(ctx, dir)
 	if err != nil {
@@ -59,7 +75,7 @@ func TestOperatorServerResetsPasswordWhileApplicationIsRunning(t *testing.T) {
 func TestOperatorServerListsProfilesWhileApplicationIsRunning(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	dir := t.TempDir()
+	dir := operatorTestDir(t)
 	c := config.Config{DataDir: dir, Timezone: "UTC", PasswordMin: 4, PasswordMax: 128}
 	db, err := database.Open(ctx, dir)
 	if err != nil {
@@ -97,7 +113,7 @@ func TestOperatorServerListsProfilesWhileApplicationIsRunning(t *testing.T) {
 func TestOperatorServerCreatesBackupWhileApplicationIsRunning(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	dir := t.TempDir()
+	dir := operatorTestDir(t)
 	c := config.Config{DataDir: dir, Timezone: "UTC", PasswordMin: 4, PasswordMax: 128}
 	db, err := database.Open(ctx, dir)
 	if err != nil {
@@ -151,7 +167,7 @@ func (s *restoreScheduler) RefreshSchedules() {
 func TestOperatorServerRestoresBackupLive(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	dir := t.TempDir()
+	dir := operatorTestDir(t)
 	c := config.Config{DataDir: dir, Timezone: "UTC", PasswordMin: 4, PasswordMax: 128}
 	db, err := database.Open(ctx, dir)
 	if err != nil {
@@ -201,7 +217,7 @@ func TestOperatorServerRestoresBackupLive(t *testing.T) {
 }
 
 func TestOperatorClientFallsBackWhenServerIsNotRunning(t *testing.T) {
-	c := config.Config{DataDir: t.TempDir()}
+	c := config.Config{DataDir: operatorTestDir(t)}
 	handled, err := callRunningOperator(context.Background(), c, operatorRequest{Action: "restore", Archive: "missing.zip"})
 	if err != nil {
 		t.Fatal(err)

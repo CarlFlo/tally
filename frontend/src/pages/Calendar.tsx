@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -170,26 +171,16 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
       : date.toLocaleDateString(displayLocale(i18n.resolvedLanguage), { month: "long", year: "numeric" });
   return (
     <div className="page calendar-page">
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">{t("calendar.eyebrow")}</div>
-          <h1>
-            {t("calendar.yourCalendar")}<span className="accent">.</span>
-          </h1>
-        </div>
-        <button className="button primary" onClick={onAdd}>
-          <Plus size={18} />
-          {t("calendar.addShow")}
-        </button>
-        <div className="heading-note calendar-date-note">
-          <CalendarDays size={17} />
-          {today.toLocaleDateString(displayLocale(i18n.resolvedLanguage), {
-            weekday: "short",
-            month: "short",
-            day: "numeric",
-          })}
-        </div>
-      </div>
+      <PageHeader
+        title={t("calendar.yourCalendar")}
+        eyebrow={t("calendar.eyebrow")}
+        actions={
+          <button className="button primary" onClick={onAdd}>
+            <Plus size={18} />
+            {t("calendar.addShow")}
+          </button>
+        }
+      />
       <div className="calendar-layout">
         <section className="calendar-section" ref={calendarSection}>
           <div className="calendar-toolbar">

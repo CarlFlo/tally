@@ -2,10 +2,9 @@ package auth
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
+	"time"
 )
 
 func (s *Service) Change(ctx context.Context, w http.ResponseWriter, r *http.Request, session Session, current, password string) error {
@@ -13,29 +12,15 @@ func (s *Service) Change(ctx context.Context, w http.ResponseWriter, r *http.Req
 		return e
 	}
 	if !session.Restricted {
-		release, err := s.acquireHashMemory(ctx)
-		if err != nil {
+		if err := s.Reauthenticate(ctx, session.Profile, current); err != nil {
+			if errors.Is(err, ErrIncorrectPassword) {
+				return ErrCurrentPasswordIncorrect
+			}
 			return err
-		}
-		var currentHash string
-		queryErr := s.DB.QueryRowContext(ctx, "SELECT hash FROM local_credentials WHERE profile_id=?", session.Profile).Scan(&currentHash)
-		if queryErr != nil && !errors.Is(queryErr, sql.ErrNoRows) {
-			release()
-			return fmt.Errorf("read current password: %w", queryErr)
-		}
-		valid := queryErr == nil && Verify(currentHash, current)
-		release()
-		if !valid {
-			return ErrCurrentPasswordIncorrect
 		}
 	}
 
-	release, err := s.acquireHashMemory(ctx)
-	if err != nil {
-		return err
-	}
-	hash, e := Hash(password)
-	release()
+	hash, e := s.HashPassword(ctx, password)
 	if e != nil {
 		return e
 	}
@@ -44,14 +29,25 @@ func (s *Service) Change(ctx context.Context, w http.ResponseWriter, r *http.Req
 		return e
 	}
 	defer tx.Rollback()
-	if _, e = tx.ExecContext(ctx, "UPDATE local_credentials SET hash=?,must_change=0 WHERE profile_id=?", hash, session.Profile); e != nil {
+	// Hashing happens outside the transaction. A reset or revocation while
+	// hashing must prevent this request from replacing the new credential.
+	now := time.Now()
+	result, e := tx.ExecContext(ctx, `UPDATE local_credentials SET hash=?,must_change=0
+		WHERE profile_id=? AND EXISTS (
+			SELECT 1 FROM sessions WHERE id=? AND profile_id=? AND restricted=?
+			AND expires_at>? AND last_seen>?
+		)`, hash, session.Profile, session.ID, session.Profile, session.Restricted,
+		now.Unix(), now.Add(-s.Config.SessionIdle).Unix())
+	if e != nil {
 		return e
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n != 1 {
+		return ErrSessionExpired
 	}
 	if _, e = tx.ExecContext(ctx, "DELETE FROM sessions WHERE profile_id=?", session.Profile); e != nil {
 		return e
 	}
-	if e = tx.Commit(); e != nil {
-		return e
-	}
-	return s.NewSession(ctx, w, r, session.Profile, false)
+	return s.issueSession(ctx, tx, w, r, session.Profile, false)
 }

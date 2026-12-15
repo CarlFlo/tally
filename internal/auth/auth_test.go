@@ -168,3 +168,44 @@ func TestResolveDistinguishesSessionStateFromStorageFailure(t *testing.T) {
 		t.Fatalf("storage failure was misclassified as an invalid session: %v", err)
 	}
 }
+
+func TestResetInvalidatesPendingSignInAndRestrictedPasswordChange(t *testing.T) {
+	s := testAuth(t)
+	ctx := t.Context()
+	if _, err := s.DB.Exec("INSERT INTO profiles(id,display_name,avatar,created_at) VALUES('reset','Reset','mint',1)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ResetPassword(ctx, "reset", "temporary"); err != nil {
+		t.Fatal(err)
+	}
+	var oldHash string
+	if err := s.DB.QueryRow("SELECT hash FROM local_credentials WHERE profile_id='reset'").Scan(&oldHash); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodPost, "/", nil)
+	login := httptest.NewRecorder()
+	if err := s.Login(ctx, login, r, "reset", "temporary"); err != nil {
+		t.Fatal(err)
+	}
+	r.AddCookie(login.Result().Cookies()[0])
+	stale, err := s.Resolve(r)
+	if err != nil || !stale.Restricted {
+		t.Fatal("expected a restricted session", err)
+	}
+	if err := s.ResetPassword(ctx, "reset", "replacement"); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	if err := s.passwordSession(ctx, w, r, "reset", oldHash); !errors.Is(err, ErrIncorrectPassword) {
+		t.Fatal("accepted obsolete credential", err)
+	}
+	if err := s.Change(ctx, w, r, stale, "", "stale-change"); !errors.Is(err, ErrSessionExpired) {
+		t.Fatal("accepted obsolete restricted session", err)
+	}
+	if len(w.Result().Cookies()) != 0 {
+		t.Fatal("stale authorization issued a session")
+	}
+	if err := s.Login(ctx, httptest.NewRecorder(), r, "reset", "replacement"); err != nil {
+		t.Fatal("reset credential was replaced", err)
+	}
+}

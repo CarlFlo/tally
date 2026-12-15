@@ -40,11 +40,17 @@ External-service protocol tests use local fixtures or in-memory requesters. Vali
 
 Run the production frontend build and the focused browser tests. Run the full Playwright suite before finalizing a branch that changes shared navigation, dialogs, state management, localization, live updates, settings, or reusable components.
 
+For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation.
+
 When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
+
+Check grouped admin links at desktop and mobile widths, including the active destination, heading alignment and navigation between Operations and Settings. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft.
 
 ### Backend behavior
 
 Run `go test ./...` and `go vet ./...`. Use `go test -race ./...` for concurrency, cancellation, shared state, jobs, provider coordination, live events, or shutdown behavior.
+
+For changes to library progress queries, compare `go test ./internal/api -run '^$' -bench '^BenchmarkLibraryShows$' -benchmem` on the same machine and fixture. Verify counts separately for shared shows, shows without episodes and unreleased episodes.
 
 ### Database, migrations, and backups
 
@@ -55,6 +61,8 @@ For torrent automation migrations, verify the run-history, feedback, bad-infohas
 ### Authentication and authorization
 
 Test backend enforcement directly; UI visibility is not an authorization boundary. Include negative cases for other profiles, non-administrators, stale or revoked sessions, and sensitive actions that require re-authentication.
+
+Cover inconsistent credential flags, password resets during sign-in or password replacement, throttled retries, and revocation of other browser sessions. Exercise account security for both password and passwordless profiles.
 
 Global torrent automation configuration and per-show enrollment are administrative deployment state. Enrollment list reads are scoped to the current profile's My Shows, while the enrollment value itself is global because the downloader is shared. Mutation endpoints must enforce administrator authorization independently of hidden controls.
 

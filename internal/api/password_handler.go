@@ -23,6 +23,12 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, session auth.S
 		return bad(err.Error())
 	}
 	if err = s.Auth.Change(r.Context(), w, r, session, in.Current, in.Password); err != nil {
+		if errors.Is(err, auth.ErrAuthenticationThrottled) {
+			return apiError{http.StatusTooManyRequests, err.Error()}
+		}
+		if errors.Is(err, auth.ErrSessionExpired) {
+			return apiError{http.StatusUnauthorized, err.Error()}
+		}
 		if errors.Is(err, auth.ErrCurrentPasswordIncorrect) {
 			return bad(err.Error())
 		}

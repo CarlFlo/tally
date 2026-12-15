@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -133,14 +134,8 @@ export function JobsPage() {
     ? prefs.debug_job_state || "normal"
     : "normal";
   return (
-    <div className="page">
-      <div className="page-heading">
-        <div>
-          <h1>
-            {t("jobs.title")}<span className="accent">.</span>
-          </h1>
-        </div>
-      </div>
+    <>
+      <PageHeader as="h2" title={t("jobs.title")} />
       {jobs.error && <ErrorState error={jobs.error} />}
       {prefs.debug_mode && (
         <div className="panel debug-panel">
@@ -414,6 +409,6 @@ export function JobsPage() {
           </Empty>
         )}
       </div>
-    </div>
+    </>
   );
 }
