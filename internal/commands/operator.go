@@ -127,6 +127,13 @@ func (s *operatorServer) Close() error {
 
 func callRunningOperatorResponse(ctx context.Context, c config.Config, request operatorRequest) (bool, operatorResponse, error) {
 	path := filepath.Join(c.DataDir, operatorSocketName)
+	// Windows can report a missing Unix socket as a Winsock connection
+	// refusal. Check the path directly, preserving other filesystem errors.
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return false, operatorResponse{}, nil
+	} else if err != nil {
+		return false, operatorResponse{}, err
+	}
 	var dialer net.Dialer
 	conn, err := dialer.DialContext(ctx, "unix", path)
 	if err != nil {
