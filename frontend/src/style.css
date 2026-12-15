@@ -3682,7 +3682,6 @@ td .table-error {
   z-index: 2;
   transform: translateX(-50%);
   width: calc(100% - 20px);
-  transition: transform 0.15s ease;
 }
 .discovery-action.button {
   font-size: 13px;
@@ -3698,9 +3697,28 @@ td .table-error {
   outline: 2px solid currentColor;
   outline-offset: -5px;
 }
-.search-show-card:hover .discovery-add,
-.search-show-card:focus-within .discovery-add {
-  transform: translateX(-50%) translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .discovery-add {
+    transition: opacity 0.15s ease;
+  }
+  .search-show-card:not(:hover, :has(:focus-visible)) .discovery-add {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .discovery-add > .button {
+      transition:
+        background 0.14s,
+        color 0.14s,
+        border-color 0.14s,
+        transform 0.16s ease,
+        box-shadow 0.16s ease;
+    }
+    .discovery-add > .button:hover {
+      transform: translateY(-2px) scale(1.025);
+      box-shadow: 0 5px 12px #0005, 0 0 0 1px #0002;
+    }
+  }
 }
 .discovery-action.added {
   background: var(--surface);

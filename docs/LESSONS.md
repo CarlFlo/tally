@@ -36,6 +36,8 @@ When multiple pages need the same interaction or visual treatment, implement it 
 
 Keep a shared button's foreground and background together. Replacing just the background over an image can leave the label unreadable until hover restores the original colors. Use an opaque surface over variable artwork and check computed contrast in each theme before moving the pointer onto the control. Give separate card actions sibling controls so keyboard activation reaches only the intended action.
 
+When a card reveals actions on hover, reveal them for keyboard focus too and keep them available on devices without hover. Prevent hidden actions from intercepting pointer clicks and respect reduced motion for hover animations.
+
 ### Distinguish draft state from applied state
 
 A form value is not saved merely because the UI displays it. Staged forms should apply only after an explicit save succeeds; immediate toggles should be used only when the toggle itself is intentionally the save action.

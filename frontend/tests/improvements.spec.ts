@@ -1,7 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { selectProfileByName } from "./navigation";
 
-test("discovery actions have readable text over any poster in both themes", async ({ page }) => {
+async function openDiscoveryWithSuggestions(page: Page) {
   await selectProfileByName(page, "My profile");
   await page.route("**/api/shows/suggestions", (route) =>
     route.fulfill({
@@ -13,18 +13,40 @@ test("discovery actions have readable text over any poster in both themes", asyn
   );
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Add show", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Find your next favorite" });
+  return page.getByRole("dialog", { name: "Find your next favorite" });
+}
+
+test("discovery actions reveal on card hover and stay readable in both themes", async ({ page }) => {
+  const dialog = await openDiscoveryWithSuggestions(page);
   await page.emulateMedia({ colorScheme: "light" });
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  const addOverlay = dialog.locator(".discovery-add").filter({ has: add });
+  await page.mouse.move(0, 0);
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+  await expect(addOverlay).toHaveCSS("pointer-events", "none");
+
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "About First show" })).toBeFocused();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Tab");
+  await expect(add).toBeFocused();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await dialog.getByRole("textbox").focus();
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+
   for (const theme of ["dark", "light", "system"]) {
     await page.evaluate((value) => {
       document.documentElement.dataset.theme = value;
     }, theme);
     for (const name of ["Add", "Added"]) {
-      const action = dialog.getByRole("button", { name, exact: true });
+      const action = page.getByRole("button", { name, exact: true });
+      const card = dialog.locator(".search-show-card").filter({ has: action });
+      await card.hover({ position: { x: 12, y: 12 } });
+      await expect(card.locator(".discovery-add")).toHaveCSS("opacity", "1");
       for (const hover of [false, true]) {
         if (hover) await action.hover();
-        else await page.mouse.move(0, 0);
-        const ratio = await action.evaluate(async (button) => {
+        const { ratio, transform } = await action.evaluate(async (button) => {
           // Require opaque colors so the poster cannot change text contrast.
           function luminance(rgb: string) {
             if (!rgb.startsWith("rgb(")) throw new Error("Expected opaque RGB, got " + rgb);
@@ -38,12 +60,37 @@ test("discovery actions have readable text over any poster in both themes", asyn
           const style = getComputedStyle(button);
           const fg = luminance(style.color);
           const bg = luminance(style.backgroundColor);
-          return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+          return {
+            ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05),
+            transform: style.transform,
+          };
         });
         expect(ratio, [theme, name, hover].join(" ")).toBeGreaterThanOrEqual(4.5);
+        if (hover) expect(transform).not.toBe("none");
+        else expect(transform).toBe("none");
       }
     }
   }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await dialog.getByRole("button", { name: "About First show" }).hover();
+  await add.hover();
+  await expect(addOverlay).toHaveCSS("opacity", "1");
+  await expect(add).toHaveCSS("transform", "none");
+  await page.mouse.move(0, 0);
+  await expect(addOverlay).toHaveCSS("opacity", "0");
+});
+
+test.describe("touch discovery", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("poster actions are available without hovering", async ({ page }) => {
+    const dialog = await openDiscoveryWithSuggestions(page);
+    await expect(dialog.locator(".discovery-add")).toHaveCount(2);
+    for (const overlay of await dialog.locator(".discovery-add").all()) {
+      await expect(overlay).toHaveCSS("opacity", "1");
+      await expect(overlay).toHaveCSS("pointer-events", "auto");
+    }
+  });
 });
 
 test("discovery focus, inside clicks, queued add/undo, retry notice, favorites and episode toggles", async ({
