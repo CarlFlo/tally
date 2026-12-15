@@ -430,7 +430,7 @@ code {
   letter-spacing: -1.8px;
 }
 .logo-period {
-  color: var(--accent);
+  color: var(--festive, var(--accent));
 }
 .logo-mark-wrap {
   position: relative;
@@ -470,79 +470,41 @@ code {
   transform: rotate(-24deg);
   border-radius: 3px;
 }
+.logo--valentines-day { --festive: #ff87ac; }
+.logo--april-fools-day { --festive: #ac9aff; }
+.logo--easter { --festive: #f3b4ec; }
+.logo--halloween { --festive: #ff963b; }
+.logo--christmas { --festive: #68dcb3; }
+.logo--new-year { --festive: #ffcd60; }
+.logo--sweden-national-day,
+.logo--ukraine-independence-day { --festive: #66b9ff; }
+.logo--swedish-midsummer { --festive: #a4da71; }
+.logo--st-lucia-day { --festive: #ffbf78; }
+.logo:has(.seasonal-logo-overlay) .logo-mark {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--festive), white 44%), var(--festive) 75%);
+  box-shadow: 0 2px 18px color-mix(in srgb, var(--festive) 35%, transparent);
+}
 .seasonal-logo-overlay {
   position: absolute;
-  z-index: 2;
-  display: block;
+  left: -16px;
+  top: -26px;
+  width: 156px;
+  height: 82px;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1.5px #0005);
+  filter: drop-shadow(0 1px 1px #17132942);
 }
-.seasonal-logo-overlay svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.seasonal-logo-overlay--halloween {
-  right: -8px;
-  bottom: -6px;
-  width: 19px;
-  height: 19px;
-}
-.seasonal-logo-overlay--valentines-day {
-  right: -7px;
-  bottom: -7px;
-  width: 19px;
-  height: 19px;
-  transform: rotate(8deg);
-}
-.seasonal-logo-overlay--april-fools-day {
-  top: -11px;
-  right: -9px;
-  width: 22px;
-  height: 22px;
-  transform: rotate(5deg);
-}
-.seasonal-logo-overlay--easter {
-  top: -9px;
-  right: -7px;
-  width: 18px;
-  height: 21px;
-  transform: rotate(8deg);
-}
-.seasonal-logo-overlay--christmas {
-  top: -10px;
-  right: -5px;
-  width: 29px;
-  height: 24px;
-  transform: rotate(-2deg);
-}
-.seasonal-logo-overlay--new-year {
-  top: -11px;
-  right: -10px;
-  width: 21px;
-  height: 21px;
-}
-.seasonal-logo-overlay--sweden-national-day,
-.seasonal-logo-overlay--ukraine-independence-day {
-  top: -8px;
-  right: -10px;
-  width: 20px;
-  height: 15px;
-  transform: rotate(5deg);
-}
-.seasonal-logo-overlay--swedish-midsummer {
-  top: -11px;
-  right: -10px;
-  width: 23px;
-  height: 19px;
-  transform: rotate(4deg);
-}
-.seasonal-logo-overlay--st-lucia-day {
-  top: -13px;
-  right: -9px;
-  width: 22px;
-  height: 22px;
+@media (prefers-reduced-motion: no-preference) {
+  .seasonal-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: seasonal-twinkle 1.8s ease-in-out 2;
+  }
+  .seasonal-glint:nth-child(even) {
+    animation-delay: 0.6s;
+  }
+  @keyframes seasonal-twinkle {
+    50% { opacity: 0.52; transform: scale(0.7); }
+  }
 }
 .workspace-label {
   font-size: 8px;
@@ -1665,34 +1627,6 @@ code {
   margin-top: 15px;
   min-height: 250px;
 }
-.search-show-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--border);
-}
-.search-show-card:last-child {
-  border: 0;
-}
-.search-show-card > .poster {
-  width: 63px;
-  height: 92px;
-  flex-shrink: 0;
-}
-.search-show-card > div:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.search-show-card h3 {
-  font-size: 14px;
-}
-.search-show-card h3 > span {
-  color: var(--dim);
-  font-size: 11px;
-  font-weight: 400;
-  margin-left: 4px;
-}
 .show-meta {
   display: flex;
   gap: 10px;
@@ -1703,14 +1637,6 @@ code {
 }
 .show-meta span + span {
   color: var(--muted);
-}
-.search-show-card p {
-  font-size: 11px;
-  color: var(--muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .library-toolbar {
   display: flex;
@@ -3329,25 +3255,6 @@ td .table-error {
   .dialog {
     padding: 20px;
   }
-  .search-show-card {
-    gap: 12px;
-  }
-  .search-show-card > .poster {
-    width: 51px;
-    height: 76px;
-  }
-  .search-show-card > .button > span {
-    display: none;
-  }
-  .search-show-card h3 {
-    font-size: 12px;
-  }
-  .search-show-card p {
-    font-size: 10px;
-  }
-  .search-show-card h3 > span {
-    font-size: 9px;
-  }
   .show-meta {
     font-size: 8px;
   }
@@ -3712,23 +3619,17 @@ td .table-error {
   gap: 22px 18px;
   padding-bottom: 22px;
 }
-.discovery-grid .search-show-card {
-  display: block;
+.search-show-card {
   position: relative;
-  padding: 0;
-  border: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .discovery-card-main {
-  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
-  text-align: left;
-  position: relative;
-  border: 0;
   padding: 0;
-  color: var(--text);
-  background: transparent;
-  cursor: pointer;
 }
 .discovery-card-main:focus-visible {
   outline: 2px solid var(--accent);
@@ -3751,12 +3652,12 @@ td .table-error {
   margin: 10px 0 4px;
 }
 .discovery-grid h3 span {
+  margin-left: 4px;
   color: var(--muted);
   font-weight: 400;
   font-size: 11px;
 }
 .discovery-grid p {
-  display: block;
   font-size: 11px;
   margin: 0;
   color: var(--muted);
@@ -3781,26 +3682,32 @@ td .table-error {
   z-index: 2;
   transform: translateX(-50%);
   width: calc(100% - 20px);
-  opacity: 1;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: transform 0.15s ease;
+}
+.discovery-action.button {
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 38px;
 }
 .discovery-add > .button {
   width: 100%;
-  justify-content: center;
   border-radius: 999px;
-  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  box-shadow: 0 7px 18px color-mix(in srgb, #000 20%, transparent);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 6px #0004, 0 0 0 1px #0002;
+}
+.discovery-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }
 .search-show-card:hover .discovery-add,
 .search-show-card:focus-within .discovery-add {
   transform: translateX(-50%) translateY(-2px);
-  filter: brightness(1.08);
 }
-.discovery-add .added {
-  background: color-mix(in srgb, var(--mint) 17%, var(--surface));
-  border-color: color-mix(in srgb, var(--mint) 68%, var(--border));
+.discovery-action.added {
+  background: var(--surface);
+  border-color: var(--mint);
+  color: var(--text);
+}
+.discovery-action.added svg {
   color: var(--mint);
 }
 .discovery-details {
@@ -4191,15 +4098,7 @@ td .table-error {
 .row-limit select {
   width: 75px;
 }
-@media (hover: none) {
-  .discovery-add {
-    opacity: 1;
-  }
-}
 @media (max-width: 760px) {
-  .discovery-add {
-    opacity: 1;
-  }
   .discovery-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;

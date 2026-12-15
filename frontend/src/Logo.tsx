@@ -4,7 +4,7 @@ export function Logo() {
   const seasonalEffect = useActiveSeasonalEffect();
 
   return (
-    <div className="logo">
+    <div className={seasonalEffect ? `logo logo--${seasonalEffect.id}` : "logo"}>
       <span className="logo-mark-wrap">
         <span className="logo-mark">
           <i />
@@ -13,13 +13,15 @@ export function Logo() {
           <b />
         </span>
         {seasonalEffect && (
-          <span
-            className={`seasonal-logo-overlay seasonal-logo-overlay--${seasonalEffect.id}`}
+          <svg
+            className="seasonal-logo-overlay"
+            viewBox="-16 -26 156 82"
             data-seasonal-effect={seasonalEffect.id}
             aria-hidden="true"
+            focusable="false"
           >
-            {seasonalEffect.renderOverlay()}
-          </span>
+            <seasonalEffect.Artwork />
+          </svg>
         )}
       </span>
       <span>

@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
+import * as art from "./SeasonalArtwork";
 
 type SeasonalDateRule = {
   month: number;
@@ -16,7 +17,7 @@ type SeasonalEffectDefinition = {
   labelKey: string;
   dates?: readonly SeasonalDateRule[];
   getDateRanges?: (year: number) => readonly SeasonalDateRange[];
-  renderOverlay: () => ReactNode;
+  Artwork: ComponentType;
 };
 
 function easterSunday(year: number): Date {
@@ -48,26 +49,13 @@ export const SEASONAL_EFFECTS = [
     id: "valentines-day",
     labelKey: "debug.seasonalEffects.valentinesDay",
     dates: [{ month: 2, startDay: 14 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 24 24" focusable="false">
-        <path d="M12 20.2 4.1 12.8A5 5 0 0 1 11.2 5.7L12 6.5l.8-.8a5 5 0 0 1 7.1 7.1Z" fill="#E64B6B" />
-        <path d="M7.1 8.2a3 3 0 0 1 3.2-.6" fill="none" opacity=".55" stroke="#FFF4F6" strokeLinecap="round" strokeWidth="1.4" />
-      </svg>
-    ),
+    Artwork: art.Valentine,
   },
   {
     id: "april-fools-day",
     labelKey: "debug.seasonalEffects.aprilFoolsDay",
     dates: [{ month: 4, startDay: 1 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 26 25" focusable="false">
-        <path d="m4 17.6 8.5-14 8.7 14Z" fill="#5C82E6" />
-        <path d="m7 12.7 4.6-7.6 2.3 4Z" fill="#F4C84D" />
-        <path d="m11.7 5.1 3.4 5.8 2.6-4.2" fill="#E15F82" />
-        <path d="M3.2 17.2h18.9c1.3 0 2.3 1 2.3 2.3v1.1H2v-1.1c0-1.3 1-2.3 2.3-2.3Z" fill="#FFF7E9" />
-        <circle cx="21.5" cy="5.3" r="1.7" fill="#E15F82" />
-      </svg>
-    ),
+    Artwork: art.AprilFools,
   },
   {
     id: "easter",
@@ -80,39 +68,19 @@ export const SEASONAL_EFFECTS = [
       monday.setDate(monday.getDate() + 1);
       return [{ start: friday, end: monday }];
     },
-    renderOverlay: () => (
-      <svg viewBox="0 0 22 25" focusable="false">
-        <path d="M11 2.2c4.7 0 7.7 6.4 7.7 12.5 0 5.1-2.8 8.1-7.7 8.1s-7.7-3-7.7-8.1C3.3 8.6 6.3 2.2 11 2.2Z" fill="#81C7D9" />
-        <path d="M5.2 11.3c3.7 1.9 7.9 1.9 11.6 0M4.3 16.1c4.3 2.1 9.1 2.1 13.4 0" fill="none" stroke="#FFF8E7" strokeLinecap="round" strokeWidth="2" />
-        <path d="M7.5 4.9c1.2 1 2.5 1.3 3.8 1.3" fill="none" opacity=".6" stroke="#FFF8E7" strokeLinecap="round" strokeWidth="1.4" />
-      </svg>
-    ),
+    Artwork: art.Easter,
   },
   {
     id: "halloween",
     labelKey: "debug.seasonalEffects.halloween",
     dates: [{ month: 10, startDay: 31 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 24 24" focusable="false">
-        <path d="M11 5.2c.1-1.4.7-2.4 1.9-3.2" fill="none" stroke="#5B7C43" strokeLinecap="round" strokeWidth="2.2" />
-        <ellipse cx="12" cy="13.1" rx="9.1" ry="7.7" fill="#F97316" />
-        <path d="M8 10.5 10.1 12 7.6 12.6ZM16 10.5 13.9 12l2.5.6ZM8.4 15.5c2.2 1.9 5 1.9 7.2 0" fill="none" stroke="#2B1A0E" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-        <path d="M12 5.7c-1.5 1.6-2 4.1-2 7.3s.5 5.5 2 7.4M12 5.7c1.5 1.6 2 4.1 2 7.3s-.5 5.5-2 7.4" fill="none" opacity=".18" stroke="#7C2D12" strokeWidth="1" />
-      </svg>
-    ),
+    Artwork: art.Halloween,
   },
   {
     id: "christmas",
     labelKey: "debug.seasonalEffects.christmas",
-    dates: [{ month: 12, startDay: 24, endDay: 26 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 32 26" focusable="false">
-        <path d="M5.1 16.9C7.1 8.6 13.9 3.1 24 3c-3.2 2.5-5.2 6.5-5.1 11-4.3-1.3-9.3-.4-13.8 2.9Z" fill="#D64045" />
-        <path d="M4.6 15.1c5.6-1.7 12.4-1.6 18.3.2 1.1.4 1.8 1.5 1.5 2.7l-.4 2H2.7l-.5-1.9c-.3-1.3.7-2.6 2.4-3Z" fill="#FFF9F2" />
-        <path d="M4.7 18.8c5.1-1.1 11.1-1.1 17.2.2" fill="none" opacity=".42" stroke="#D8CABE" strokeLinecap="round" strokeWidth="1.2" />
-        <circle cx="25.4" cy="3.5" r="3.1" fill="#FFF9F2" />
-      </svg>
-    ),
+    dates: [{ month: 12, startDay: 14, endDay: 28 }],
+    Artwork: art.Christmas,
   },
   {
     id: "new-year",
@@ -121,65 +89,31 @@ export const SEASONAL_EFFECTS = [
       { month: 12, startDay: 31 },
       { month: 1, startDay: 1 },
     ],
-    renderOverlay: () => (
-      <svg viewBox="0 0 24 24" focusable="false">
-        <path d="m12 1.8 1.4 5.4 4.8-2.8-2.8 4.8 5.4 1.4-5.4 1.4 2.8 4.8-4.8-2.8-1.4 5.4-1.4-5.4-4.8 2.8 2.8-4.8-5.4-1.4 5.4-1.4-2.8-4.8 4.8 2.8Z" fill="#F5C451" />
-        <circle cx="19.6" cy="4.3" r="1.4" fill="#F08A5D" />
-        <circle cx="4.2" cy="18.8" r="1.2" fill="#8BD3DD" />
-      </svg>
-    ),
+    Artwork: art.NewYear,
   },
   {
     id: "sweden-national-day",
     labelKey: "debug.seasonalEffects.swedenNationalDay",
     dates: [{ month: 6, startDay: 6 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 28 20" focusable="false">
-        <rect width="28" height="20" rx="3" fill="#006AA7" />
-        <path d="M9 0h4v20H9zM0 8h28v4H0z" fill="#FECC00" />
-      </svg>
-    ),
+    Artwork: art.Sweden,
   },
   {
     id: "swedish-midsummer",
     labelKey: "debug.seasonalEffects.swedishMidsummer",
     getDateRanges: (year) => [swedishMidsummer(year)],
-    renderOverlay: () => (
-      <svg viewBox="0 0 28 23" focusable="false">
-        <path d="M3.5 16.6C8.4 20.2 19.6 20.2 24.5 16.6" fill="none" stroke="#5C934B" strokeLinecap="round" strokeWidth="3.2" />
-        <g fill="#F5E9FF" stroke="#C876A5" strokeWidth=".8">
-          <path d="m7 14.3-1.8-2.1 2.8.6.8-2.7 1 2.7 2.7-.5-1.8 2.1Z" />
-          <path d="m14 16-1.8-2.1 2.8.6.8-2.7 1 2.7 2.7-.5-1.8 2.1Z" />
-          <path d="m21 14.3-1.8-2.1 2.8.6.8-2.7 1 2.7 2.7-.5-1.8 2.1Z" />
-        </g>
-        <circle cx="7.9" cy="13.1" r="1.3" fill="#F4C84D" />
-        <circle cx="14.9" cy="14.8" r="1.3" fill="#F4C84D" />
-        <circle cx="21.9" cy="13.1" r="1.3" fill="#F4C84D" />
-      </svg>
-    ),
+    Artwork: art.Midsummer,
   },
   {
     id: "st-lucia-day",
     labelKey: "debug.seasonalEffects.stLuciaDay",
     dates: [{ month: 12, startDay: 13 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 27 27" focusable="false">
-        <path d="M5.2 17.2c3-2.8 13.6-2.8 16.6 0" fill="none" stroke="#4E8A47" strokeLinecap="round" strokeWidth="2.8" />
-        <path d="M9.2 15.5V7.7M13.5 14.8V5M17.8 15.5V7.7" stroke="#F5C451" strokeLinecap="round" strokeWidth="1.7" />
-        <path d="M7.8 8.8c0-1 .6-1.8 1.4-1.8s1.4.8 1.4 1.8c0 .8-.5 1.4-1.4 1.4s-1.4-.6-1.4-1.4ZM12.1 6.1c0-1 .6-1.8 1.4-1.8s1.4.8 1.4 1.8c0 .8-.5 1.4-1.4 1.4s-1.4-.6-1.4-1.4ZM16.4 8.8c0-1 .6-1.8 1.4-1.8s1.4.8 1.4 1.8c0 .8-.5 1.4-1.4 1.4s-1.4-.6-1.4-1.4Z" fill="#FFF4A8" />
-      </svg>
-    ),
+    Artwork: art.Lucia,
   },
   {
     id: "ukraine-independence-day",
     labelKey: "debug.seasonalEffects.ukraineIndependenceDay",
     dates: [{ month: 8, startDay: 24 }],
-    renderOverlay: () => (
-      <svg viewBox="0 0 28 20" focusable="false">
-        <path d="M3 0h22a3 3 0 0 1 3 3v7H0V3a3 3 0 0 1 3-3Z" fill="#0057B7" />
-        <path d="M0 10h28v7a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3Z" fill="#FFD700" />
-      </svg>
-    ),
+    Artwork: art.Ukraine,
   },
 ] as const satisfies readonly SeasonalEffectDefinition[];
 

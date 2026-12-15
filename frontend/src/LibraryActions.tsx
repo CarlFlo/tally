@@ -21,7 +21,7 @@ type Action = {
   revision: number;
   error: string;
 };
-type Candidate = { show: { id: number; name: string }; followed: boolean };
+export type Candidate = { show: { id: number; name: string }; followed: boolean };
 const Context = createContext<{
   followed: (r: Candidate) => boolean;
   toggle: (r: Candidate) => void;
