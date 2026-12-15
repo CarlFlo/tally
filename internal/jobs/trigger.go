@@ -99,7 +99,7 @@ func (s *Service) trigger(kind, trigger, show string) (string, <-chan error, err
 			}
 		}
 		var calls, hits int
-		if err := s.DB.QueryRow("SELECT COALESCE(SUM(CASE WHEN reason IN ('request','conditional cache hit') THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN reason IN ('fresh cache','conditional cache hit') THEN 1 ELSE 0 END),0) FROM provider_requests WHERE job_id=?", id).Scan(&calls, &hits); err != nil {
+		if err := s.DB.QueryRow("SELECT COALESCE(SUM(CASE WHEN reason IN ('request','conditional cache hit','response error') THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN reason IN ('fresh cache','conditional cache hit') THEN 1 ELSE 0 END),0) FROM provider_requests WHERE job_id=?", id).Scan(&calls, &hits); err != nil {
 			slog.Warn("read job provider statistics", "job_id", id, "error", err)
 		}
 		_, persistErr := s.DB.Exec("UPDATE job_runs SET ended_at=?,duration_ms=?,status=?,error=?,candidates=?,processed=?,skipped=?,changes=?,attempt=?,api_calls=?,cache_hits=? WHERE id=?", time.Now().Unix(), time.Since(started).Milliseconds(), status, errorText, result.Candidates, result.Processed, result.Skipped, result.Changes, result.Attempt, calls, hits, id)

@@ -22,7 +22,11 @@ test("populated System pages remain responsive across rapid navigation", async (
   } }));
   await page.route("**/api/statistics?*", (route) => route.fulfill({ json: {
     summary: [], daily: [], states: [],
-    requests: Array.from({ length: 100 }, (_, id) => ({ id, provider: "TVmaze", trigger: "scheduled_refresh", entity: `Show ${id}`, reason: "success", status_code: 200, duration_ms: 15, created_at: now - id * 60 })),
+    requests: Array.from({ length: 100 }, (_, id) => ({
+      id, provider: "tvmaze", trigger: "scheduled_refresh", entity: String(id),
+      show_name: `Show ${id}`, reason: "request", status_code: 200,
+      retry_count: 0, duration_ms: 15, created_at: now - id * 60,
+    })),
     next_scans: Array.from({ length: 100 }, (_, id) => ({ id, name: `Show ${id}`, next_check_at: now + id * 3600 })),
   } }));
   await page.goto("/admin/operations/logs");
@@ -30,6 +34,7 @@ test("populated System pages remain responsive across rapid navigation", async (
   const started = Date.now();
   for (let i = 0; i < 40; i++) {
     await page.locator('.system-tabs a[href="/admin/operations/statistics"]').click();
+    if (i === 0) await expect(page.locator(".request-history li")).toHaveCount(100);
     await page.locator('.system-tabs a[href="/admin/operations/logs"]').click();
   }
   console.log("Populated navigation", { elapsed: Date.now() - started, formatters: await page.evaluate(() => (window as any).formatterCount) });

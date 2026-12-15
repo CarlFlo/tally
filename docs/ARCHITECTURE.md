@@ -97,6 +97,10 @@ See `LOCALIZATION.md` for catalog format and authoring rules.
 
 All production external-provider requests use the coordinator. It centralizes admission limits, response-size bounds, retries, Retry-After handling, rate limiting, circuit state, cancellation, caching policy, and telemetry.
 
+The coordinator writes each provider event and its daily counters in one transaction. Statistics covers today and the preceding 29 UTC days. A conditional cache hit contacts the provider and reuses the saved body. The stored avoided count includes these revalidations for compatibility, so the API subtracts them when reporting local checks. A failed transfer counts as a failure even after a successful HTTP status.
+
+Recent requests lists attempts separately, including retries, and explains local checks using their recorded reason. Tally resolves TVmaze show names from the local library after limiting the history. Provider operation names come from fixed labels to keep credentials, URLs and query strings out of history.
+
 Shared requests continue only while at least one caller still needs the result. When the last waiter leaves, downstream HTTP work and admission waits are cancelled. Queued work must be removable on cancellation, and every acquired concurrency slot must be released on all success/error paths.
 
 Background jobs are bounded and cancellable. Schedules are persisted, wake the scheduler when relevant state changes, and use deployment timezone for execution. Profile timezone affects presentation, not server execution semantics. Torrent automation is a normal scheduler job with a 15-minute cadence and is disabled by default while the feature is experimental. The persisted scheduler-job enabled state is the single server-wide automation master switch; there is no second automation-settings toggle.

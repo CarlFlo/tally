@@ -34,13 +34,12 @@ func (c *Coordinator) perform(ctx context.Context, r Request) (Response, error) 
 			return Response{}, e
 		}
 		status, header := response.Status, response.Header
-		reason := "request"
-		if status == 304 && cached.body != nil && e == nil {
-			reason = "conditional cache hit"
+		revalidated := status == http.StatusNotModified && cached.body != nil && e == nil
+		if revalidated {
 			response.Body = cached.body
 		}
-		c.record(r, status, reason, attempt, elapsed)
-		if e == nil && ((status >= 200 && status < 300) || (status == 304 && cached.body != nil)) {
+		c.recordAttempt(r, status, e, revalidated, attempt, elapsed)
+		if e == nil && ((status >= 200 && status < 300) || revalidated) {
 			c.success(r.Provider, s)
 			return c.cacheSuccess(ctx, r, response, cached), nil
 		}

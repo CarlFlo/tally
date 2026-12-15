@@ -673,7 +673,7 @@ code {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 12px;
 }
 .topbar-breadcrumb {
   font-size: 10px;

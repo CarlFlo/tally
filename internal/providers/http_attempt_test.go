@@ -31,6 +31,25 @@ func TestSizeLimitNoRedirectAndErrorsRedactSecrets(t *testing.T) {
 	if targetCalls.Load() != 0 {
 		t.Fatal("redirect followed")
 	}
+	for _, provider := range []string{"size", "redirect"} {
+		var successes, failures int
+		if err := c.db.QueryRow("SELECT successes,failures FROM provider_request_aggregates WHERE provider=?", provider).Scan(&successes, &failures); err != nil || successes != 0 || failures != 1 {
+			t.Fatalf("%s: successes=%d failures=%d err=%v", provider, successes, failures, err)
+		}
+	}
+}
+
+func TestTelemetryRollsBackWhenAggregationFails(t *testing.T) {
+	c := control(t)
+	if _, err := c.db.Exec(`CREATE TRIGGER reject_aggregate BEFORE INSERT ON provider_request_aggregates
+		BEGIN SELECT RAISE(ABORT, 'fixture failure'); END`); err != nil {
+		t.Fatal(err)
+	}
+	c.Avoid("tvmaze", "user_add", "example", "shared metadata")
+	var count int
+	if err := c.db.QueryRow("SELECT COUNT(*) FROM provider_requests").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("partial request history: count=%d err=%v", count, err)
+	}
 }
 
 func TestInvalidRequestDoesNotEnterRetryOrFailureAccounting(t *testing.T) {

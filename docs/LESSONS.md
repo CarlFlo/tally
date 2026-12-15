@@ -267,6 +267,10 @@ Routine actions initiated by the same user usually do not need attention-grabbin
 
 Offer useful categories with sensible defaults rather than exposing every possible event as a separate preference.
 
+### Measure the completed operation
+
+Successful HTTP headers can precede a failed body read or file write. Record the transfer result alongside its status and test both buffered and streamed responses that exceed a size limit. Commit each event with its aggregate counters and verify rollback on a failed counter update. Keep network attempts and local checks distinct when a cached result still requires a provider round trip.
+
 ### Preserve original decisions; append feedback
 
 When a system exposes explainability for an automated decision, later user feedback should not rewrite the original decision record. Preserve the settings snapshot, inputs, selection, verification result, and outcome that actually occurred, then append feedback as a later event.
