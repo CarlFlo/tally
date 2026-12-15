@@ -24,10 +24,7 @@ func (s *Server) episodeState(w http.ResponseWriter, r *http.Request, session au
 	var show string
 	var isReleased int
 	err := s.DB.QueryRowContext(r.Context(), `SELECT show_id,
-		CASE WHEN
-			(airstamp<>'' AND julianday(airstamp)<=julianday('now'))
-			OR (airstamp='' AND airdate<>'' AND airdate<date('now'))
-		THEN 1 ELSE 0 END
+		CASE WHEN `+episodeReleased+` THEN 1 ELSE 0 END
 		FROM episodes WHERE id=?`, episodeID).Scan(&show, &isReleased)
 	if errors.Is(err, sql.ErrNoRows) {
 		return apiError{404, "episode is not in your library"}

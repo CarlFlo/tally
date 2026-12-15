@@ -7,7 +7,24 @@ import (
 )
 
 func (s *Server) shows(w http.ResponseWriter, r *http.Request, session auth.Session) error {
-	rows, e := s.DB.Rows(r.Context(), `SELECT s.*,f.added_at,f.favorite,(SELECT COUNT(*) FROM episodes e WHERE e.show_id=s.id) AS episode_count,(SELECT COUNT(*) FROM episodes e JOIN profile_episode_state p ON p.episode_id=e.id AND p.profile_id=f.profile_id WHERE e.show_id=s.id AND p.watched=1) AS watched_count,(SELECT COUNT(*) FROM episodes e WHERE e.show_id=s.id AND ((e.airstamp<>'' AND julianday(e.airstamp)<=julianday('now')) OR (e.airstamp='' AND e.airdate<>'' AND e.airdate<date('now')))) AS aired_count,(SELECT COUNT(*) FROM episodes e LEFT JOIN profile_episode_state p ON p.episode_id=e.id AND p.profile_id=f.profile_id WHERE e.show_id=s.id AND COALESCE(p.watched,0)=0 AND ((e.airstamp<>'' AND julianday(e.airstamp)<=julianday('now')) OR (e.airstamp='' AND e.airdate<>'' AND e.airdate<date('now')))) AS aired_unwatched,(SELECT MIN(e.airdate) FROM episodes e WHERE e.show_id=s.id AND e.airdate>=date('now')) AS next_episode FROM shows s JOIN profile_shows f ON f.show_id=s.id WHERE f.profile_id=? ORDER BY s.name COLLATE NOCASE`, session.Profile)
+	rows, e := s.DB.Rows(r.Context(), `
+		WITH progress AS (
+			SELECT f.show_id, f.added_at, f.favorite,
+				COUNT(e.id) AS episode_count,
+				COUNT(*) FILTER (WHERE p.watched=1) AS watched_count,
+				COUNT(*) FILTER (WHERE `+episodeReleased+`) AS aired_count,
+				COUNT(*) FILTER (WHERE COALESCE(p.watched,0)=0 AND `+episodeReleased+`) AS aired_unwatched,
+				MIN(e.airdate) FILTER (WHERE e.airdate>=date('now')) AS next_episode
+			FROM profile_shows f
+			LEFT JOIN episodes e ON e.show_id=f.show_id
+			LEFT JOIN profile_episode_state p ON p.episode_id=e.id AND p.profile_id=f.profile_id
+			WHERE f.profile_id=?
+			GROUP BY f.show_id
+		)
+		SELECT s.*, p.added_at, p.favorite, p.episode_count, p.watched_count,
+			p.aired_count, p.aired_unwatched, p.next_episode
+		FROM progress p JOIN shows s ON s.id=p.show_id
+		ORDER BY s.name COLLATE NOCASE`, session.Profile)
 	if e != nil {
 		return e
 	}
