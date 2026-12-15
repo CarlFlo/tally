@@ -47,11 +47,15 @@ Profiles use generated opaque IDs. Each profile explicitly chooses Password or N
 
 Sensitive administrator demotion/deletion re-authenticates the acting administrator when that administrator uses password authentication. Authorization is always enforced by the backend even when matching controls are hidden in the frontend.
 
+The effective authentication method comes from the profile and its credential. A stored credential always requires a password. Profile listings, sign-in and passwordless selection use the same rule. Session issuance checks the current method or verified credential inside the issuing transaction. Password changes recheck the session after hashing, then replace the credential, revoke prior sessions and issue the new session in one transaction.
+
 ## Frontend state and navigation
 
 React Router owns page navigation. The authenticated application shell, query cache, header, and live-event connection remain mounted while route content changes normally. Do not force full application remounts to solve local state problems.
 
 Navigation separates personal account state from deployment administration: `/account/*` contains profile preferences, bell notifications, security, and account removal; administrator-only `/admin/operations/*`, `/admin/configuration/*`, `/admin/access/*`, and `/admin/advanced/*` contain deployment-wide work. Legacy `/profile`, `/settings`, and `/system` deep links redirect to their canonical destinations.
+
+The shared settings navigation groups admin destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and one primary heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 

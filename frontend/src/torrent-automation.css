@@ -910,11 +910,6 @@
   padding: 8px 0 2px;
 }
 
-.show-automation-button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--mint) 55%, var(--border));
-  color: var(--mint);
-}
-
 @media (max-width: 620px) {
   .automation-shows-heading,
   .automation-show-row {

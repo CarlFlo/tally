@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, Busy, Confirm, Dialog, resetSession, useApp } from "../lib";
+import { api, Confirm, profileAuth, resetSession, useApp } from "../lib";
+import { AdminReauthDialog } from "./AdminReauthDialog";
 import { invalidateResources } from "../queryInvalidation";
 
 type SensitiveAction = "demote" | "delete";
@@ -37,13 +38,13 @@ export function DangerZone() {
 
   function requestDemotion() {
     if (!canDemote) return;
-    if (boot.auth_mode === "local") setReauth("demote");
+    if (profileAuth(profile) === "password") setReauth("demote");
     else setConfirmDemote(true);
   }
 
   function requestDelete() {
     if (!canDelete) return;
-    if (isAdmin && boot.auth_mode === "local") setReauth("delete");
+    if (isAdmin && profileAuth(profile) === "password") setReauth("delete");
     else setConfirmDelete(true);
   }
 
@@ -104,7 +105,7 @@ export function DangerZone() {
         />
       )}
       {reauth && (
-        <Reauthenticate
+        <AdminReauthDialog
           title={reauth === "demote" ? t("admin.confirmChange") : t("danger.confirmAccountDelete")}
           onClose={() => setReauth(null)}
           onConfirm={async (password) => {
@@ -115,58 +116,5 @@ export function DangerZone() {
         />
       )}
     </div>
-  );
-}
-
-function Reauthenticate({
-  title,
-  onClose,
-  onConfirm,
-}: {
-  title: string;
-  onClose: () => void;
-  onConfirm: (password: string) => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const { notify } = useApp();
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await onConfirm(password);
-    } catch (error) {
-      notify((error as Error).message, true);
-      setBusy(false);
-    }
-  }
-  return (
-    <Dialog title={title} onClose={onClose}>
-      <form onSubmit={submit}>
-        <p className="muted">
-{t("admin.reauth")}
-        </p>
-        <label>
-          {t("admin.yourPassword")}
-          <input
-            data-autofocus
-            required
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-        <div className="dialog-actions">
-          <button type="button" className="button" onClick={onClose}>
-            {t("common.cancel")}
-          </button>
-          <button className="button danger" disabled={busy}>
-            {busy && <Busy />}{t("common.confirm")}
-          </button>
-        </div>
-      </form>
-    </Dialog>
   );
 }

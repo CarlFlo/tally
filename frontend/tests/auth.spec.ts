@@ -55,7 +55,49 @@ test("local sign-in follows browser history and switching requires sign-out", as
   await secondDevicePage.getByRole("button", { name: "Enter your space" }).click();
   await expect(secondDevicePage).toHaveURL(/\/calendar$/);
   await expect(page.locator(".session-row")).toHaveCount(initialSessionCount + 1);
+  const current = page.getByLabel("Current password", { exact: true });
+  const next = page.getByLabel("New password", { exact: true });
+  await current.fill("unsaved");
+  await page.getByRole("link", { name: "Danger zone" }).click();
+  await page.getByRole("link", { name: "Security", exact: true }).click();
+  await expect(current).toHaveValue("");
+  await current.fill("1234");
+  await next.fill("fixture-change");
+  await page.getByRole("button", { name: "Change password" }).click();
+  try {
+    await expect(page.getByRole("status")).toContainText("Password changed");
+    await expect(current).toHaveValue("");
+    await expect(next).toHaveValue("");
+    await expect(page.locator(".session-row")).toHaveCount(1);
+    expect((await secondDevice.request.get("/api/auth/sessions")).status()).toBe(401);
+  } finally {
+    const restored = await page.request.post("/api/auth/password", {
+      headers: { "X-Tally-CSRF": "1" },
+      data: { current: "fixture-change", password: "1234" },
+    });
+    expect(restored.ok()).toBe(true);
+  }
   await secondDevice.close();
+
+  const rolePath = `/api/profiles/${await profileId(page, "Alex")}/admin`;
+  const headers = { "X-Tally-CSRF": "1" };
+  const promoted = await page.request.patch(rolePath, { headers, data: { is_admin: true } });
+  expect(promoted.ok()).toBe(true);
+  try {
+    await page.goto("/account/danger");
+    for (const name of ["Remove my administrator access", "Delete my account"]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      const confirmation = page.getByRole("dialog");
+      await expect(confirmation.getByLabel("Your password")).toBeVisible();
+      await confirmation.getByRole("button", { name: "Cancel" }).click();
+    }
+  } finally {
+    const demoted = await page.request.patch(rolePath, {
+      headers,
+      data: { is_admin: false, password: "1234" },
+    });
+    expect(demoted.ok()).toBe(true);
+  }
 
   await page.goto("/admin/access/profiles");
   const currentProfile = page

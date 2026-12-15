@@ -781,17 +781,6 @@ code {
   font-size: 12px;
   margin-top: 10px;
 }
-.heading-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 11px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 9px 11px;
-  border-radius: 7px;
-}
 .calendar-page > .page-heading > .button,
 .library-page > .page-heading > .button {
   align-self: flex-start;
@@ -3156,9 +3145,6 @@ td .table-error {
   .page-heading p {
     font-size: 11px;
     max-width: 340px;
-  }
-  .heading-note {
-    display: none;
   }
   .footer {
     margin: 2px 20px 0;

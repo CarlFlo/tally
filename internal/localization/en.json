@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 35
+    "catalogVersion": 66
   },
   "common": {
     "save": "Save",
@@ -269,7 +269,7 @@
     "saved": "Backup settings saved",
     "scheduling": "Scheduling",
     "retentionArchives": "Backup retention and archives",
-    "scheduleHelp": "These controls belong to the Automatic backup schedule above.",
+    "scheduleHelp": "To change when automatic backups run, open Schedules.",
     "archives": "Backup archives",
     "archivesHelp": "Download, restore, or remove backup archives found in Tally's backup folder.",
     "manualCreate": "Create manual backup",
@@ -523,6 +523,8 @@
     "sharedDescription": "Manage profiles and your Tally deployment.",
     "personalNav": "Personal settings",
     "deploymentNav": "Deployment settings",
+    "maintenance": "Maintenance",
+    "integrations": "Integrations",
     "profilePreferences": "Profile & preferences",
     "security": "Security",
     "dangerZone": "Danger zone",

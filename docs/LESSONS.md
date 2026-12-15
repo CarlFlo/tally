@@ -221,6 +221,8 @@ Do not encode administrator power into a magic account ID such as `user0`. Use g
 
 When Administrator A changes Administrator B, verification should prove the identity of Administrator A, not ask for B's credential. This preserves a clear security model and audit trail.
 
+Credential verification may take long enough for a reset or revocation to finish concurrently. Keep expensive hashing outside the write transaction, then check the verified credential or active session again inside the transaction that grants access. Test by resetting a credential between the two steps and verifying that stale work cannot issue a cookie or replace the reset credential.
+
 ### Keep internal identifiers out of the UI unless useful
 
 Opaque IDs are implementation details. Prefer display names and domain labels in normal user-facing interfaces while retaining IDs internally for stable references.

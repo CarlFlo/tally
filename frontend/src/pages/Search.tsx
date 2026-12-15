@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -336,15 +337,11 @@ export function SearchPage() {
   }
   return (
     <div className="page">
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t("search.eyebrow")}</span>
-          <h1>
-            {t("search.title")}<span className="accent">.</span>
-          </h1>
-          <p>{t("search.description")}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("search.title")}
+        eyebrow={t("search.eyebrow")}
+        description={t("search.description")}
+      />
       <TorrentTabs />
       <form
         onSubmit={(event) => {

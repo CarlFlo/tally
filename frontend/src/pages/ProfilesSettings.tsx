@@ -1,19 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
-  Bell,
-  Download,
-  Globe,
-  HardDrive,
   KeyRound,
-  Laptop,
   Plus,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router-dom";
 import { useLocalization } from "../i18n";
 import {
   api,
@@ -23,9 +16,12 @@ import {
   Dialog,
   resetSession,
   useApp,
+  profileAuth,
+  type AuthMethod,
   type Profile,
 } from "../lib";
-import { PageHeader } from "../PageHeader";
+import { SettingsNavigation } from "./SettingsNavigation";
+import { AdminReauthDialog } from "./AdminReauthDialog";
 import {
   ProfileAvatarChoices,
   ProfileAvatarPreview,
@@ -34,54 +30,24 @@ import {
 import { invalidateResources } from "../queryInvalidation";
 import { queryKeys } from "../queryKeys";
 
-type AuthMethod = "password" | "none";
-type AuthProfile = Profile & { auth_method?: AuthMethod };
-
 type SensitiveAction = {
-  profile: AuthProfile;
+  profile: Profile;
   kind: "demote" | "delete";
 };
-
-function profileAuth(profile: AuthProfile): AuthMethod {
-  return profile.auth_method || (profile.has_password ? "password" : "none");
-}
-
-function DeploymentSettingsNav() {
-  const { t } = useTranslation();
-  const tabs = [
-    { path: "/admin/configuration/schedules", label: t("settings.schedules"), icon: <HardDrive size={17} /> },
-    { path: "/admin/configuration/backups", label: t("settings.backups"), icon: <HardDrive size={17} /> },
-    { path: "/admin/configuration/integrations/downloader", label: t("settings.torrentClient"), icon: <Download size={17} /> },
-    { path: "/admin/configuration/integrations/search", label: t("settings.torrentSearch"), icon: <Globe size={17} /> },
-    { path: "/admin/configuration/delivery", label: t("settings.notifications"), icon: <Bell size={17} /> },
-    { path: "/admin/advanced/diagnostics", label: t("settings.debug"), icon: <Activity size={17} /> },
-    { path: "/admin/access/profiles", label: t("settings.profiles"), icon: <Laptop size={17} /> },
-  ];
-  return (
-    <nav className="settings-tabs" aria-label={t("settings.deploymentNav")}>
-      {tabs.map((tab) => (
-        <NavLink key={tab.path} to={tab.path} end>
-          {tab.icon}
-          {tab.label}
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
 
 export function ProfilesSettingsPage() {
   const { t } = useTranslation();
   const { boot, notify } = useApp();
   const cache = useQueryClient();
-  const profiles = boot.profiles as AuthProfile[];
-  const current = boot.profile as AuthProfile;
+  const profiles = boot.profiles;
+  const current = boot.profile!;
   const currentProtected = profileAuth(current) === "password";
   const adminCount = profiles.filter((profile) => !!profile.is_admin).length;
   const [newProfile, setNewProfile] = useState(false);
-  const [authProfile, setAuthProfile] = useState<AuthProfile | null>(null);
-  const [deleting, setDeleting] = useState<AuthProfile | null>(null);
+  const [authProfile, setAuthProfile] = useState<Profile | null>(null);
+  const [deleting, setDeleting] = useState<Profile | null>(null);
   const [adminConfirmation, setAdminConfirmation] = useState<{
-    profile: AuthProfile;
+    profile: Profile;
     isAdmin: boolean;
   } | null>(null);
   const [sensitiveAction, setSensitiveAction] = useState<SensitiveAction | null>(null);
@@ -90,7 +56,7 @@ export function ProfilesSettingsPage() {
     await invalidateResources(cache, ["bootstrap", "settings", "capabilities"]);
   }
 
-  async function setAdmin(profile: AuthProfile, isAdmin: boolean, password = "") {
+  async function setAdmin(profile: Profile, isAdmin: boolean, password = "") {
     await api("/profiles/" + profile.id + "/admin", "PATCH", {
       is_admin: isAdmin,
       password,
@@ -99,7 +65,7 @@ export function ProfilesSettingsPage() {
     notify(t(isAdmin ? "admin.granted" : "admin.removed"));
   }
 
-  async function removeProfile(profile: AuthProfile, password = "") {
+  async function removeProfile(profile: Profile, password = "") {
     await api(
       "/profiles/" + profile.id,
       "DELETE",
@@ -119,7 +85,7 @@ export function ProfilesSettingsPage() {
     notify(t("settings.profileDeleted"));
   }
 
-  function authLabel(profile: AuthProfile) {
+  function authLabel(profile: Profile) {
     return profileAuth(profile) === "password"
       ? t("profile.passwordProtected")
       : t("profile.authNone");
@@ -127,11 +93,7 @@ export function ProfilesSettingsPage() {
 
   return (
     <div className="page settings-page">
-      <PageHeader
-        title={t("settings.title")}
-        description={t("settings.sharedDescription")}
-      />
-      <DeploymentSettingsNav />
+      <SettingsNavigation scope="deployment" />
       <section className="panel settings-card">
         <div className="section-heading">
           <div>
@@ -268,7 +230,7 @@ function AuthenticationDialog({
   onClose,
   onSaved,
 }: {
-  profile: AuthProfile;
+  profile: Profile;
   requireActorPassword: boolean;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -494,56 +456,6 @@ function CreateProfileDialog({ onClose }: { onClose: () => void }) {
           <button type="button" className="button" onClick={onClose}>{t("common.cancel")}</button>
           <button className="button primary" disabled={busy}>
             {busy && <Busy />}{t("profile.create")}
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-function AdminReauthDialog({
-  title,
-  onClose,
-  onConfirm,
-}: {
-  title: string;
-  onClose: () => void;
-  onConfirm: (password: string) => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const { notify } = useApp();
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <Dialog title={title} onClose={onClose}>
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setBusy(true);
-          try {
-            await onConfirm(password);
-          } catch (error) {
-            notify((error as Error).message, true);
-            setBusy(false);
-          }
-        }}
-      >
-        <p className="muted">{t("admin.reauth")}</p>
-        <label>
-          {t("admin.yourPassword")}
-          <input
-            data-autofocus
-            required
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-        <div className="dialog-actions">
-          <button type="button" className="button" onClick={onClose}>{t("common.cancel")}</button>
-          <button className="button danger" disabled={busy}>
-            {busy && <Busy />}{t("common.confirm")}
           </button>
         </div>
       </form>

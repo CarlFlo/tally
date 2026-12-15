@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { ShowActionsMenu } from "../ShowActionsMenu";
 import { ShowAutomationEnrollmentButton } from "../ShowAutomationEnrollment";
 import { released } from "../releaseTime";
@@ -52,19 +53,17 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
   );
   return (
     <div className="page library-page">
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t("library.eyebrow")}</span>
-          <h1>
-            {t("library.title")}<span className="accent">.</span>
-          </h1>
-          <p>{t("library.description")}</p>
-        </div>
-        <button className="button primary" onClick={onAdd}>
-          <Plus size={18} />
-          {t("library.addShow")}
-        </button>
-      </div>
+      <PageHeader
+        title={t("library.title")}
+        eyebrow={t("library.eyebrow")}
+        description={t("library.description")}
+        actions={
+          <button className="button primary" onClick={onAdd}>
+            <Plus size={18} />
+            {t("library.addShow")}
+          </button>
+        }
+      />
       <div className="library-toolbar">
         <div className="search-input">
           <Search size={18} />

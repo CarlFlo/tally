@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -162,15 +163,11 @@ export function DownloadsPage() {
   ];
   return (
     <div className="page">
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t("downloads.eyebrow")}</span>
-          <h1>
-            {t("downloads.title")}<span className="accent">.</span>
-          </h1>
-          <p>{t("downloads.description")}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("downloads.title")}
+        eyebrow={t("downloads.eyebrow")}
+        description={t("downloads.description")}
+      />
 
       {downloads.error && (
         <ErrorState error={downloads.error} retry={() => downloads.refetch()} />

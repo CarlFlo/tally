@@ -1,29 +1,13 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { Activity, ChartNoAxesCombined, ScrollText } from "lucide-react";
-import { JobsPage, StatisticsPage } from "./Operations";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { JobsPage } from "./Jobs";
+import { StatisticsPage } from "./Statistics";
 import { LogsPage } from "./Logs";
-import { PageHeader } from "../PageHeader";
-import { useTranslation } from "react-i18next";
+import { SettingsNavigation } from "./SettingsNavigation";
 
 export function SystemPage() {
-  const { t } = useTranslation();
   return (
     <div className="page system-page">
-      <PageHeader title={t("system.title")} description={t("system.description")} />
-      <nav className="settings-tabs system-tabs" aria-label={t("system.sections")}>
-        <NavLink to="/admin/operations/jobs">
-          <Activity size={17} />
-          {t("nav.jobs")}
-        </NavLink>
-        <NavLink to="/admin/operations/statistics">
-          <ChartNoAxesCombined size={17} />
-          {t("nav.statistics")}
-        </NavLink>
-        <NavLink to="/admin/operations/logs">
-          <ScrollText size={17} />
-          {t("nav.logs")}
-        </NavLink>
-      </nav>
+      <SettingsNavigation scope="operations" />
       <div className="system-content">
         <Routes>
           <Route path="jobs" element={<JobsPage />} />

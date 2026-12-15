@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { useDeferredValue, useState } from "react";
 import { Search, ScrollText, ChevronLeft, ChevronRight } from "lucide-react";
 import { Busy, dateLabel, Empty, ErrorState, useLocal } from "../lib";
@@ -20,17 +21,12 @@ export function LogsPage({ personal = false }: { personal?: boolean }) {
     true,
   );
   return (
-    <div className="page logs-page">
-      <div className="page-heading">
-        <div>
-          <h1>
-            {t("nav.logs")}<span className="accent">.</span>
-          </h1>
-          {personal && (
-            <p>{t("logs.personalDescription")}</p>
-          )}
-        </div>
-      </div>
+    <div className={personal ? "page logs-page" : "logs-page"}>
+      <PageHeader
+        as={personal ? "h1" : "h2"}
+        title={t("nav.logs")}
+        description={personal && t("logs.personalDescription")}
+      />
       <div className="library-toolbar">
         <div className="search-input">
           <Search size={18} />

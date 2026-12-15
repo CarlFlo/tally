@@ -18,6 +18,14 @@ test("profile settings use browser history and signing out stays signed out with
     "My profile",
   );
   await expect(page.locator(".picker-screen")).toHaveCount(0);
+  const displayName = page.getByRole("textbox", { name: "Display name" });
+  await displayName.fill("Uncommitted draft");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("link", { name: "Security", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/security$/);
+  await page.goBack();
+  await expect(displayName).toHaveValue("My profile");
+  await expect(page.getByRole("button", { name: "Save profile" })).toHaveCount(0);
   await expect(
     page
       .locator(".sidebar")
@@ -32,6 +40,9 @@ test("profile settings use browser history and signing out stays signed out with
   await expect(page).toHaveURL(/\/account$/);
   await page.getByRole("link", { name: "Security", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/security$/);
+  await expect(page.getByText("No authentication", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage authentication" })).toHaveAttribute("href", "/admin/access/profiles");
+  await expect(page.getByLabel("Current password")).toHaveCount(0);
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Authentication", exact: true }),

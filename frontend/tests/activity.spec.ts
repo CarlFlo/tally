@@ -347,6 +347,7 @@ test("notification forms test Webhook and Discord locally, preserve settings whe
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await expect(page.locator(".sidebar")).toBeHidden();
   await page.screenshot({
     path: "../docs/screenshots/notification-services-mobile.png",
     fullPage: true,

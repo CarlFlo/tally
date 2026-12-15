@@ -1,3 +1,4 @@
+import { PageHeader } from "../PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -297,22 +298,11 @@ export function PreviousTorrentRunsPage() {
 
   return (
     <div className="page torrent-runs-page">
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">
-            {t("torrentRuns.eyebrow", { defaultValue: "EVERY DECISION, EXPLAINED" })}
-          </span>
-          <h1>
-            {t("search.title")}<span className="accent">.</span>
-          </h1>
-          <p>
-            {t("torrentRuns.description", {
-              defaultValue:
-                "Review what Tally searched, rejected, verified, and selected during previous automated runs.",
-            })}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("search.title")}
+        eyebrow={t("torrentRuns.eyebrow")}
+        description={t("torrentRuns.description")}
+      />
       <TorrentTabs />
 
       {runs.isPending ? (
