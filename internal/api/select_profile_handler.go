@@ -1,7 +1,6 @@
 package api
 
 import (
-	"database/sql"
 	"errors"
 	"net/http"
 
@@ -20,23 +19,15 @@ func (s *Server) selectProfile(w http.ResponseWriter, r *http.Request, _ auth.Se
 	if session.Profile != "" && session.Profile != in.Profile {
 		return apiError{409, "sign out before choosing another profile"}
 	}
-	var method string
-	err = s.DB.QueryRowContext(r.Context(), "SELECT auth_method FROM profiles WHERE id=?", in.Profile).Scan(&method)
-	if errors.Is(err, sql.ErrNoRows) {
-		return apiError{404, "profile no longer exists"}
-	}
-	if err != nil {
-		return err
-	}
-	switch method {
-	case auth.ProfileAuthNone:
-		if err := s.Auth.NewSession(r.Context(), w, r, in.Profile, false); err != nil {
+	if err := s.Auth.SelectProfile(r.Context(), w, r, in.Profile); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrProfileNotFound):
+			return apiError{404, "profile no longer exists"}
+		case errors.Is(err, auth.ErrPasswordRequired):
+			return apiError{403, err.Error()}
+		default:
 			return err
 		}
-	case auth.ProfileAuthPassword:
-		return apiError{403, "password required"}
-	default:
-		return apiError{403, "profile authentication is unavailable"}
 	}
 	jsonResponse(w, 200, map[string]bool{"ok": true})
 	return nil

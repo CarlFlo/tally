@@ -46,8 +46,7 @@ func (s *Service) Login(ctx context.Context, w http.ResponseWriter, r *http.Requ
 		return err
 	}
 	var hash string
-	var must bool
-	err = s.DB.QueryRowContext(ctx, "SELECT hash,must_change FROM local_credentials WHERE profile_id=?", profile).Scan(&hash, &must)
+	err = s.DB.QueryRowContext(ctx, "SELECT hash FROM local_credentials WHERE profile_id=?", profile).Scan(&hash)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		release()
 		return fmt.Errorf("read login credentials: %w", err)
@@ -63,6 +62,9 @@ func (s *Service) Login(ctx context.Context, w http.ResponseWriter, r *http.Requ
 			release()
 			if hashErr == nil {
 				_, hashErr = s.DB.ExecContext(ctx, "UPDATE local_credentials SET hash=? WHERE profile_id=? AND hash=?", upgraded, profile, hash)
+				if hashErr == nil {
+					hash = upgraded
+				}
 			}
 		}
 		if hashErr != nil {
@@ -86,5 +88,23 @@ func (s *Service) Login(ctx context.Context, w http.ResponseWriter, r *http.Requ
 	s.mu.Lock()
 	delete(s.attempts, profile)
 	s.mu.Unlock()
-	return s.NewSession(ctx, w, r, profile, must)
+	return s.passwordSession(ctx, w, r, profile, hash)
+}
+
+func (s *Service) passwordSession(ctx context.Context, w http.ResponseWriter, r *http.Request, profile, verifiedHash string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// A reset during verification invalidates the previously checked hash.
+	var restricted bool
+	err = tx.QueryRowContext(ctx, "SELECT must_change FROM local_credentials WHERE profile_id=? AND hash=?", profile, verifiedHash).Scan(&restricted)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrIncorrectPassword
+	}
+	if err != nil {
+		return err
+	}
+	return s.issueSession(ctx, tx, w, r, profile, restricted)
 }

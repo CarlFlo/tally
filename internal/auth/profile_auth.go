@@ -24,18 +24,24 @@ func (s *Service) HashPassword(ctx context.Context, password string) (string, er
 	return Hash(password)
 }
 
+// ProfileAuthSQL is the effective method for a profiles row aliased as p.
+// A stored credential always requires a password, even if the flag is stale.
+const ProfileAuthSQL = `CASE WHEN EXISTS(SELECT 1 FROM local_credentials c WHERE c.profile_id=p.id)
+	THEN 'password' ELSE p.auth_method END`
+
 func (s *Service) ProfileAuthMethod(ctx context.Context, profile string) (string, error) {
+	return profileAuthMethod(ctx, s.DB, profile)
+}
+
+func profileAuthMethod(ctx context.Context, db interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, profile string) (string, error) {
 	var method string
-	var hasPassword bool
-	if err := s.DB.QueryRowContext(ctx, `SELECT p.auth_method,EXISTS(SELECT 1 FROM local_credentials c WHERE c.profile_id=p.id)
-		FROM profiles p WHERE p.id=?`, profile).Scan(&method, &hasPassword); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT `+ProfileAuthSQL+` FROM profiles p WHERE p.id=?`, profile).Scan(&method); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", ErrProfileNotFound
 		}
 		return "", err
-	}
-	if hasPassword {
-		return ProfileAuthPassword, nil
 	}
 	return method, nil
 }
