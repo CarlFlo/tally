@@ -249,7 +249,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                             key={ep.id}
                             onClick={() => selectEpisode(ep)}
                           >
-                            <Poster image={ep.show_image} name={ep.show_name} />
+                            <Poster showId={ep.show_id} image={ep.show_image} name={ep.show_name} />
                             <span>
                               <strong>
                                 {!!ep.favorite && (

@@ -63,11 +63,22 @@ test("local sign-in follows browser history and switching requires sign-out", as
   await expect(current).toHaveValue("");
   await current.fill("1234");
   await next.fill("fixture-change");
+  const confirm = page.getByLabel("Confirm password", { exact: true });
+  await page.getByRole("button", { name: "Show password" }).nth(1).click();
+  await expect(next).toHaveAttribute("type", "text");
+  await expect(current).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(next).toHaveAttribute("type", "password");
+  await confirm.fill("does-not-match");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Passwords do not match")).toBeVisible();
+  await confirm.fill("fixture-change");
   await page.getByRole("button", { name: "Change password" }).click();
   try {
     await expect(page.getByRole("status")).toContainText("Password changed");
     await expect(current).toHaveValue("");
     await expect(next).toHaveValue("");
+    await expect(confirm).toHaveValue("");
     await expect(page.locator(".session-row")).toHaveCount(1);
     expect((await secondDevice.request.get("/api/auth/sessions")).status()).toBe(401);
   } finally {

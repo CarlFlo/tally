@@ -13,6 +13,7 @@ import (
 type Service struct {
 	DB       *database.Store
 	Provider TVProvider
+	Artwork  ArtworkClient
 	OnChange func(string, ...string)
 	flights  singleflight.Group
 }

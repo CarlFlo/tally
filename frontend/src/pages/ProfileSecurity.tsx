@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Laptop, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router-dom";
-import { api, Busy, dateLabel, resetSession, useApp, useLocal, ErrorState, profileAuth } from "../lib";
+import { NewPasswordFields, PasswordField } from "../PasswordFields";
+import { api, Busy, Dialog, dateLabel, resetSession, useApp, useLocal, ErrorState, profileAuth } from "../lib";
 import { invalidateResources } from "../queryInvalidation";
 
 type Session = {
@@ -20,9 +20,7 @@ export function ProfileSecurity() {
   const sessions = useLocal<Session[]>("sessions", "/auth/sessions");
   const profile = boot.profile!;
   const method = profileAuth(profile);
-  const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
-  const [current, setCurrent] = useState("");
+  const [setup, setSetup] = useState(false);
 
   return (
     <div className="settings-columns">
@@ -32,58 +30,18 @@ export function ProfileSecurity() {
           {t("settings.authentication")}
         </h3>
         {method === "password" ? (
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              setBusy(true);
-              try {
-                await api("/auth/password", "POST", { current, password });
-                setCurrent("");
-                setPassword("");
-                await invalidateResources(cache, ["bootstrap", "sessions"]);
-                notify(t("settings.passwordChanged"));
-              } catch (error) {
-                notify((error as Error).message, true);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <p className="muted">{t("settings.passwordChangeHelp")}</p>
-            <label>
-              {t("settings.currentPassword")}
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={current}
-                onChange={(event) => setCurrent(event.target.value)}
-              />
-            </label>
-            <label>
-              {t("settings.newPassword")}
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={boot.password_min}
-                maxLength={boot.password_max}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <button className="button primary" disabled={busy}>
-              {busy && <Busy />}{t("settings.changePassword")}
-            </button>
-          </form>
+          <PasswordForm />
         ) : (
           <>
             <p><strong>{t("profile.authNone")}</strong></p>
             <p className="muted">{t("profile.authNoneStatus")}</p>
-            {!!profile.is_admin && (
-              <NavLink className="button" to="/admin/access/profiles">
-                {t("profile.manageAuthentication")}
-              </NavLink>
+            <button className="button" onClick={() => setSetup(true)}>
+              {t("profile.manageAuthentication")}
+            </button>
+            {setup && (
+              <Dialog title={t("profile.manageAuthentication")} onClose={() => setSetup(false)}>
+                <PasswordForm setup />
+              </Dialog>
             )}
           </>
         )}
@@ -127,5 +85,47 @@ export function ProfileSecurity() {
         )}
       </section>
     </div>
+  );
+}
+
+function PasswordForm({ setup = false }: { setup?: boolean }) {
+  const { t } = useTranslation();
+  const { notify } = useApp();
+  const cache = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        try {
+          await api("/auth/password", "POST", { current, password });
+          setCurrent("");
+          setPassword("");
+          setRevision((value) => value + 1);
+          await invalidateResources(cache, ["bootstrap", "sessions"]);
+          notify(t("settings.passwordChanged"));
+        } catch (error) {
+          notify((error as Error).message, true);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="muted">{t("settings.passwordChangeHelp")}</p>
+      <div key={revision}>
+        {!setup && (
+          <PasswordField label={t("settings.currentPassword")} value={current} onChange={setCurrent} />
+        )}
+        <NewPasswordFields password={password} setPassword={setPassword} />
+      </div>
+      <button className="button primary" disabled={busy}>
+        {busy && <Busy />}{setup ? t("passwordGate.setNewPassword") : t("settings.changePassword")}
+      </button>
+    </form>
   );
 }

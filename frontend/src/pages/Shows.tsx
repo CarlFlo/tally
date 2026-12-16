@@ -140,7 +140,7 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
                         key={show.id}
                       >
                         <div className="show-poster-wrap">
-                          <Poster image={show.image} name={show.name} />
+                          <Poster showId={show.id} image={show.image} name={show.name} />
                           <span className="poster-badge">{show.status}</span>
                           <span className="poster-arrow">
                             <ArrowUpRight size={21} />
@@ -253,7 +253,7 @@ export function ShowPage() {
         {t("library.title")}
       </Link>
       <div className="show-detail-hero">
-        <Poster image={show.image} name={show.name} />
+        <Poster showId={show.id} image={show.image} name={show.name} />
         <div>
           <span className="eyebrow">{show.network || t("library.libraryEyebrow")}</span>
           <h1>

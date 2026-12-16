@@ -12,6 +12,7 @@ test("shared page headers align and scrollbars do not move content", async ({
       "/calendar",
       "/shows",
       "/account",
+      "/account/interface",
       "/account/security",
       "/admin/configuration/backups",
       "/admin/access/profiles",
@@ -28,7 +29,7 @@ test("shared page headers align and scrollbars do not move content", async ({
       if (path.startsWith("/admin/")) {
         const nav = page.locator(".admin-navigation");
         await expect(nav.getByRole("group")).toHaveCount(4);
-        await expect(nav.getByRole("link")).toHaveCount(10);
+        await expect(nav.getByRole("link")).toHaveCount(11);
         await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute("href", path);
         expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       }

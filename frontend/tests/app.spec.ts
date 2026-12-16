@@ -41,8 +41,11 @@ test("profile settings use browser history and signing out stays signed out with
   await page.getByRole("link", { name: "Security", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByText("No authentication", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Manage authentication" })).toHaveAttribute("href", "/admin/access/profiles");
+  await expect(page.getByText(/This profile does not require a password.*Manage authentication/)).toBeVisible();
+  await page.getByRole("button", { name: "Manage authentication" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Confirm password")).toBeVisible();
   await expect(page.getByLabel("Current password")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Authentication", exact: true }),
@@ -339,6 +342,8 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await openProfile(page);
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator(".sidebar")).not.toHaveClass(/open/);
+  await page.getByRole("link", { name: "Interface", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/interface$/);
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect

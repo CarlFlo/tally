@@ -12,6 +12,8 @@ func (s *Service) runMaintenance(ctx context.Context) (result runResult, err err
 	result.Attempt = 1
 
 	err = s.Control.Maintenance(ctx)
+	// Both expired listings and old image files can disappear in this run.
+	defer s.changed("artwork-cache")
 	if err != nil {
 		return result, err
 	}

@@ -2,8 +2,8 @@ package api
 
 import (
 	"context"
-	"errors"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -112,6 +112,7 @@ func TestClientManagementRequiresOperator(t *testing.T) {
 
 func TestOldClientSettingsDisableSendingUntilAPIKeyIsSaved(t *testing.T) {
 	s, h, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	if _, e := s.DB.Exec(`UPDATE download_client_settings SET adapter='qbittorrent',fields=?,revision=1 WHERE id=1`, `{"url":"http://unused.example","username":"old-user","password":"old-password"}`); e != nil {
 		t.Fatal(e)
 	}

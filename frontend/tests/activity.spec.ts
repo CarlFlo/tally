@@ -183,6 +183,16 @@ test("login appearance persists on server, admin routes are private, and users c
   await expect(page.getByRole("combobox", { name: "Week starts" })).toHaveValue(
     "0",
   );
+  await page.getByRole("link", { name: "Security", exact: true }).click();
+  await page.getByRole("button", { name: "Manage authentication" }).click();
+  const setup = page.getByRole("dialog");
+  await setup.getByLabel("New password", { exact: true }).fill("Viewer!1234");
+  await setup.getByLabel("Confirm password").fill("Viewer!1234");
+  await setup.getByRole("button", { name: "Set new password" }).click();
+  await expect(setup).toHaveCount(0);
+  await expect(page.getByLabel("Current password")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Current password")).toBeVisible();
   await page.getByRole("link", { name: "Danger zone", exact: true }).click();
   await page
     .getByRole("button", { name: "Delete my account", exact: true })

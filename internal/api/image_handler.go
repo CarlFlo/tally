@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -11,9 +12,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/CarlFlo/tally/internal/auth"
+	"github.com/CarlFlo/tally/internal/metadata"
 	"github.com/CarlFlo/tally/internal/providers"
+	"github.com/CarlFlo/tally/internal/settings"
 )
 
 func serveCachedImage(w http.ResponseWriter, r *http.Request, path string) bool {
@@ -46,30 +50,100 @@ func validateImageFile(path string) error {
 	}
 	defer file.Close()
 	cfg, format, err := image.DecodeConfig(file)
-	if err != nil || (format != "png" && format != "jpeg" && format != "webp") || cfg.Width > 5000 || cfg.Height > 5000 || int64(cfg.Width)*int64(cfg.Height) > 20000000 {
+	if err != nil || (format != "png" && format != "jpeg" && format != "webp") || !validImageSize(cfg.Width, cfg.Height) {
 		return errInvalidProviderImage
 	}
 	return nil
 }
 
-func (s *Server) image(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
-	raw := r.URL.Query().Get("url")
+func validImageSize(width, height int) bool {
+	return width > 0 && width <= 5000 && height > 0 && height <= 5000 && width*height <= 20_000_000
+}
+
+func imageProvider(raw string) string {
+	if metadata.TMDBImage(raw) {
+		return "tmdb-images"
+	}
+	if metadata.FanartImage(raw) {
+		return "fanart-images"
+	}
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host != "static.tvmaze.com" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || !strings.HasPrefix(u.Path, "/uploads/images/") {
+	if err == nil && u.Scheme == "https" && u.Host == "static.tvmaze.com" && u.User == nil &&
+		u.RawQuery == "" && u.Fragment == "" && strings.HasPrefix(u.Path, "/uploads/images/") &&
+		!strings.Contains(u.Path, "..") {
+		return "tvmaze-images"
+	}
+	return ""
+}
+
+func (s *Server) image(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
+	return s.providerImage(w, r, r.URL.Query().Get("url"))
+}
+
+// Resolve posters lazily, so listing a library never fans out to artwork APIs.
+// Discovery can supply an exact external ID before the user follows the show.
+func (s *Server) poster(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+	q := r.URL.Query()
+	ids := metadata.ShowIDs{TVDB: q.Get("tvdb"), IMDB: q.Get("imdb")}
+	if show := q.Get("show"); show != "" {
+		if err := s.requireFollow(r.Context(), session.Profile, show); err != nil {
+			return err
+		}
+		err := s.DB.QueryRowContext(r.Context(), `
+			SELECT COALESCE(MAX(CASE provider WHEN 'thetvdb' THEN external_id END), ''),
+			       COALESCE(MAX(CASE provider WHEN 'imdb' THEN external_id END), '')
+			FROM external_ids WHERE kind='show' AND internal_id=?`, show).Scan(&ids.TVDB, &ids.IMDB)
+		if err != nil {
+			return err
+		}
+	}
+	var keys settings.Artwork
+	if _, err := s.settingsStore().Load(r.Context(), "artwork", &keys); err != nil {
+		return err
+	}
+	client := s.Metadata.Artwork
+	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+	defer cancel()
+	first, stop := context.WithTimeout(ctx, 3*time.Second)
+	tmdb := client.TMDB(first, ids, keys.TMDB, true)
+	stop()
+	if tmdb.Poster != "" {
+		if err := s.providerImage(w, r, tmdb.Poster); err == nil {
+			return nil
+		}
+	}
+	if poster := client.Fanart(ctx, ids, keys.Fanart).Poster; poster != "" {
+		return s.providerImage(w, r, poster)
+	}
+	return apiError{http.StatusNotFound, "poster unavailable"}
+}
+
+func (s *Server) providerImage(w http.ResponseWriter, r *http.Request, raw string) error {
+	provider := imageProvider(raw)
+	if provider == "" {
 		return bad("image source is not allowed")
 	}
 	hash := sha256.Sum256([]byte(raw))
 	dir := filepath.Join(s.Config.DataDir, "cache", "images")
 	name := hex.EncodeToString(hash[:])
-	path := filepath.Join(dir, name)
-	if serveCachedImage(w, r, path) {
+	kind := "poster"
+	if strings.Contains(raw, "/original/") || strings.Contains(raw, "/original_untouched/") ||
+		strings.Contains(raw, "/showbackground/") || strings.Contains(raw, "/show4kbackground/") {
+		kind = "backdrop"
+	}
+	path := filepath.Join(dir, kind+"-"+name)
+	if serveCachedImage(w, r, path) || serveCachedImage(w, r, filepath.Join(dir, name)) {
 		return nil
 	}
+	limit := int64(4 << 20)
+	if provider != "tvmaze-images" {
+		limit = 12 << 20 // Original 4K artwork is streamed to disk.
+	}
 	download, err := s.Control.DownloadToTempFile(r.Context(), providers.Request{
-		Provider: "tvmaze-images",
+		Provider: provider,
 		URL:      raw,
 		Trigger:  "image_cache",
-		MaxBytes: 4 << 20,
+		MaxBytes: limit,
 	}, dir)
 	if err != nil {
 		return remote(err)
@@ -88,6 +162,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ auth.Session) e
 		}
 		return err
 	}
+	s.Events.Publish("", "artwork-cache")
 	if !serveCachedImage(w, r, path) {
 		return errors.New("cached image could not be opened")
 	}

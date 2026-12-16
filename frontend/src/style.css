@@ -654,6 +654,7 @@ code {
   border-radius: 25px;
 }
 .main-shell {
+  --topbar-height: 76px;
   margin-left: 222px;
   flex: 1;
   min-width: 0;
@@ -661,7 +662,7 @@ code {
   flex-direction: column;
 }
 .topbar {
-  height: 76px;
+  height: var(--topbar-height);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -761,8 +762,24 @@ code {
 .footer-dot {
   padding: 0 7px;
 }
-.footer a:hover {
+.credits-link {
+  color: inherit;
+  font-size: 11px;
+  padding: 6px 0 6px 10px;
+}
+.credits-link:hover, .credits a {
   color: var(--accent);
+}
+.dialog.credits {
+  max-width: min(440px, 94vw);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.credits p {
+  margin: 8px 0 16px;
+}
+.credits p:last-child {
+  margin-bottom: 0;
 }
 .public-warning {
   margin: 16px 38px 0;
@@ -2258,6 +2275,24 @@ td .table-error {
   padding: 25px;
   margin-bottom: 22px;
 }
+.interface-settings {
+  max-width: 560px;
+}
+.interface-settings .theme-options {
+  margin-top: 18px;
+}
+.interface-settings .theme-options > button {
+  padding-inline: 5px;
+}
+.backdrop-setting {
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+  padding-top: 20px;
+}
+.backdrop-setting p {
+  margin: 5px 0 0 27px;
+  line-height: 1.5;
+}
 .feature-toggle-setting {
   padding: 18px 20px;
 }
@@ -2676,6 +2711,32 @@ td .table-error {
   font-size: 10px;
   text-align: center;
 }
+.password-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 0;
+  margin-block: 14px;
+}
+.password-field label {
+  grid-column: 1 / -1;
+}
+.password-field input {
+  grid-area: 2 / 1 / 3 / -1;
+  width: 100%;
+  padding-right: 44px;
+}
+.password-field .icon-button {
+  grid-area: 2 / 2;
+  margin-right: 4px;
+}
+.password-field input::-ms-reveal {
+  display: none;
+}
+.password-field [role="alert"] {
+  grid-column: 1 / -1;
+  color: var(--danger);
+}
 .password-gate {
   max-width: 390px;
   text-align: center;
@@ -2929,6 +2990,7 @@ td .table-error {
     transform: translateX(0);
   }
   .main-shell {
+    --topbar-height: 64px;
     margin-left: 0;
   }
   .mobile-menu {
@@ -2941,7 +3003,6 @@ td .table-error {
     z-index: 19;
   }
   .topbar {
-    height: 64px;
     padding: 0 18px;
   }
   .topbar-left {

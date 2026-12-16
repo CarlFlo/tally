@@ -28,6 +28,8 @@ import { Logo } from "./Logo";
 import { LiveUpdates } from "./LiveUpdates";
 import { Notice, type Toast } from "./Notice";
 import { CalendarPage } from "./pages/Calendar";
+import { CalendarBackdrop } from "./pages/CalendarBackdrop";
+import { Credits } from "./Credits";
 import { AddShow, ShowPage, ShowsPage } from "./pages/Shows";
 import { PasswordGate } from "./PasswordGate";
 import { HeaderAppearance } from "./ProfileAppearance";
@@ -310,6 +312,9 @@ function App() {
               )}
               <LocaleFallbackNotice />
               <main id="main">
+                {boot.preferences.calendar_backdrop && (
+                  <CalendarBackdrop key={boot.profile.id} profile={boot.profile.id} />
+                )}
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     <Route
@@ -390,6 +395,7 @@ function App() {
                       <Route path="/admin/configuration/backups" element={<SettingsPage tab="backups" />} />
                       <Route path="/admin/configuration/integrations/downloader" element={<SettingsPage tab="torrent" />} />
                       <Route path="/admin/configuration/integrations/search" element={<SettingsPage tab="search" />} />
+                      <Route path="/admin/configuration/integrations/artwork" element={<SettingsPage tab="artwork" />} />
                       <Route path="/admin/configuration/delivery" element={<SettingsPage tab="notifications" />} />
                       <Route path="/admin/advanced/diagnostics" element={<SettingsPage tab="debug" />} />
                       <Route path="/admin/access/profiles" element={<ProfilesSettingsPage />} />
@@ -426,6 +432,10 @@ function App() {
                       element={<SettingsPage tab="personal" />}
                     />
                     <Route
+                      path="/account/interface"
+                      element={<SettingsPage tab="interface" />}
+                    />
+                    <Route
                       path="/account/notifications"
                       element={<SettingsPage tab="bell" />}
                     />
@@ -459,18 +469,7 @@ function App() {
                   </Routes>
                 </Suspense>
               </main>
-              <footer className="footer">
-                <span>
-                  Tally <span className="footer-dot">·</span> {t("brand.tagline")}
-                </span>
-                <a
-                  href="https://www.tvmaze.com"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t("footer.metadata")}
-                </a>
-              </footer>
+              <Credits />
             </div>
           </div>
         )}

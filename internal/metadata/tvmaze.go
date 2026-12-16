@@ -62,3 +62,27 @@ func (m *TVMaze) GetSeasons(ctx context.Context, id string) ([]Season, error) {
 	e := m.get(ctx, "/shows/"+url.PathEscape(id)+"/seasons", id, 6*time.Hour, &out)
 	return out, e
 }
+
+type Artwork struct {
+	URL    string `json:"url"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+}
+
+func (m *TVMaze) GetBackgrounds(ctx context.Context, id string) ([]Artwork, error) {
+	var images []struct {
+		Type        string
+		Resolutions struct{ Original Artwork }
+	}
+	ctx = WithInfo(ctx, Info{Trigger: "image_cache"})
+	if err := m.get(ctx, "/shows/"+url.PathEscape(id)+"/images", id, 7*24*time.Hour, &images); err != nil {
+		return nil, err
+	}
+	var backgrounds []Artwork
+	for _, img := range images {
+		if img.Type == "background" {
+			backgrounds = append(backgrounds, img.Resolutions.Original)
+		}
+	}
+	return backgrounds, nil
+}

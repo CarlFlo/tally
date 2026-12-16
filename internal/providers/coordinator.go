@@ -25,6 +25,7 @@ type Coordinator struct {
 	ctx                  context.Context
 	cancel               context.CancelFunc
 	Alert                func(string, string, string)
+	OnArtworkChange      func()
 	lifecycle            sync.Mutex
 	active               sync.WaitGroup
 	closing              bool

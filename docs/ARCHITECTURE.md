@@ -22,7 +22,7 @@ Tally is one Go service serving an embedded React application and a permanent SQ
 | `internal/api` | HTTP routes, authorization, validation, response handling, live events, SPA serving |
 | `internal/auth` | Per-profile password/no-auth state, sessions, and recovery |
 | `internal/profiles` | Profile lifecycle, roles, names, avatars, sensitive role changes |
-| `internal/metadata` | TV metadata, persistence, follows/import queue, TVmaze integration |
+| `internal/metadata` | TV metadata, persistence, follows/import queue, TVmaze, TMDB and Fanart.tv adapters |
 | `internal/providers` | Bounded outbound request admission, retries, rate limits, circuits, telemetry, cancellation |
 | `internal/jobs` | Scheduled/manual jobs, failure state, job history and alert creation |
 | `internal/settings` | Durable editable settings and validation |
@@ -47,6 +47,8 @@ Profiles use generated opaque IDs. Each profile explicitly chooses Password or N
 
 Sensitive administrator demotion/deletion re-authenticates the acting administrator when that administrator uses password authentication. Authorization is always enforced by the backend even when matching controls are hidden in the frontend.
 
+Account security uses the session profile for both first-time password setup and changes. First-time setup requires the effective method to remain No authentication at write time. Changing an existing password requires the current password unless the session is restricted to replacing a temporary password. Only administrators can reset another profile's password through Profiles. A password-protected administrator confirms that action with their own credential.
+
 The effective authentication method comes from the profile and its credential. A stored credential always requires a password. Profile listings, sign-in and passwordless selection use the same rule. Session issuance checks the current method or verified credential inside the issuing transaction. Password changes recheck the session after hashing, then replace the credential, revoke prior sessions and issue the new session in one transaction.
 
 ## Frontend state and navigation
@@ -59,7 +61,7 @@ The shared settings navigation groups admin destinations under Operations, Maint
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 
-The header and Account share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference and leave unsaved profile edits intact.
+The header and Account → Interface (`/account/interface`) share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference. The header leaves unsaved profile edits intact. Profile, language, date and time settings remain on `/account`.
 
 The shared logo uses the browser's local calendar and switches seasonal artwork at midnight. The seasonal registry supplies both the artwork and the date ranges shown in Diagnostics. Christmas runs from December 14 through 28 inclusive. Artwork stays outside the layout flow and ignores pointer events. Reduced motion keeps it static.
 
@@ -70,6 +72,22 @@ Calendar uses the same period calculation for navigation and prefetching. A mont
 The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
 
 The calendar clock updates on minute boundaries and at off-minute release transitions. Only countdowns in their final hour subscribe to the shared seconds clock. Both clocks pause in hidden tabs and refresh when the tab becomes visible.
+
+Calendar backdrops default to on. Account → Interface saves `calendar_backdrop` for the active profile. The authenticated endpoint checks this preference and tries up to three followed shows per request. Each tab remembers the next position per profile in session storage. Reloading or returning to Calendar advances the rotation, including past shows with no suitable artwork. Changing periods keeps the current image. Successive passes through the library cycle through each show's qualifying backgrounds.
+
+Administrators configure TMDB and Fanart.tv independently under Integrations → Artwork. The revisioned `artwork` application setting holds both credentials. Reads return configured flags and empty fields. The signed-in bootstrap includes a nonzero artwork revision when a provider is configured, so changing providers updates poster URLs. Provider credentials travel only in request headers to fixed API origins. CDN downloads use separate unauthenticated requests.
+
+The artwork adapters match shows by TVDB ID, or IMDb ID when no TVDB ID is available. The coordinator caches public listings for seven days. Calendar combines TMDB and Fanart.tv backgrounds under one deadline and falls back to TVmaze if neither yields suitable artwork. If the preferred file fails, the browser can try one qualified alternate from the other provider. The proxy checks source, size and format, and streams originals to disk. The browser only reveals an original landscape background of at least 1920 × 1080 when its decoded dimensions match. The artwork stays centered in the visible main area, crops proportionally and fades into the page at the edges. Its original dimensions limit its size.
+
+Posters resolve on demand through `/api/images/poster`. Library requests require a follow and use stored IDs. Discovery can supply exact external IDs before a show is followed. The endpoint tries TMDB, then Fanart.tv. The existing poster component retains the stored image as a final fallback. Listing shows never waits on these lookups.
+
+The administrator-only artwork cache endpoint measures completed files in `cache/images` and tagged response bodies in the provider cache. New filenames distinguish posters from backdrops. Earlier hash-only images remain readable and clearable. The coordinator prefixes artwork response keys with `artwork:` so a clear never removes unrelated provider responses. Older untagged responses expire under normal maintenance. Totals exclude database overhead and browser caches. SQLite may reuse freed pages without shrinking the database file.
+
+Artwork credential checks are administrator-only, uncached requests through the provider coordinator. Each check sends only the selected draft or saved credential. TMDB validates the token directly. Fanart.tv checks access to a fixed public TV listing. Only a verified response counts as success. The browser discards pending results when the field changes.
+
+Image commits, artwork listing writes, maintenance and cache clearing publish an `artwork-cache` hint. The existing live stream batches invalidations and only an active cache panel requests updated totals. Reconnection revalidates the panel.
+
+The main content area owns the backdrop so navigation can proceed during the exit fade. Only the Calendar route requests backgrounds. Switching profiles removes the old layer immediately. Reduced motion skips both fades and the slow desktop zoom.
 
 Discovery checks follow status only for the TVmaze IDs in the response. While a new search term settles, the dialog releases the previous query and hides its actions. Pending library changes take precedence over cached search results.
 
@@ -117,7 +135,7 @@ Prefer event-driven refresh and filesystem watchers to frequent polling. Watcher
 
 ## Torrent capabilities and decision pipeline
 
-Torrent search, torrent downloading, and automatic download policy are independent backend-authoritative capabilities. Disabling any required capability prevents automatic submission, including if it changes while a run is already evaluating candidates.
+Torrent search, torrent downloading, and automatic download policy are independent backend-authoritative capabilities. New installations start with torrent downloads disabled. Startup preserves the operator's saved setting. Disabling any required capability prevents automatic submission, including if it changes while a run is already evaluating candidates.
 
 The responsibility split is deliberate:
 

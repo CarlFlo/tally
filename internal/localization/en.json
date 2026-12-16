@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 69
+    "catalogVersion": 76
   },
   "common": {
     "save": "Save",
@@ -92,7 +92,10 @@
     "passwordProtected": "Password protected",
     "authNone": "No authentication",
     "authNoneWarning": "Anyone who can reach Tally can enter this profile without a password.",
-    "authNoneStatus": "This profile does not require a password. An administrator can change its authentication method from Profiles.",
+    "authNoneStatus": "This profile does not require a password. Select “Manage authentication” below to set one.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "adminPassword": "Administrator password",
     "manageAuthentication": "Manage authentication",
     "authenticationFor": "Authentication · {{name}}",
     "authenticationUpdated": "Authentication updated"
@@ -203,7 +206,36 @@
     "localizationLoadFailed": "Localization could not be loaded."
   },
   "footer": {
-    "metadata": "TV metadata by TVmaze ↗"
+    "credits": "Credits"
+  },
+  "artCache": {
+    "title": "Artwork cache",
+    "files_one": "{{count}} image file",
+    "files_other": "{{count}} image files",
+    "backdrops": "Backdrops",
+    "posters": "Posters",
+    "legacy": "Earlier images",
+    "listings": "Provider responses",
+    "help": "Server storage across all profiles. Includes image files and saved provider responses, excluding database overhead.",
+    "clear": "Clear artwork cache",
+    "confirm": "Remove cached images and artwork responses for all profiles? Tally will download them again as needed. Your shows and settings will stay intact.",
+    "cleared": "Artwork cache cleared"
+  },
+  "artwork": {
+    "test": "Test credentials",
+    "testProvider": "Test credentials for {{provider}}",
+    "testing": "Checking…",
+    "valid": "Credentials accepted",
+    "rejected": "Credentials rejected. Check your token or key.",
+    "unavailable": "Couldn’t verify credentials. Try again later.",
+    "title": "Artwork",
+    "description": "Connect either or both services for calendar backdrops and show posters. These settings apply to all profiles.",
+    "tmdb": "TMDB API read access token",
+    "fanart": "Fanart.tv project API key",
+    "getKey": "Get credentials from {{provider}}",
+    "saved": "Artwork settings saved",
+    "images": "{{provider}} images",
+    "notice": "This product uses the TMDB API but is not endorsed or certified by TMDB."
   },
   "login": {
     "eyebrow": "MAKE YOURSELF AT HOME",
@@ -226,6 +258,8 @@
   },
   "appearance": {
     "title": "Appearance",
+    "calendarBackdrop": "Calendar backdrop",
+    "calendarBackdropHelp": "Show artwork from followed shows.",
     "system": "System",
     "light": "Light",
     "dark": "Dark"
@@ -324,7 +358,7 @@
     "previewAddFailed": "Preview: the show could not be added. Your library has not changed.",
     "previewRetry": "Preview retry complete.",
     "browsingHelp": "Highly rated shows airing recently. Find something worth following.",
-    "searchHelp": "Search TVmaze. Your next story is out there.",
+    "searchHelp": "Search for a show by title.",
     "recently": "RECENTLY ON AIR · RATED 7+",
     "results": "SEARCH RESULTS",
     "queued": "{{count}} queued · keep exploring",
@@ -334,7 +368,7 @@
     "startWatchlist": "Search for a title to start your watchlist.",
     "tryAnother": "Try another title or check the spelling.",
     "about": "About {{name}}",
-    "footnote": "TVmaze ratings · Recent US broadcast & worldwide streaming · Click Added to undo",
+    "footnote": "Recent US broadcasts and worldwide streaming releases · Click Added to undo",
     "previewFailure": "Preview add failure",
     "noSummary": "No summary available.",
     "added": "Added"
@@ -537,6 +571,7 @@
       "user_search": "Show lookup",
       "show_suggestions": "Show suggestions",
       "image_cache": "Load artwork",
+      "artwork_test": "Test artwork credentials",
       "torrent_search": "Torrent search",
       "torrent_send": "Torrent transfer",
       "torrent_file": "Fetch torrent file",
@@ -592,6 +627,7 @@
     "maintenance": "Maintenance",
     "integrations": "Integrations",
     "profilePreferences": "Profile & preferences",
+    "interface": "Interface",
     "security": "Security",
     "dangerZone": "Danger zone",
     "schedulingBackups": "Scheduling & backups",
@@ -610,7 +646,7 @@
     "uploadImage": "Upload image",
     "adminAccount": "Administrator",
     "saveProfile": "Save profile",
-    "comfort": "Make yourself comfortable",
+    "comfort": "Date and time",
     "comfortHelp": "These choices follow your profile.",
     "timezone": "Timezone",
     "weekStarts": "Week starts",

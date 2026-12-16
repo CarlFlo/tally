@@ -8,9 +8,10 @@ import (
 // Defaults seed the database once. All live settings come from SQLite.
 func (s Store) Ensure(ctx context.Context) error {
 	for key, value := range map[string]any{
+		"artwork":            Artwork{},
 		"notifications":      Webhook{},
 		"search":             Search{},
-		"torrent":            Torrent{Enabled: true},
+		"torrent":            Torrent{},
 		"torrent_automation": DefaultTorrentAutomation(),
 		"backups":            Backups{Keep: 10},
 	} {

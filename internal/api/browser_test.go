@@ -73,6 +73,7 @@ func TestBrowserServer(t *testing.T) {
 		mode, port = "local", "18082"
 	}
 	s, _, _ := testServer(t, mode)
+	enableTestDownloads(t, s)
 	browserLocale := []byte(`{
 		"_meta":{"locale":"zz-Test","name":"Test locale","direction":"ltr","catalogVersion":1},
 		"settings":{"myProfile":"Test profile","profileUpdated":"Test profile updated"},

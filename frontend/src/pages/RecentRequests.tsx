@@ -22,6 +22,10 @@ export function providerName(provider: string, t: TFunction) {
   switch (provider) {
     case "tvmaze": return "TVmaze";
     case "tvmaze-images": return t("statistics.images");
+    case "tmdb": return "TMDB";
+    case "fanart": return "Fanart.tv";
+    case "tmdb-images": return t("artwork.images", { provider: "TMDB" });
+    case "fanart-images": return t("artwork.images", { provider: "Fanart.tv" });
     case "jackett": return "Jackett";
     case "qbittorrent": return "qBittorrent";
     case "webhook": return t("statistics.webhook");

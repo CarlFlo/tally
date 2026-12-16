@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { queryKeys } from "./queryKeys";
 
 export type Resource =
+  | "artwork-cache"
   | "bootstrap"
   | "calendar"
   | "shows"
@@ -30,6 +31,7 @@ export type Change = {
 };
 
 const prefixes: Record<Resource, () => QueryKey> = {
+  "artwork-cache": queryKeys.artworkCache,
   bootstrap: queryKeys.bootstrap,
   calendar: () => queryKeys.calendar(),
   shows: queryKeys.shows,

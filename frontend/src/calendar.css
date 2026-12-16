@@ -1,3 +1,89 @@
+#main:has(> .calendar-scenery) {
+  position: relative;
+  isolation: isolate;
+}
+.calendar-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+}
+/* Keep the focal point in view even when the agenda is many screens tall. */
+.calendar-scenery-viewport {
+  position: sticky;
+  top: var(--topbar-height);
+  height: min(100%, 100dvh - var(--topbar-height));
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.calendar-backdrop {
+  /* The intrinsic width and height are upper bounds. Crop without upscaling. */
+  max-width: min(100%, 190dvh);
+  max-height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to right, transparent, black 16%, black 84%, transparent),
+    linear-gradient(transparent, black 12%, black 88%, transparent),
+    radial-gradient(ellipse closest-side, black 68%, transparent 130%);
+  mask-composite: intersect;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 650ms ease-out;
+}
+.calendar-backdrop.ready {
+  visibility: visible;
+  opacity: 0.18;
+}
+/* Settle at the fitted size, never beyond the original resolution. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
+  .calendar-backdrop.ready {
+    animation: calendar-arrival 24s ease-out;
+  }
+}
+@keyframes calendar-arrival {
+  from { transform: translateX(-0.7%) scale(0.96); }
+  to { transform: none; }
+}
+@starting-style {
+  .calendar-backdrop.ready {
+    opacity: 0;
+  }
+}
+.calendar-backdrop[data-leaving] {
+  opacity: 0;
+  transition-duration: 280ms;
+}
+@media (max-width: 760px) {
+  .calendar-backdrop {
+    mask-image: linear-gradient(transparent, black 7%, black 93%, transparent);
+  }
+}
+.calendar-scenery:has(.ready) ~ .calendar-page :is(.calendar-section, .calendar-rail) {
+  --muted: color-mix(in srgb, var(--text) 75%, var(--bg));
+}
+.calendar-scenery:has(.ready) ~ .calendar-page .calendar-section .calendar-board {
+  background: transparent;
+}
+.calendar-scenery:has(.ready) ~ .calendar-page .calendar-section .day-cell {
+  background: color-mix(in srgb, var(--surface) 30%, transparent);
+}
+.calendar-scenery:has(.ready) ~ .calendar-page .calendar-section .day-cell.adjacent {
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.calendar-scenery:has(.ready) ~ .calendar-page .calendar-section .today-cell {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .calendar-backdrop {
+    display: none;
+  }
+}
+
 .calendar-legend .legend {
   flex-wrap: wrap;
   gap: 8px 15px;

@@ -15,6 +15,7 @@ import (
 
 func TestTorrentSubmissionIdempotency(t *testing.T) {
 	s, h, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	var submissions atomic.Int32
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+fixtureClientKey {

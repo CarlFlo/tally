@@ -15,6 +15,7 @@ type DiscoveryResult = Candidate & {
     network?: { name: string } | null;
     webChannel?: { name: string } | null;
     image?: { medium?: string };
+    externals?: { thetvdb?: number; imdb?: string };
     rating?: { average: number };
     genres?: string[];
   };
@@ -144,6 +145,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
                 />
                 <div className="discovery-poster-wrap">
                   <Poster
+                    external={result.show.externals}
                     image={result.show.image?.medium}
                     name={result.show.name}
                   />
@@ -192,6 +194,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
         >
           <div className="discovery-detail-content">
             <Poster
+              external={selected.show.externals}
               image={selected.show.image?.medium}
               name={selected.show.name}
             />

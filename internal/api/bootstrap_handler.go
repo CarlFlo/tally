@@ -5,6 +5,7 @@ import (
 
 	"github.com/CarlFlo/tally/internal/appversion"
 	"github.com/CarlFlo/tally/internal/auth"
+	"github.com/CarlFlo/tally/internal/settings"
 )
 
 func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
@@ -24,7 +25,16 @@ func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request, _ auth.Sessio
 		}
 	}
 	var preferenceCount int
+	var artworkRevision int64
 	if session.Profile != "" {
+		var art settings.Artwork
+		revision, err := s.settingsStore().Load(r.Context(), "artwork", &art)
+		if err != nil {
+			return err
+		}
+		if art.Configured() {
+			artworkRevision = revision
+		}
 		prefs, err = s.readPreferences(r, session.Profile)
 		if err != nil {
 			return err
@@ -41,6 +51,6 @@ func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request, _ auth.Sessio
 	if err != nil {
 		return err
 	}
-	jsonResponse(w, 200, map[string]any{"version": appversion.Version, "browser_theme": s.browserTheme(r), "profiles": profiles, "profile": profile, "preferences": prefs, "preferences_initialized": preferenceCount > 0, "restricted": session.Restricted, "warning": "", "max_profiles": s.Config.MaxProfiles, "password_min": s.Config.PasswordMin, "password_max": s.Config.PasswordMax, "jackett_enabled": searchEnabled, "torrent_search_enabled": searchEnabled, "torrent_downloads_enabled": downloadsEnabled})
+	jsonResponse(w, 200, map[string]any{"version": appversion.Version, "artwork_revision": artworkRevision, "browser_theme": s.browserTheme(r), "profiles": profiles, "profile": profile, "preferences": prefs, "preferences_initialized": preferenceCount > 0, "restricted": session.Restricted, "warning": "", "max_profiles": s.Config.MaxProfiles, "password_min": s.Config.PasswordMin, "password_max": s.Config.PasswordMax, "jackett_enabled": searchEnabled, "torrent_search_enabled": searchEnabled, "torrent_downloads_enabled": downloadsEnabled})
 	return nil
 }

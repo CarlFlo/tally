@@ -39,6 +39,8 @@ func (c *Coordinator) cacheSuccess(ctx context.Context, r Request, response Resp
 		_, err := c.cache.ExecContext(ctx, "INSERT INTO responses VALUES(?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET body=excluded.body,etag=excluded.etag,modified=excluded.modified,content_type=excluded.content_type,expires=excluded.expires", cacheKey(r), response.Body, cached.etag, cached.modified, cached.contentType, time.Now().Add(r.TTL).Unix())
 		if err != nil {
 			slog.Warn("cache provider response", "provider", r.Provider, "error", err)
+		} else if r.Trigger == "image_cache" && response.Status != http.StatusNotModified && c.OnArtworkChange != nil {
+			c.OnArtworkChange()
 		}
 	}
 	if response.Status == http.StatusNotModified {
