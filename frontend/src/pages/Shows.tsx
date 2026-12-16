@@ -3,9 +3,9 @@ import { ShowActionsMenu } from "../ShowActionsMenu";
 import { ShowAutomationEnrollmentButton } from "../ShowAutomationEnrollment";
 import { released } from "../releaseTime";
 import { EpisodeRow, FavoriteButton } from "../EpisodeControls";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -14,25 +14,19 @@ import {
   ChevronDown,
   Download,
   Plus,
-  RefreshCw,
   Search,
   Star,
-  Trash2,
   Tv,
-  X,
 } from "lucide-react";
 import {
   api,
   Busy,
-  Confirm,
-  Dialog,
   Empty,
   EpisodeDrawer,
   ErrorState,
   Poster,
   dateLabel,
   dateOnly,
-  episodeCode,
   useApp,
   useLocal,
   type Episode,
@@ -46,11 +40,22 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
   const shows = useLocal<Show[]>("shows", "/shows");
   const [filter, setFilter] = useState("");
   const [status, setStatus] = useState("all");
-  const list = (shows.data || []).filter(
-    (s) =>
-      s.name.toLowerCase().includes(filter.toLowerCase()) &&
-      (status === "all" || s.status === status),
-  );
+  const search = useRef<HTMLInputElement>(null);
+  const term = filter.trim().toLowerCase();
+  const filtered = !!term || status !== "all";
+  const favorites: Show[] = [];
+  const others: Show[] = [];
+  for (const show of shows.data ?? []) {
+    if (status !== "all" && show.status !== status) continue;
+    if (term && !show.name.toLowerCase().includes(term)) continue;
+    (show.favorite ? favorites : others).push(show);
+  }
+  const count = favorites.length + others.length;
+  function clearFilters() {
+    setStatus("all");
+    setFilter("");
+    search.current?.focus();
+  }
   return (
     <div className="page library-page">
       <PageHeader
@@ -68,6 +73,7 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
         <div className="search-input">
           <Search size={18} />
           <input
+            ref={search}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             aria-label={t("library.filter")}
@@ -84,37 +90,37 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
           <option value="Ended">{t("library.ended")}</option>
           <option value="To Be Determined">{t("library.tbd")}</option>
         </select>
-        <span className="muted small-text">{t("library.showCount", { count: list.length })}</span>
+        {shows.data && (
+          <span className="muted small-text" role="status">{t("library.showCount", { count })}</span>
+        )}
       </div>
-      {shows.error && <ErrorState error={shows.error} />}{" "}
+      {shows.error && <ErrorState error={shows.error} retry={() => shows.refetch()} />}
       {shows.isPending ? (
         <Busy />
-      ) : !list.length ? (
+      ) : !shows.data ? null : !count ? (
         <div className="panel library-empty">
           <Empty
             icon={<Tv size={32} />}
-            title={
-              filter || status !== "all"
-                ? t("library.noMatches")
-                : t("library.emptyTitle")
-            }
-            action={
+            title={t(filtered ? "library.noMatches" : "library.emptyTitle")}
+            action={filtered ? (
+              <button className="button" onClick={clearFilters}>
+                {t("library.clearFilters")}
+              </button>
+            ) : (
               <button className="button primary" onClick={onAdd}>
                 <Plus size={17} />
                 {t("library.explore")}
               </button>
-            }
+            )}
           >
-            {filter
-              ? t("library.tryFilter")
-              : t("library.emptyHelp")}
+            {t(filtered ? "library.tryFilter" : "library.emptyHelp")}
           </Empty>
         </div>
       ) : (
         <div className="library-sections">
           {[
-            { title: t("library.favorites"), favorite: true, items: list.filter((s) => s.favorite) },
-            { title: t("library.all"), favorite: false, items: list.filter((s) => !s.favorite) },
+            { title: t("library.favorites"), favorite: true, items: favorites },
+            { title: t("library.all"), favorite: false, items: others },
           ]
             .filter((group) => group.items.length)
             .map((group) => (

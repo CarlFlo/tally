@@ -59,9 +59,19 @@ The shared settings navigation groups admin destinations under Operations, Maint
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 
+The header and Account share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference and leave unsaved profile edits intact.
+
 The shared logo uses the browser's local calendar and switches seasonal artwork at midnight. The seasonal registry supplies both the artwork and the date ranges shown in Diagnostics. Christmas runs from December 14 through 28 inclusive. Artwork stays outside the layout flow and ignores pointer events. Reduced motion keeps it static.
 
 React Query owns server-read caching, deduplication, invalidation, and AbortSignals. Imperative actions that can be superseded use explicit latest-request ownership. Shared API transport is bounded so rapid navigation cannot create unbounded concurrent work or queues.
+
+Calendar uses the same period calculation for navigation and prefetching. A month spans the four to six whole weeks that cover its dates, using the profile's week start. Calendar converts air times to the profile's timezone and discards date padding before applying the watched filter. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+
+The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
+
+The calendar clock updates on minute boundaries and at off-minute release transitions. Only countdowns in their final hour subscribe to the shared seconds clock. Both clocks pause in hidden tabs and refresh when the tab becomes visible.
+
+Discovery checks follow status only for the TVmaze IDs in the response. While a new search term settles, the dialog releases the previous query and hides its actions. Pending library changes take precedence over cached search results.
 
 Components clean up dialogs, listeners, observers, timers, subscriptions, and asynchronous work on unmount. Durable writes may complete after navigation, but callbacks from an abandoned page must not mutate or navigate the newly active page.
 
@@ -94,6 +104,10 @@ See `LOCALIZATION.md` for catalog format and authoring rules.
 ## Provider and asynchronous work
 
 All production external-provider requests use the coordinator. It centralizes admission limits, response-size bounds, retries, Retry-After handling, rate limiting, circuit state, cancellation, caching policy, and telemetry.
+
+The coordinator writes each provider event and its daily counters in one transaction. Statistics covers today and the preceding 29 UTC days. A conditional cache hit contacts the provider and reuses the saved body. The stored avoided count includes these revalidations for compatibility, so the API subtracts them when reporting local checks. A failed transfer counts as a failure even after a successful HTTP status.
+
+Recent requests lists attempts separately, including retries, and explains local checks using their recorded reason. Tally resolves TVmaze show names from the local library after limiting the history. Provider operation names come from fixed labels to keep credentials, URLs and query strings out of history.
 
 Shared requests continue only while at least one caller still needs the result. When the last waiter leaves, downstream HTTP work and admission waits are cancelled. Queued work must be removable on cancellation, and every acquired concurrency slot must be released on all success/error paths.
 

@@ -51,4 +51,8 @@ func TestDownloadToTempFileStreamsAndEnforcesLimit(t *testing.T) {
 	if len(entries) != 0 {
 		t.Fatal("failed provider download left a temporary file behind")
 	}
+	var reason string
+	if err := c.db.QueryRow("SELECT reason FROM provider_requests WHERE provider='download-limit' AND status_code=200").Scan(&reason); err != nil || reason != "response error" {
+		t.Fatalf("oversized download recorded as %q: %v", reason, err)
+	}
 }

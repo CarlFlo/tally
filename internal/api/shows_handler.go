@@ -6,6 +6,18 @@ import (
 	"github.com/CarlFlo/tally/internal/auth"
 )
 
+func (s *Server) showPresence(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+	var followed bool
+	err := s.DB.QueryRowContext(r.Context(),
+		"SELECT EXISTS(SELECT 1 FROM profile_shows WHERE profile_id=?)", session.Profile,
+	).Scan(&followed)
+	if err != nil {
+		return err
+	}
+	jsonResponse(w, http.StatusOK, map[string]bool{"has_shows": followed})
+	return nil
+}
+
 func (s *Server) shows(w http.ResponseWriter, r *http.Request, session auth.Session) error {
 	rows, e := s.DB.Rows(r.Context(), `
 		WITH progress AS (

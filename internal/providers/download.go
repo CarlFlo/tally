@@ -77,7 +77,7 @@ func (c *Coordinator) performFileDownload(ctx context.Context, r Request, dir st
 			return FileResponse{}, requestErr
 		}
 		status, header := response.Status, response.Header
-		c.record(r, status, "request", attempt, elapsed)
+		c.recordAttempt(r, status, requestErr, false, attempt, elapsed)
 		if requestErr == nil && status >= 200 && status < 300 {
 			c.success(r.Provider, s)
 			return response, nil

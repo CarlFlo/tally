@@ -51,6 +51,31 @@ type QBittorrent struct {
 
 func (q *QBittorrent) Name() string { return "qBittorrent" }
 
+// Only fixed operation names belong in statistics. Query strings can contain hashes.
+func qbittorrentTrigger(path string) string {
+	endpoint, _, _ := strings.Cut(path, "?")
+	switch endpoint {
+	case "/api/v2/app/version":
+		return "connection_test"
+	case "/api/v2/torrents/info":
+		return "download_status"
+	case "/api/v2/torrents/files":
+		return "download_files"
+	case "/api/v2/torrents/categories", "/api/v2/torrents/createCategory":
+		return "download_category"
+	case "/api/v2/torrents/add":
+		return "download_add"
+	case "/api/v2/torrents/start":
+		return "download_start"
+	case "/api/v2/torrents/stop":
+		return "download_stop"
+	case "/api/v2/torrents/delete":
+		return "download_delete"
+	default:
+		return "torrent_send"
+	}
+}
+
 func (q *QBittorrent) call(ctx context.Context, path, method string, body []byte, contentType string) (providers.Response, error) {
 	if q.URL == "" {
 		return providers.Response{}, fmt.Errorf("enter the qBittorrent Web UI URL in Settings")
@@ -67,18 +92,14 @@ func (q *QBittorrent) call(ctx context.Context, path, method string, body []byte
 	if contentType != "" {
 		headers.Set("Content-Type", contentType)
 	}
-	trigger := "connection_test"
-	if strings.Contains(path, "/torrents/") {
-		trigger = "torrent_send"
-	}
 	return q.Control.Do(ctx, providers.Request{
 		Provider: "qbittorrent",
-		URL: strings.TrimRight(q.URL, "/") + path,
-		Method: method,
-		Header: headers,
-		Body: body,
-		Trigger: trigger,
-		NoRetry: true,
+		URL:      strings.TrimRight(q.URL, "/") + path,
+		Method:   method,
+		Header:   headers,
+		Body:     body,
+		Trigger:  qbittorrentTrigger(path),
+		NoRetry:  true,
 		MaxBytes: 1 << 20,
 	})
 }
@@ -182,17 +203,17 @@ func (q *QBittorrent) Downloads(ctx context.Context, category string) (DownloadS
 	snapshot := DownloadSnapshot{Torrents: make([]Download, 0, len(rows))}
 	for _, row := range rows {
 		item := Download{
-			Hash: row.Hash,
-			Name: row.Name,
-			State: row.State,
-			Progress: row.Progress,
-			Size: row.Size,
-			Downloaded: row.Downloaded,
+			Hash:          row.Hash,
+			Name:          row.Name,
+			State:         row.State,
+			Progress:      row.Progress,
+			Size:          row.Size,
+			Downloaded:    row.Downloaded,
 			DownloadSpeed: row.DLSpeed,
-			UploadSpeed: row.UPSpeed,
-			Ratio: row.Ratio,
-			AddedOn: row.AddedOn,
-			Category: row.Category,
+			UploadSpeed:   row.UPSpeed,
+			Ratio:         row.Ratio,
+			AddedOn:       row.AddedOn,
+			Category:      row.Category,
 		}
 		snapshot.Torrents = append(snapshot.Torrents, item)
 		snapshot.Stats.Total++
@@ -204,7 +225,6 @@ func (q *QBittorrent) Downloads(ctx context.Context, category string) (DownloadS
 	}
 	return snapshot, nil
 }
-
 
 type qBittorrentFile struct {
 	Name string `json:"name"`

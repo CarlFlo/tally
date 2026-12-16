@@ -15,6 +15,19 @@ import (
 
 const testAPIKey = "qbt_0123456789abcdefghijklmnopqr"
 
+func TestQBittorrentTelemetryOnlyUsesOperationNames(t *testing.T) {
+	for path, want := range map[string]string{
+		"info?hashes=private": "download_status", "files?hash=private": "download_files",
+		"categories": "download_category", "createCategory": "download_category",
+		"add": "download_add", "start": "download_start", "stop": "download_stop",
+		"delete": "download_delete", "unknown?secret": "torrent_send",
+	} {
+		if got := qbittorrentTrigger("/api/v2/torrents/" + path); got != want {
+			t.Errorf("%s: got %q, want %q", path, got, want)
+		}
+	}
+}
+
 func qbtControl(t *testing.T) *providers.Coordinator {
 	t.Helper()
 	store := clientStore(t)
@@ -164,7 +177,6 @@ func TestQBittorrentListsAndControlsTallyDownloads(t *testing.T) {
 		t.Fatal("expected stop, start, and both remove modes")
 	}
 }
-
 
 func TestQBittorrentReadsResolvedTorrentFiles(t *testing.T) {
 	hash := strings.Repeat("c", 40)

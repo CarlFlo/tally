@@ -60,6 +60,88 @@ test("mobile navigation toggles above the header without crowding the breadcrumb
   await expect(sidebar).toBeHidden();
 });
 
+test("header appearance and Account share the saved theme without saving profile drafts", async ({ page }) => {
+  const initial = await (await page.request.get("/api/bootstrap")).json();
+  const header = page.locator(".topbar");
+  const trigger = header.getByRole("button", { name: "Appearance" });
+  const picker = header.getByRole("group", { name: "Appearance" });
+  const account = page.getByRole("main").getByRole("group", { name: "Appearance" });
+  const root = page.locator("html");
+  try {
+    await page.goto("/account");
+    const name = page.getByRole("textbox", { name: "Display name" });
+    await name.fill("Uncommitted draft");
+    await trigger.press("Enter");
+    await expect(picker.getByRole("button", { pressed: true })).toHaveCount(1);
+    await page.keyboard.press("Tab");
+    await expect(picker.getByRole("button", { name: "System" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(picker).toBeHidden();
+
+    await trigger.click();
+    await picker.getByRole("button", { name: "Light" }).click();
+    await expect(trigger).toBeFocused();
+    await expect(root).toHaveAttribute("data-theme", "light");
+    await expect(account.getByRole("button", { name: "Light", pressed: true })).toBeVisible();
+    await expect(name).toHaveValue("Uncommitted draft");
+    await account.getByRole("button", { name: "Dark" }).click();
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    await trigger.click();
+    await expect(picker.getByRole("button", { name: "Dark", pressed: true })).toBeVisible();
+    await picker.getByRole("button", { name: "System" }).click();
+    await expect(root).toHaveAttribute("data-theme", "system");
+    await page.getByRole("button", { name: "Revert changes" }).click();
+    await page.reload();
+    await expect(trigger).toHaveAttribute("title", /System/);
+    const saved = await (await page.request.get("/api/bootstrap")).json();
+    expect(saved.preferences.theme).toBe("system");
+    expect(saved.browser_theme).toBe(initial.browser_theme);
+    expect(saved.profile.display_name).toBe(initial.profile.display_name);
+  } finally {
+    const restored = await page.request.patch("/api/preferences", {
+      headers,
+      data: { theme: initial.preferences.theme },
+    });
+    expect(restored.ok()).toBe(true);
+  }
+});
+
+test("mobile header menus stay in view and a rejected appearance change keeps the saved theme", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/calendar");
+  const header = page.locator(".topbar");
+  const bell = header.getByRole("button", { name: /^Notifications/ });
+  const trigger = header.getByRole("button", { name: "Appearance" });
+  const profile = header.getByRole("button", { name: "Open profile menu" });
+  await expect(trigger).toBeVisible();
+  const [left, middle, right] = await Promise.all([
+    bell.boundingBox(), trigger.boundingBox(), profile.boundingBox(),
+  ]);
+  expect(left!.x + left!.width).toBeLessThanOrEqual(middle!.x);
+  expect(middle!.x + middle!.width).toBeLessThanOrEqual(right!.x);
+  expect(right!.x + right!.width).toBeLessThanOrEqual(320);
+  await bell.click();
+  const inbox = header.getByRole("region", { name: "Notifications" });
+  await expect(inbox).toBeInViewport({ ratio: 1 });
+  await trigger.click();
+  await expect(inbox).toBeHidden();
+  const picker = header.getByRole("group", { name: "Appearance" });
+  await expect(picker).toBeInViewport({ ratio: 1 });
+  const theme = await page.locator("html").getAttribute("data-theme");
+  await page.route("**/api/preferences", (route) =>
+    route.fulfill({ status: 500, json: { error: "Could not save theme" } }),
+  );
+  await picker.getByRole("button", { pressed: false }).first().click();
+  await expect(page.getByRole("alert")).toContainText("Could not save theme");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme!);
+  await page.getByRole("alert").getByRole("button", { name: "Dismiss notification" }).click();
+  await trigger.click();
+  await profile.click();
+  await expect(picker).toBeHidden();
+  await expect(header.getByRole("navigation", { name: "Profile menu" })).toBeInViewport({ ratio: 1 });
+});
+
 test("header navigation, persistent inbox, compact schedules, and downloadable backups", async ({
   page,
 }) => {
@@ -414,20 +496,31 @@ test("calendar combines season releases, groups horizon dates, and expands every
     .click();
   await today.getByRole("button", { name: /more$/ }).click();
   await expect(today.locator(".calendar-episode")).toHaveCount(6);
+  await today.getByRole("button", { name: "Show less" }).click();
+  await expect(today.locator(".calendar-episode")).toHaveCount(3);
+  await expect(today.locator(".more-episodes")).toHaveAttribute("aria-expanded", "false");
+  await today.getByRole("button", { name: /more$/ }).click();
   await expect(page.locator(".horizon-day")).toHaveCount(1);
+  await expect(page.locator(".upcoming-card")).toHaveCount(6);
+  await expect(page.locator(".horizon-day h4")).toContainText("14 episodes");
+  const season = page.locator(".upcoming-card").first();
+  await expect(season).toContainText("8 episodes");
+  await season.click();
+  await expect(page.getByRole("dialog").locator(".episode-row")).toHaveCount(8);
+  await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(page.getByText("NEXT UP", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "On the horizon", exact: true }),
   ).toHaveCSS("font-size", "15px");
   const horizonLabel = page.locator(".calendar-rail .horizon-day .tiny-label").first();
-  await expect(horizonLabel).toHaveCSS("font-size", "9px");
+  await expect(horizonLabel).toHaveCSS("font-size", "11px");
   await expect(page.locator(".horizon-section .upcoming-card strong").first()).toHaveCSS(
     "font-size",
-    "12px",
+    "13px",
   );
   await expect(page.locator(".horizon-section .upcoming-card small").first()).toHaveCSS(
     "font-size",
-    "10px",
+    "11px",
   );
   const horizonScroll = page.locator(".horizon-scroll");
   const idleScrollbarColor = await horizonScroll.evaluate(

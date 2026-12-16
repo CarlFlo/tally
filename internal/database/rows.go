@@ -15,16 +15,20 @@ func (s *Store) Rows(ctx context.Context, query string, args ...any) ([]map[stri
 		return nil, e
 	}
 	out := make([]map[string]any, 0)
-	for rows.Next() {
-		v := make([]any, len(cols))
-		ptr := make([]any, len(cols))
-		for i := range v {
-			ptr[i] = &v[i]
-		}
+	if !rows.Next() {
+		return out, rows.Err()
+	}
+	// Scan overwrites each slot. Only the values copied into the row map escape.
+	v := make([]any, len(cols))
+	ptr := make([]any, len(cols))
+	for i := range v {
+		ptr[i] = &v[i]
+	}
+	for {
 		if e = rows.Scan(ptr...); e != nil {
 			return nil, e
 		}
-		r := map[string]any{}
+		r := make(map[string]any, len(cols))
 		for i, k := range cols {
 			if b, ok := v[i].([]byte); ok {
 				r[k] = string(b)
@@ -33,6 +37,8 @@ func (s *Store) Rows(ctx context.Context, query string, args ...any) ([]map[stri
 			}
 		}
 		out = append(out, r)
+		if !rows.Next() {
+			return out, rows.Err()
+		}
 	}
-	return out, rows.Err()
 }

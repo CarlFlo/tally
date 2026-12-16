@@ -62,6 +62,7 @@ func (s *Server) Handler() http.Handler {
 		{"GET /api/avatars/{name}", s.avatar, publicRoute},
 		{"PATCH /api/preferences", s.preferences, authenticatedRoute},
 		{"GET /api/shows", s.shows, authenticatedRoute},
+		{"GET /api/shows/presence", s.showPresence, authenticatedRoute},
 		{"GET /api/shows/search", s.searchShows, authenticatedRoute},
 		{"POST /api/shows", s.addShow, authenticatedRoute},
 		{"GET /api/shows/{id}", s.show, authenticatedRoute},

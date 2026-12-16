@@ -88,6 +88,10 @@ Labels are user-facing behavior and part of the testable interface. Dynamic vali
 
 Stable accessibility contracts improve assistive technology support and make browser tests less brittle at the same time.
 
+### Check the whole header when adding controls
+
+Moving a trigger can push a neighboring dropdown past the viewport edge even when every button still fits. Anchor wide panels to the header on narrow screens and allow for the scrollbar and any minimum page width. Test the bounds of each open panel, since a visible trigger alone does not prove its contents are reachable.
+
 ## Async work, networking, and performance
 
 ### Bound concurrency and queues
@@ -124,9 +128,15 @@ Filesystem watchers and similar long-lived event sources can fail, close their c
 
 A watcher is an optimization for freshness, not a second source of truth. If watching is unavailable, the application should remain usable even if freshness requires a later explicit revisit or refresh.
 
+### Match database work to the question
+
+An existence check or a few result badges can silently inherit the cost of reading a whole library. Use indexed existence checks scoped to the current profile and the IDs on screen. Benchmark a small result against a large fixture, record allocations and verify that another profile's records cannot affect the response.
+
 ### Isolate frequently changing state
 
 Do not rerender a large page subtree for a one-second countdown or similarly small changing value. Keep high-frequency state close to the component that displays it.
+
+Match updates to the precision on screen. Schedule extra updates at state transitions between regular ticks so status indicators and countdowns agree. Pause timers while the document is hidden and recalculate from the current time on return. Use a controlled clock to test an off-minute transition and a hidden tab that resumes after it.
 
 Cache expensive formatters and other pure helpers with a bounded strategy when repeated allocation becomes measurable, but avoid unbounded memoization caches.
 
@@ -262,6 +272,10 @@ Logs should preserve broad operational history and the detailed diagnostic cause
 Routine actions initiated by the same user usually do not need attention-grabbing notifications, while failed scheduled/background work often does. Expected cancellation is not a failure and should not create failure alerts.
 
 Offer useful categories with sensible defaults rather than exposing every possible event as a separate preference.
+
+### Measure the completed operation
+
+Successful HTTP headers can precede a failed body read or file write. Record the transfer result alongside its status and test both buffered and streamed responses that exceed a size limit. Commit each event with its aggregate counters and verify rollback on a failed counter update. Keep network attempts and local checks distinct when a cached result still requires a provider round trip.
 
 ### Preserve original decisions; append feedback
 

@@ -155,15 +155,6 @@
   flex-wrap: wrap;
   gap: 5px;
 }
-.upcoming-card .release-countdown {
-  color: var(--accent);
-  margin-top: 5px;
-  font-variant-numeric: tabular-nums;
-  display: block;
-}
-.upcoming-card .release-countdown.available {
-  color: var(--mint);
-}
 .activity-entry {
   display: grid;
   grid-template-columns: 170px minmax(0, 1fr) auto;

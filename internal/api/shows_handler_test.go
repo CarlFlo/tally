@@ -56,7 +56,31 @@ func TestLibraryShowsProgressIsScopedAndIncludesEmptyShows(t *testing.T) {
 	}
 }
 
-func BenchmarkLibraryShows(b *testing.B) {
+func TestShowPresenceIsProfileScoped(t *testing.T) {
+	s, h, _ := testServer(t, "local")
+	_, err := s.DB.Exec(`
+		INSERT INTO profiles(id,display_name,avatar,created_at) VALUES('other','Other','mint',1);
+		INSERT INTO shows(id,name) VALUES('empty','No episodes yet');
+		INSERT INTO profile_shows(profile_id,show_id,added_at) VALUES('profile-admin','empty',1);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "/api/shows/presence"
+	expect(t, request(t, h, "GET", path, nil), http.StatusUnauthorized)
+	for id, want := range map[string]bool{"profile-admin": true, "other": false} {
+		resp := request(t, h, "GET", path, nil, &http.Cookie{Name: "tally_profile", Value: id})
+		expect(t, resp, http.StatusOK)
+		var data map[string]bool
+		if err := json.Unmarshal(resp.Body.Bytes(), &data); err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := data["has_shows"]; !ok || got != want {
+			t.Fatalf("profile %s got %v, want %v", id, data, want)
+		}
+	}
+}
+
+func benchmarkLibrary(b *testing.B) *Server {
 	s, _, _ := testServer(b, "disabled")
 	_, err := s.DB.Exec(`
 		WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<100)
@@ -71,6 +95,21 @@ func BenchmarkLibraryShows(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	return s
+}
+
+func BenchmarkShowPresence(b *testing.B) {
+	s := benchmarkLibrary(b)
+	r := httptest.NewRequest("GET", "/api/shows/presence", nil)
+	for b.Loop() {
+		if err := s.showPresence(httptest.NewRecorder(), r, auth.Session{Profile: "profile-admin"}); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkLibraryShows(b *testing.B) {
+	s := benchmarkLibrary(b)
 	r := httptest.NewRequest("GET", "/api/shows", nil)
 	for b.Loop() {
 		if err := s.shows(httptest.NewRecorder(), r, auth.Session{Profile: "profile-admin"}); err != nil {

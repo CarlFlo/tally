@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus, Search, Star, X } from "lucide-react";
@@ -7,35 +7,53 @@ import { useLibraryActions, type Candidate } from "../LibraryActions";
 import { queryKeys } from "../queryKeys";
 import { useDebouncedValue } from "../useDebouncedValue";
 
+type DiscoveryResult = Candidate & {
+  show: {
+    summary?: string;
+    premiered?: string;
+    status?: string;
+    network?: { name: string } | null;
+    webChannel?: { name: string } | null;
+    image?: { medium?: string };
+    rating?: { average: number };
+    genres?: string[];
+  };
+};
+
 export function AddShow({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const debounced = useDebouncedValue(query.trim(), 350);
-  const [selected, setSelected] = useState<any>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const term = query.trim().replace(/\s+/g, " ");
+  const browsing = !term;
+  const tooShort = Array.from(term).length < 2;
+  const debounced = useDebouncedValue(term, 350);
+  // Detach the previous query immediately so its request can be cancelled.
+  const searchTerm = !tooShort && term === debounced ? term : "";
+  const [selected, setSelected] = useState<DiscoveryResult | null>(null);
   const { boot, notify } = useApp();
   const library = useLibraryActions();
-  const suggestions = useQuery<any[]>({
+  const suggestions = useQuery<DiscoveryResult[]>({
     queryKey: queryKeys.showSuggestions(),
     queryFn: ({ signal }) =>
       api("/shows/suggestions", "GET", undefined, signal),
-    enabled: query.trim() === "",
+    enabled: browsing,
     staleTime: 12 * 60 * 60_000,
     retry: false,
   });
-  const search = useQuery<any[]>({
-    queryKey: queryKeys.showSearch(debounced.toLowerCase()),
+  const search = useQuery<DiscoveryResult[]>({
+    queryKey: queryKeys.showSearch(searchTerm.toLowerCase()),
     queryFn: ({ signal }) =>
       api(
-        "/shows/search?q=" + encodeURIComponent(debounced),
+        "/shows/search?q=" + encodeURIComponent(searchTerm),
         "GET",
         undefined,
         signal,
       ),
-    enabled: debounced.length >= 2 && !!query.trim(),
+    enabled: !!searchTerm,
     staleTime: 10 * 60_000,
     retry: false,
   });
-  const browsing = !query.trim();
   const results = browsing ? suggestions : search;
   function addButton(result: Candidate) {
     const followed = library.followed(result);
@@ -66,6 +84,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
         <div className="search-input large-search">
           <Search size={21} />
           <input
+            ref={input}
             data-autofocus
             aria-label={t("discovery.searchLabel")}
             placeholder={t("discovery.search")}
@@ -73,18 +92,17 @@ export function AddShow({ onClose }: { onClose: () => void }) {
             maxLength={200}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {results.isFetching ? (
-            <Busy />
-          ) : (
-            query && (
-              <button
-                className="icon-button"
-                aria-label={t("discovery.clear")}
-                onClick={() => setQuery("")}
-              >
-                <X size={17} />
-              </button>
-            )
+          {query && (
+            <button
+              className="icon-button"
+              aria-label={t("discovery.clear")}
+              onClick={() => {
+                setQuery("");
+                input.current?.focus();
+              }}
+            >
+              <X size={17} />
+            </button>
           )}
         </div>
         <div className="discovery-label">
@@ -100,7 +118,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
         {results.error && (
           <ErrorState error={results.error} retry={() => results.refetch()} />
         )}
-        {!browsing && query.trim().length < 2 ? (
+        {!browsing && tooShort ? (
           <Empty title={t("discovery.keepTyping")} icon={<Search size={24} />}>
             {t("discovery.twoChars")}
           </Empty>
@@ -108,7 +126,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
           <div className="discovery-loading">
             <Busy /> {t("discovery.finding")}
           </div>
-        ) : !results.data?.length ? (
+        ) : results.error && !results.data ? null : !results.data?.length ? (
           <Empty title={browsing ? t("discovery.findStory") : t("discovery.noShows")}>
             {browsing
               ? t("discovery.startWatchlist")
@@ -140,7 +158,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
                     result.show.webChannel?.name ||
                     result.show.status}
                 </p>
-                {result.show.rating?.average > 0 && (
+                {result.show.rating && result.show.rating.average > 0 && (
                   <span className="discovery-rating">
                     <Star size={12} />
                     {result.show.rating.average}
@@ -150,9 +168,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         )}
-        <div className="dialog-footnote">
-{t("discovery.footnote")}
-        </div>
+        <div className="dialog-footnote">{t("discovery.footnote")}</div>
         {boot.preferences.debug_mode && (
           <button
             className="text-button debug-button"
@@ -183,7 +199,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
               <div className="detail-meta">
                 <span>{selected.show.status}</span>
                 <span>{selected.show.premiered?.slice(0, 4)}</span>
-                {selected.show.rating?.average > 0 && (
+                {selected.show.rating && selected.show.rating.average > 0 && (
                   <span>
                     <Star size={14} />
                     {selected.show.rating.average}
