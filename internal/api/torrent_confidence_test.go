@@ -165,7 +165,7 @@ INSERT INTO external_ids(provider,kind,external_id,internal_id) VALUES('tvmaze',
 func TestTorrentFreeTextEpisodeResolvesTVMazeWithoutPersistingOrFollowing(t *testing.T) {
 	s, handler, _ := testServer(t, "disabled")
 	tv := &torrentTargetTV{
-		results: []metadata.SearchResult{{Score: 1, Show: metadata.Show{ID: 9090, Name: "Remote Show", Premiered: "2024-02-01", Runtime: 50}}},
+		results:  []metadata.SearchResult{{Score: 1, Show: metadata.Show{ID: 9090, Name: "Remote Show", Premiered: "2024-02-01", Runtime: 50}}},
 		episodes: []metadata.Episode{{ID: 9904, Season: 2, Number: 4, Name: "Fourth", Runtime: 42}},
 	}
 	s.Metadata.Provider = tv
@@ -294,6 +294,7 @@ func TestTorrentFreeTextEpisodeLeavesAmbiguousTVMazeMatchesUnscored(t *testing.T
 
 func TestManualTorrentSubmissionCanOverridePreliminaryMetadataRejection(t *testing.T) {
 	s, handler, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	seedTorrentEpisodeTarget(t, s)
 	jackett := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/download" {
@@ -356,6 +357,7 @@ func TestManualTorrentSubmissionCanOverridePreliminaryMetadataRejection(t *testi
 
 func TestTorrentPayloadEpisodeMismatchIsRejectedBeforeQBittorrent(t *testing.T) {
 	s, handler, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	seedTorrentEpisodeTarget(t, s)
 	jackett := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/download" {

@@ -1,3 +1,4 @@
+import { NewPasswordFields, PasswordField } from "../PasswordFields";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   KeyRound,
@@ -271,33 +272,17 @@ function AuthenticationDialog({
             <option value="none">{t("profile.authNone")}</option>
           </select>
         </label>
+        {requireActorPassword && (
+          <PasswordField
+            label={profile.id === boot.profile!.id ? t("settings.currentPassword") : t("profile.adminPassword")}
+            value={actorPassword}
+            onChange={setActorPassword}
+          />
+        )}
         {method === "password" ? (
-          <label>
-            {t("profile.newPassword")}
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={boot.password_min}
-              maxLength={boot.password_max}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
+          <NewPasswordFields password={password} setPassword={setPassword} />
         ) : (
           <p className="callout auth-none-warning">{t("profile.authNoneWarning")}</p>
-        )}
-        {requireActorPassword && (
-          <label>
-            {t("admin.yourPassword")}
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={actorPassword}
-              onChange={(event) => setActorPassword(event.target.value)}
-            />
-          </label>
         )}
         <div className="dialog-actions">
           <button type="button" className="button" onClick={onClose}>{t("common.cancel")}</button>
@@ -323,7 +308,6 @@ function CreateProfileDialog({ onClose }: { onClose: () => void }) {
   const [locale, setLocale] = useState("en");
   const [method, setMethod] = useState<AuthMethod>("password");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const selectedAvatar = isValidHexColor(customColor) ? customColor : avatar;
 
@@ -334,10 +318,6 @@ function CreateProfileDialog({ onClose }: { onClose: () => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (method === "password" && password !== confirm) {
-      notify(t("profile.passwordMismatch"), true);
-      return;
-    }
     setBusy(true);
     try {
       await api("/profiles", "POST", {
@@ -419,29 +399,7 @@ function CreateProfileDialog({ onClose }: { onClose: () => void }) {
         </label>
         {method === "password" ? (
           <>
-            <label>
-              {t("profile.newPassword")}
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={boot.password_min}
-                maxLength={boot.password_max}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <label>
-              {t("profile.confirmPassword")}
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                maxLength={boot.password_max}
-                value={confirm}
-                onChange={(event) => setConfirm(event.target.value)}
-              />
-            </label>
+            <NewPasswordFields password={password} setPassword={setPassword} />
             <p className="small-text muted">
               {t("profile.passwordHint", {
                 min: boot.password_min,

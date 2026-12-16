@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { dateTimeFormatter, displayLocale } from "../dateFormatting";
 import { useLocalization } from "../i18n";
 import { api, Avatar, useApp } from "../lib";
-import { ProfileAppearance } from "../ProfileAppearance";
 import { isValidHexColor, normalizeHexColor } from "../ProfileCreateAvatar";
 import { invalidateResources } from "../queryInvalidation";
 import { UnsavedChangesBar, useUnsavedChangesWarning } from "../UnsavedChangesBar";
@@ -204,8 +203,6 @@ export function ProfilePreferences() {
       <section className="panel settings-card">
         <h3>{t("settings.comfort")}</h3>
         <p className="muted">{t("settings.comfortHelp")}</p>
-        <label>{t("appearance.title")}</label>
-        <ProfileAppearance />
         <label>
           {t("settings.timezone")}
           <input

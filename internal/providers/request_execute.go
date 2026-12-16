@@ -9,6 +9,15 @@ import (
 	"time"
 )
 
+type HTTPError struct {
+	Provider string
+	Status   int
+}
+
+func (e HTTPError) Error() string {
+	return fmt.Sprintf("%s returned HTTP %d", e.Provider, e.Status)
+}
+
 func (c *Coordinator) perform(ctx context.Context, r Request) (Response, error) {
 	cached := c.loadCache(ctx, r)
 	if !r.Force && cached.expires > time.Now().Unix() {
@@ -66,7 +75,7 @@ func (c *Coordinator) perform(ctx context.Context, r Request) (Response, error) 
 			if e != nil {
 				return Response{}, fmt.Errorf("%s request failed (network, timeout, or response limit)", r.Provider)
 			}
-			return Response{}, fmt.Errorf("%s returned HTTP %d", r.Provider, status)
+			return Response{}, HTTPError{Provider: r.Provider, Status: status}
 		}
 		delay := time.Duration(1<<attempt)*time.Second + time.Duration(rand.IntN(500))*time.Millisecond
 		if e = sleep(ctx, delay); e != nil {

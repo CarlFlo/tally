@@ -52,6 +52,16 @@ For Calendar, verify four-, five- and six-week months, custom week starts and re
 
 Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, day expansion and collapse, sidebar grouping, keyboard and pointer previews, and mobile and tablet widths. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
 
+For Calendar artwork, verify the default-on setting, saved opt-out under Account → Interface, profile isolation, bounded provider lookups and no artwork requests while disabled. Use local fixtures for failed downloads, mismatched dimensions, missing art, theme contrast and rotation on reload and return visits. Period changes must keep the same image.
+
+Check that artwork fades in and out, respects reduced motion, stays centered while scrolling and blends into wide margins without upscaling. Verify navigation to Interface with a dirty profile form and confirm the tab and header reflect the same saved theme.
+
+Use local artwork fixtures to check exact TVDB and IMDb matching, provider-specific headers, mixed results, partial outages, CDN restrictions, a failed primary file and the final poster fallback. Verify that only administrators can configure sources. Check secret preservation, redaction, explicit removal, stale revisions and the Credits dialog.
+
+Verify artwork storage totals for empty, legacy and categorized caches. Check admin authorization, live updates from another client, confirmation, cancellation and retention of drafts, temporary downloads and unrelated provider responses. Exercise each credential test with fresh requests, including saved values, draft isolation, rejection and provider failure. Editing a field must clear its previous result.
+
+Verify that fresh installations have torrent downloads disabled and that startup preserves saved choices. Fixtures that exercise downloads must enable them explicitly.
+
 When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
 
 Check grouped admin links at desktop and mobile widths, including the active destination, heading alignment and navigation between Operations and Settings. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft.
@@ -77,6 +87,8 @@ For torrent automation migrations, verify the run-history, feedback, bad-infohas
 Test backend enforcement directly; UI visibility is not an authorization boundary. Include negative cases for other profiles, non-administrators, stale or revoked sessions, and sensitive actions that require re-authentication.
 
 Cover inconsistent credential flags, password resets during sign-in or password replacement, throttled retries, and revocation of other browser sessions. Exercise account security for both password and passwordless profiles.
+
+Verify that members can set a first password only for themselves, that a protected administrator can reset another profile using the administrator's credential, and that each password field can be revealed independently. Correcting a confirmation mismatch must clear the warning and allow a successful save.
 
 Global torrent automation configuration and per-show enrollment are administrative deployment state. Enrollment list reads are scoped to the current profile's My Shows, while the enrollment value itself is global because the downloader is shared. Mutation endpoints must enforce administrator authorization independently of hidden controls.
 

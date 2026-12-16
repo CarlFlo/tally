@@ -3,6 +3,8 @@ export const queryKeys = {
   calendar: (path?: string) =>
     path ? (["calendar", path] as const) : (["calendar"] as const),
   shows: () => ["shows"] as const,
+  calendarBackdrop: (profile: string, start: number | null) =>
+    ["shows", "calendar-backdrop", profile, start] as const,
   show: (id?: string) =>
     id ? (["show", `/shows/${id}`] as const) : (["show"] as const),
   showActions: (profileId?: string) =>
@@ -17,6 +19,7 @@ export const queryKeys = {
   statistics: () => ["statistics"] as const,
   logs: () => ["logs"] as const,
   settings: () => ["settings"] as const,
+  artworkCache: () => ["artwork-cache"] as const,
   editableSettings: () => ["editable-settings"] as const,
   downloader: () => ["downloader"] as const,
   backups: (profileId?: string) =>

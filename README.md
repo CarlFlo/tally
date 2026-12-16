@@ -6,10 +6,11 @@ Tally is a self-hosted TV show tracker for following series, seeing what is comi
 
 ## Features
 
-- Calendar for upcoming and recently aired episodes
+- Calendar for upcoming and recently aired episodes, with optional artwork from followed shows
 - Personal show library, favorites, and episode watch state
 - Multiple profiles with role-based administration
-- TV metadata and discovery powered by TVmaze
+- Show discovery and episode schedules
+- Optional backdrops and posters from TMDB and Fanart.tv
 - Manual torrent search through Jackett/Torznab
 - Optional torrent downloads through qBittorrent, with download monitoring
 - Background schedules, activity logs, statistics, and configurable bell notifications
@@ -18,7 +19,9 @@ Tally is a self-hosted TV show tracker for following series, seeing what is comi
 - Per-profile localization, including English and Ukrainian, with custom locale support
 - Responsive light/dark web interface
 
-Torrent search and torrent downloading are separate features and can be enabled independently. Tally does not automatically choose or download torrents.
+Torrent downloads are off by default. You can enable search and downloads independently.
+
+Use **Account → Interface** to choose System, Light or Dark and turn the Calendar backdrop on or off. When enabled, the calendar rotates through artwork from followed shows on reload and return visits.
 
 ## Quick start
 
@@ -52,6 +55,21 @@ volumes:
 
 ## Integrations
 
+### Show artwork
+
+Open **Settings → Integrations → Artwork** as an administrator. Enter either or both credentials and select **Save changes**.
+
+- Use the **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
+- Use a **project API key** from [Fanart.tv](https://fanart.tv/get-an-api-key/).
+
+Tally combines matching backgrounds from both services. Posters use TMDB first, then Fanart.tv. TVmaze provides fallback artwork when no preferred source is available. You can use Tally without adding keys. These credentials apply to every profile and are included in database backups. Leave a saved field blank to keep it or use its clear checkbox to remove it.
+
+Select **Test credentials** beside either field to check it without saving. Leave the field blank to test its saved value. A failed connection may prevent verification even when the credential is valid.
+
+The **Artwork cache** panel updates automatically as Tally caches and removes artwork across profiles. You can clear the cache after confirmation. Tally fetches images again as needed. Browser caches and saved credentials are unaffected.
+
+### Other integrations
+
 Tally works without torrent integrations. When wanted, configure them under **Settings**:
 
 - **Torrent search:** Jackett base URL and API key
@@ -72,6 +90,8 @@ Tally is intended for a trusted self-hosted environment or local network.
 - Keep Tally, Jackett, and qBittorrent on trusted network paths where possible.
 
 A profile configured with No authentication can be entered by anyone who can reach Tally.
+
+Open **Account → Security** and select **Manage authentication** to set a first password. To change it later, enter the current password and the new password twice. Saving signs out other sessions for that profile. Administrators can reset another profile's password under **Profiles → Authentication**.
 
 ## Data and backups
 

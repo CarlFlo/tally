@@ -18,6 +18,23 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request, session 
 	var value any
 	var revision int64
 	switch section {
+	case "artwork":
+		var in struct {
+			Data         settings.Artwork `json:"data"`
+			Revision     int64            `json:"revision"`
+			ClearSecrets map[string]bool  `json:"clear_secrets,omitempty"`
+		}
+		if err := decode(r, &in); err != nil {
+			return err
+		}
+		var current settings.Artwork
+		if _, err := s.settingsStore().Load(r.Context(), key, &current); err != nil {
+			return err
+		}
+		if err := in.Data.Merge(current, in.ClearSecrets); err != nil {
+			return bad(err.Error())
+		}
+		value, revision = in.Data, in.Revision
 	case "backups":
 		var in struct {
 			Data     settings.Backups `json:"data"`
@@ -127,6 +144,9 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request, session 
 			return apiError{409, e.Error()}
 		}
 		return e
+	}
+	if key == "artwork" && s.Events != nil {
+		s.Events.Publish("", "bootstrap", "shows")
 	}
 	jsonResponse(w, 200, map[string]any{"revision": rev})
 	return nil

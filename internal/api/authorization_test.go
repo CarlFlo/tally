@@ -10,6 +10,30 @@ import (
 	"github.com/CarlFlo/tally/internal/auth"
 )
 
+func TestMemberSetsOwnFirstPassword(t *testing.T) {
+	s, h, _ := testServer(t, "local")
+	if _, err := s.DB.Exec("INSERT INTO profiles(id,display_name,avatar,created_at,auth_method) VALUES('member','Second','mint',?,'none')", time.Now().Unix()); err != nil {
+		t.Fatal(err)
+	}
+	member := map[string]string{"profile": "member"}
+	selectMember := func() *httptest.ResponseRecorder {
+		return request(t, h, "POST", "/api/profiles/select", member)
+	}
+	first, other := selectMember(), selectMember()
+	expect(t, first, 200)
+	expect(t, other, 200)
+	cookies := first.Result().Cookies()
+	expect(t, request(t, h, "PATCH", "/api/profiles/profile-admin/authentication",
+		map[string]string{"method": "password", "password": "forbidden"}, cookies...), 403)
+	setup := request(t, h, "POST", "/api/auth/password", map[string]string{"password": "protected"}, cookies...)
+	expect(t, setup, 200)
+	expect(t, request(t, h, "GET", "/api/auth/sessions", nil, other.Result().Cookies()...), 401)
+	expect(t, request(t, h, "GET", "/api/auth/sessions", nil, setup.Result().Cookies()...), 200)
+	expect(t, selectMember(), 403)
+	expect(t, request(t, h, "POST", "/api/auth/login", map[string]string{"profile": "member", "password": "protected"}), 200)
+	expect(t, request(t, h, "POST", "/api/auth/password", map[string]string{"password": "replacement"}, setup.Result().Cookies()...), 400)
+}
+
 func TestCSRFAndAuthenticatedIsolation(t *testing.T) {
 	s, h, _ := testServer(t, "local")
 	hash, _ := auth.Hash("1234")

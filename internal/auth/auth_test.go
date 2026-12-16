@@ -99,6 +99,23 @@ func TestPasswordOnlyAuthenticationErrors(t *testing.T) {
 	}
 }
 
+func TestFirstPasswordRequiresLiveSession(t *testing.T) {
+	s := testAuth(t)
+	ctx := context.Background()
+	if _, err := s.DB.Exec("INSERT INTO profiles(id,display_name,avatar,created_at,auth_method) VALUES('viewer','Viewer','mint',1,'none')"); err != nil {
+		t.Fatal(err)
+	}
+	stale := Session{ID: "revoked", Profile: "viewer"}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/auth/password", nil)
+	if err := s.Change(ctx, w, r, stale, "", "replacement"); !errors.Is(err, ErrSessionExpired) {
+		t.Fatalf("first password with revoked session: %v", err)
+	}
+	if method, err := s.ProfileAuthMethod(ctx, stale.Profile); err != nil || method != ProfileAuthNone || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("revoked session changed access: method=%q err=%v", method, err)
+	}
+}
+
 func TestPasswordChangeReplacesCredentialAndRevokesOldSession(t *testing.T) {
 	s := testAuth(t)
 	hash, _ := Hash("original")

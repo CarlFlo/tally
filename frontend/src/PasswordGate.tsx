@@ -1,3 +1,4 @@
+import { NewPasswordFields } from "./PasswordFields";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,16 +34,7 @@ export function PasswordGate({
             }
           }}
         >
-          <label>
-            {t("passwordGate.newPassword")}
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <NewPasswordFields password={password} setPassword={setPassword} />
           <button className="button primary" disabled={busy}>
             {busy && <Busy />}{t("passwordGate.setNewPassword")}
           </button>

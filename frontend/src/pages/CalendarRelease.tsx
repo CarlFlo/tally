@@ -70,7 +70,7 @@ export function CalendarRelease({ release, prefs, now, select, horizon, children
           select(release);
         }}
       >
-        {horizon && <Poster image={first.show_image} name={first.show_name} />}
+        {horizon && <Poster showId={first.show_id} image={first.show_image} name={first.show_name} />}
         <span className="release-body">
           <strong>
             {!!first.favorite && (
@@ -95,7 +95,7 @@ export function CalendarRelease({ release, prefs, now, select, horizon, children
           keepOpen={() => window.clearTimeout(timer.current)}
           leave={() => delay(false)}
         >
-          <Poster image={first.show_image} name={first.show_name} />
+          <Poster showId={first.show_id} image={first.show_image} name={first.show_name} />
           <div>
             <strong>{first.show_name}</strong>
             <p>{count === 1 ? first.name : t("calendar.episodes", { count })}</p>

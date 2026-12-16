@@ -16,11 +16,25 @@ import (
 	"github.com/CarlFlo/tally/internal/torrent"
 )
 
+func enableTestDownloads(t *testing.T, s *Server) {
+	t.Helper()
+	if _, err := s.settingsStore().Save(t.Context(), "torrent", settings.Torrent{Enabled: true}, 1); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestTorrentFeatureTogglesPreserveConnectionsAndEnforceActions(t *testing.T) {
 	s, h, _ := testServer(t, "disabled")
 	ctx := context.Background()
+	if enabled, err := s.torrentDownloadsEnabled(ctx); err != nil || enabled {
+		t.Fatalf("new installation should have downloads disabled, got %v, %v", enabled, err)
+	}
+	enableTestDownloads(t, s)
 	if err := s.settingsStore().Ensure(ctx); err != nil {
 		t.Fatal(err)
+	}
+	if enabled, err := s.torrentDownloadsEnabled(ctx); err != nil || !enabled {
+		t.Fatalf("saved download setting was lost, got %v, %v", enabled, err)
 	}
 
 	search := settings.Search{
@@ -92,7 +106,7 @@ func TestTorrentFeatureTogglesPreserveConnectionsAndEnforceActions(t *testing.T)
 	defer s.selections.Delete("choice")
 
 	response = request(t, h, "PUT", "/api/settings/torrent", map[string]any{
-		"data": settings.Torrent{Enabled: false}, "revision": 1,
+		"data": settings.Torrent{Enabled: false}, "revision": 2,
 	})
 	expect(t, response, 200)
 	savedClient, err := s.Clients.Load(ctx)
@@ -108,7 +122,7 @@ func TestTorrentFeatureTogglesPreserveConnectionsAndEnforceActions(t *testing.T)
 	expect(t, request(t, h, "GET", "/api/torrents/downloads", nil), 400)
 
 	response = request(t, h, "PUT", "/api/settings/torrent", map[string]any{
-		"data": settings.Torrent{Enabled: true}, "revision": 2,
+		"data": settings.Torrent{Enabled: true}, "revision": 3,
 	})
 	expect(t, response, 200)
 	expect(t, request(t, h, "POST", "/api/torrents/send", body), 200)

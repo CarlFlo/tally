@@ -12,6 +12,10 @@ UI visibility is a usability feature, not an enforcement boundary. Permissions, 
 
 Useful check: for every hidden or disabled action, ask what happens if the API is called directly.
 
+### Keep validation feedback tied to the draft
+
+Field validation belongs with the current draft. A queued error can outlive a correction and suppress the next success message. Clear validation feedback when the input becomes valid and test an immediate correction and resubmission without waiting for a notification to expire.
+
 ### Keep one source of truth for durable state
 
 Avoid maintaining parallel client and server interpretations of persisted settings. Let the server return authoritative state and invalidate/reload the relevant query after writes. Local component state should represent drafts or transient UI state, not a second database.
@@ -139,6 +143,12 @@ Do not rerender a large page subtree for a one-second countdown or similarly sma
 Match updates to the precision on screen. Schedule extra updates at state transitions between regular ticks so status indicators and countdowns agree. Pause timers while the document is hidden and recalculate from the current time on return. Use a controlled clock to test an off-minute transition and a hidden tab that resumes after it.
 
 Cache expensive formatters and other pure helpers with a bounded strategy when repeated allocation becomes measurable, but avoid unbounded memoization caches.
+
+### Keep decorative assets optional
+
+Provider metadata can describe an original even when the file is missing or a thumbnail is returned. Check the asset type and dimensions before downloading, then verify the decoded dimensions before revealing it. Test a failed download and a valid but unexpectedly small image. The primary content must remain usable in both cases.
+
+Separate authenticated catalogue requests from file downloads. An image URL supplied by a trusted API can still point to an unexpected host. Validate the CDN origin and path independently, omit API credentials from downloads, and test that each provider receives only its own authentication headers.
 
 ### Prefer events and watchers over polling
 
@@ -332,6 +342,8 @@ Browser and integration tests should wait for the state transition that proves t
 Fixtures should preserve the invariants of the version or role they claim to represent. Use generated opaque identities when production does; use real historical schemas for migration coverage; use artificial locale/provider data that is intentionally distinct enough for assertions.
 
 A fixture that depends on obsolete magic IDs or current-schema shortcuts can make tests pass for behavior that no longer exists in production.
+
+Set feature flags explicitly in tests that need a capability. Otherwise a default change can cause a request to stop at the feature check before it reaches the behavior under test. Cover fresh settings and preservation of saved choices separately.
 
 ### Investigate flaky-looking failures before rerunning
 

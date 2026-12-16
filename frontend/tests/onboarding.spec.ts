@@ -22,6 +22,14 @@ test("profile creation and signed-out onboarding use the configured password", a
     .getByRole("button", { name: "Create profile", exact: true })
     .click();
   await expect(page.locator(".profile-settings-list")).toContainText("Eve");
+  const row = page.locator(".profile-settings-list > div").filter({ hasText: "Eve" });
+  await row.getByRole("button", { name: "Authentication" }).click();
+  const reset = page.getByRole("dialog");
+  await reset.getByLabel("Administrator password").fill("1234");
+  await reset.getByLabel("New password", { exact: true }).fill("Eve!5678");
+  await reset.getByLabel("Confirm password").fill("Eve!5678");
+  await reset.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(reset).toHaveCount(0);
   await signOut(page);
   await expect(page).toHaveURL(/\/login$/);
   await expect(
@@ -31,7 +39,7 @@ test("profile creation and signed-out onboarding use the configured password", a
   await expect(
     page.getByRole("heading", { name: "Welcome back, Eve." }),
   ).toBeVisible();
-  await page.getByLabel("Password", { exact: true }).fill(evePassword);
+  await page.getByLabel("Password", { exact: true }).fill("Eve!5678");
   await page.getByRole("button", { name: "Enter your space" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.locator(".header-profile strong")).toHaveText("Eve");

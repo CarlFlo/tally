@@ -1,3 +1,4 @@
+import { NewPasswordFields } from "./PasswordFields";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
@@ -19,7 +20,6 @@ export function RegisterProfile() {
   const [locale, setLocale] = useState("en");
   const [authMethod, setAuthMethod] = useState<AuthMethod>("password");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const selectedAvatar = isValidHexColor(customColor) ? customColor : avatar;
 
@@ -33,10 +33,6 @@ export function RegisterProfile() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (authMethod === "password" && password !== confirm) {
-      notify(t("profile.passwordMismatch"), true);
-      return;
-    }
     setBusy(true);
     try {
       await api("/auth/register", "POST", {
@@ -134,29 +130,7 @@ export function RegisterProfile() {
               <p className="callout auth-none-warning">{t("profile.authNoneWarning")}</p>
             ) : (
               <>
-                <label>
-                  {t("profile.newPassword")}
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={boot.password_min}
-                    maxLength={boot.password_max}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {t("profile.confirmPassword")}
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    maxLength={boot.password_max}
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                  />
-                </label>
+                <NewPasswordFields password={password} setPassword={setPassword} />
                 <p className="small-text muted">
                   {t("profile.passwordHint", {
                     min: boot.password_min,

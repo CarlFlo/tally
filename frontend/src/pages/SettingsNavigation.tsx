@@ -1,10 +1,11 @@
-import { Activity, Bell, CalendarClock, ChartNoAxesCombined, Download, Globe, HardDrive, ScrollText, ShieldCheck, Trash2, UserRound, Users, Wrench } from "lucide-react";
+import { Activity, Bell, CalendarClock, ChartNoAxesCombined, Download, Globe, HardDrive, Images, Palette, ScrollText, ShieldCheck, Trash2, UserRound, Users, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { PageHeader } from "../PageHeader";
 
 const personalLinks = [
   { path: "/account", label: "settings.profilePreferences", icon: UserRound },
+  { path: "/account/interface", label: "settings.interface", icon: Palette },
   { path: "/account/notifications", label: "settings.bell", icon: Bell },
   { path: "/account/security", label: "settings.security", icon: ShieldCheck },
   { path: "/account/danger", label: "settings.dangerZone", icon: Trash2 },
@@ -31,6 +32,7 @@ const adminGroups = [
     links: [
       { path: "/admin/configuration/integrations/downloader", label: "settings.torrentClient", icon: Download },
       { path: "/admin/configuration/integrations/search", label: "settings.torrentSearch", icon: Globe },
+      { path: "/admin/configuration/integrations/artwork", label: "artwork.title", icon: Images },
       { path: "/admin/configuration/delivery", label: "settings.notifications", icon: Bell },
     ],
   },

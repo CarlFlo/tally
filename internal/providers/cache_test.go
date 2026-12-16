@@ -11,6 +11,30 @@ import (
 	"time"
 )
 
+func TestClearArtworkPreservesOtherResponses(t *testing.T) {
+	c := control(t)
+	changes := 0
+	c.OnArtworkChange = func() { changes++ }
+	ctx := t.Context()
+	art := Request{Method: "GET", Provider: "tvmaze", Trigger: "image_cache", URL: "https://example.invalid/images", TTL: time.Hour}
+	show := Request{Method: "GET", Provider: "tvmaze", Trigger: "user_search", URL: "https://example.invalid/show", TTL: time.Hour}
+	for _, req := range []Request{art, show} {
+		c.cacheSuccess(ctx, req, Response{Status: 200, Body: []byte("hello")}, cachedResponse{})
+	}
+	if changes != 1 {
+		t.Fatal("only artwork writes should notify subscribers")
+	}
+	if count, size, err := c.ArtworkUsage(ctx); err != nil || count != 1 || size != 5 {
+		t.Fatalf("usage %d %d %v", count, size, err)
+	}
+	if err := c.ClearArtwork(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if c.loadCache(ctx, art).body != nil || string(c.loadCache(ctx, show).body) != "hello" {
+		t.Fatal("incorrect cache scope")
+	}
+}
+
 func TestCacheCoalescingConditionalRequests(t *testing.T) {
 	c := control(t)
 	var calls atomic.Int32

@@ -13,6 +13,7 @@ import (
 
 func (s *Server) readPreferences(r *http.Request, id string) (map[string]any, error) {
 	p := map[string]any{"theme": s.Config.Theme, "timezone": s.Config.Timezone, "date_format": "d MMM yyyy", "time_format": "24h", "calendar_view": "month", "week_start": 1, "debug_mode": false, "debug_job_state": "normal", "request_limit": 20, "scan_limit": 20, "job_type_filter": "all", "job_status_filter": "all", "job_status_filter_not": false, "bell_categories": []string{"scheduled_job_failures", "backup_failures", "episode_releases", "provider_api_failures", "torrent_client_failures"}}
+	p["calendar_backdrop"] = true
 	var raw string
 	err := s.DB.QueryRowContext(r.Context(), "SELECT data FROM profile_preferences WHERE profile_id=?", id).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -66,6 +67,10 @@ func (s *Server) preferences(w http.ResponseWriter, r *http.Request, session aut
 		case "date_format":
 			if v != "d MMM yyyy" && v != "yyyy-MM-dd" && v != "MM/dd/yyyy" {
 				return bad("invalid date format")
+			}
+		case "calendar_backdrop":
+			if _, ok := v.(bool); !ok {
+				return bad("invalid calendar backdrop preference")
 			}
 		case "debug_mode":
 			if _, ok := v.(bool); !ok {

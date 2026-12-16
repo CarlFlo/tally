@@ -44,9 +44,10 @@ func serve(ctx context.Context, c config.Config, db *database.Store, b *backup.S
 	}()
 
 	clients := &torrent.ClientStore{DB: db, Control: p}
-	m := &metadata.Service{DB: db, Provider: &metadata.TVMaze{Control: p}}
+	m := &metadata.Service{DB: db, Provider: &metadata.TVMaze{Control: p}, Artwork: metadata.ArtworkClient{Control: p}}
 	a := auth.New(db, c)
 	hub := live.New()
+	p.OnArtworkChange = func() { hub.Publish("", "artwork-cache") }
 	archiveWatcher, watchErr := backup.WatchArchives(b.Path, func() { hub.Publish("", "backups") })
 	if watchErr != nil {
 		slog.Warn("Backup archive watcher unavailable; archive changes require a page reload", "error", watchErr)

@@ -29,6 +29,8 @@ func (s *Server) editableSettings(w http.ResponseWriter, r *http.Request, sessio
 	var out any
 	key := section
 	switch section {
+	case "artwork":
+		out = &settings.Artwork{}
 	case "backups":
 		out = &settings.Backups{}
 	case "notifications":
@@ -48,6 +50,10 @@ func (s *Server) editableSettings(w http.ResponseWriter, r *http.Request, sessio
 		return e
 	}
 	response := map[string]any{"data": out, "revision": rev}
+	if art, ok := out.(*settings.Artwork); ok {
+		response["data"] = settings.Artwork{}
+		response["secrets_configured"] = map[string]bool{"tmdb": art.TMDB != "", "fanart": art.Fanart != ""}
+	}
 	if search, ok := out.(*settings.Search); ok {
 		redacted, configured := settings.RedactSearchSecrets(*search)
 		response["data"] = &redacted

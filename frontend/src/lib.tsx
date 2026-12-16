@@ -104,6 +104,7 @@ export type Prefs = {
   theme: string;
   timezone: string;
   calendar_view: string;
+  calendar_backdrop: boolean;
   week_start: number;
   time_format: string;
   date_format: string;
@@ -117,6 +118,7 @@ export type Prefs = {
   bell_categories: string[];
 };
 export type Boot = {
+  artwork_revision: number;
   version: string;
   browser_theme: string;
   profiles: Profile[];
@@ -255,22 +257,42 @@ export function Avatar({
 }
 export function Poster({
   image,
+  showId,
+  external,
   name,
   className = "",
 }: {
   image?: string;
+  showId?: string;
+  external?: { thetvdb?: number; imdb?: string };
   name: string;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const { boot } = useApp();
+  const [failed, setFailed] = useState("");
+  const params = new URLSearchParams();
+  if (showId) params.set("show", showId);
+  else {
+    if (external?.thetvdb) params.set("tvdb", String(external.thetvdb));
+    if (external?.imdb) params.set("imdb", external.imdb);
+  }
+  const preferred = boot.artwork_revision && params.size
+    ? `/api/images/poster?${params}&revision=${boot.artwork_revision}`
+    : "";
+  const fallback = image ? imageURL(image) : "";
+  const src = preferred || fallback;
   return (
     <div className={"poster " + className}>
-      {image && !failed ? (
+      {src && failed !== src ? (
         <img
-          src={imageURL(image)}
+          key={src}
+          src={src}
           alt={i18n.t("common.poster", { name })}
           loading="lazy"
-          onError={() => setFailed(true)}
+          onError={({ currentTarget }) => {
+            if (fallback && currentTarget.getAttribute("src") !== fallback) currentTarget.src = fallback;
+            else setFailed(src);
+          }}
         />
       ) : (
         <>
@@ -546,7 +568,7 @@ export function EpisodeDrawer({
   return (
     <Dialog title={i18n.t("calendar.episodeDetails")} onClose={onClose} drawer>
       <div className="episode-hero">
-        <Poster image={ep.show_image} name={ep.show_name} />
+        <Poster showId={ep.show_id} image={ep.show_image} name={ep.show_name} />
         <div>
           <span className="eyebrow">{episodeCode(ep)}</span>
           <h2>{ep.show_name}</h2>

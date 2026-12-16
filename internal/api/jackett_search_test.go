@@ -64,6 +64,7 @@ func TestJackettConnectionTestUsesSavedSearchProtocol(t *testing.T) {
 
 func TestJackettTorrentFileSelectionIsFetchedInspectedAndSent(t *testing.T) {
 	s, handler, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	jackett := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/download" {
 			w.Write([]byte(fixtureVideoTorrent))
@@ -122,6 +123,7 @@ func TestJackettTorrentFileSelectionIsFetchedInspectedAndSent(t *testing.T) {
 
 func TestJackettTorrentInspectionRejectsExecutableBeforeClient(t *testing.T) {
 	s, handler, _ := testServer(t, "disabled")
+	enableTestDownloads(t, s)
 	jackett := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/download" {
 			w.Write([]byte(fixtureExecutableTorrent))
@@ -149,7 +151,9 @@ func TestJackettTorrentInspectionRejectsExecutableBeforeClient(t *testing.T) {
 	search := request(t, handler, "POST", "/api/torrents/search", map[string]any{"query": "Unsafe"})
 	expect(t, search, 200)
 	var output struct {
-		Results []struct{ ID string `json:"id"` } `json:"results"`
+		Results []struct {
+			ID string `json:"id"`
+		} `json:"results"`
 	}
 	if err := json.Unmarshal(search.Body.Bytes(), &output); err != nil || len(output.Results) != 1 {
 		t.Fatalf("unexpected search response: %s", search.Body.String())
