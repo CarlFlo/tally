@@ -1,6 +1,6 @@
-import { Check, Download, Star } from "lucide-react";
-import { localDay, timeLabel, type Episode, type Prefs } from "../lib";
-import { groupReleases, releaseLabel } from "../calendarReleases";
+import { localDay, type Prefs } from "../lib";
+import type { Release } from "../calendarReleases";
+import { CalendarRelease } from "./CalendarRelease";
 import { useTranslation } from "react-i18next";
 import { displayLocale } from "../dateFormatting";
 
@@ -10,10 +10,11 @@ type Props = {
   view: string;
   todayKey: string;
   prefs: Prefs;
-  byDay: Map<string, Episode[]>;
+  groups: Map<string, Release[]>;
+  now: number;
   expanded: string[];
-  expand: (day: string) => void;
-  select: (episodes: Episode[]) => void;
+  toggle: (day: string) => void;
+  select: (release: Release) => void;
 };
 
 export function CalendarGrid({
@@ -22,79 +23,42 @@ export function CalendarGrid({
   view,
   todayKey,
   prefs,
-  byDay,
+  groups,
+  now,
   expanded,
-  expand,
+  toggle,
   select,
 }: Props) {
   const { t, i18n } = useTranslation();
   return (
     <div className="month-grid">
       {days.map((day) => {
-        const key = localDay(day),
-          groups = groupReleases(byDay.get(key) || []),
-          today = key === todayKey;
-        const visible =
-          expanded.includes(key) || view === "week"
-            ? groups
-            : groups.slice(0, 3);
+        const key = localDay(day);
+        const entries = groups.get(key) ?? [];
+        const today = key === todayKey;
+        const open = expanded.includes(key);
+        const visible = open || view === "week" ? entries : entries.slice(0, 3);
         return (
           <div
             key={key}
             className={`day-cell ${day.getMonth() !== date.getMonth() && view === "month" ? "adjacent" : ""} ${key < todayKey ? "past" : ""} ${today ? "today-cell" : ""}`}
           >
             <div className="date-line">
-              <span className={today ? "today-number" : ""}>
+              <span aria-current={today ? "date" : undefined} className={today ? "today-number" : ""}>
                 {day.getDate()}
               </span>
               {today && <small>{t("calendar.today").toLocaleUpperCase(displayLocale(i18n.resolvedLanguage))}</small>}
             </div>
             <div className="day-entries">
-              {visible.map((episodes) => {
-                const episode = episodes[0],
-                  watched = episodes.every((ep) => ep.watched),
-                  downloaded = episodes.every((ep) => ep.downloaded),
-                  favorite = episodes.some((ep) => ep.favorite),
-                  completed = watched || downloaded,
-                  label = releaseLabel(episodes);
-                return (
-                  <button
-                    className={`calendar-episode ${completed ? "completed" : favorite ? "favorite" : ""}`}
-                    key={episode.show_id}
-                    title={`${episode.show_name}: ${label}`}
-                    onClick={() => select(episodes)}
-                  >
-                    <strong>
-                      {!!episode.favorite && (
-                        <Star
-                          className="calendar-favorite"
-                          size={11}
-                          fill="currentColor"
-                          aria-label={t("calendar.favorite")}
-                        />
-                      )}
-                      {episode.show_name}
-                    </strong>
-                    <span className="release-codes">
-                      {label}
-                      <span className="calendar-state-icons">
-                        {downloaded && <Download size={11} aria-label={t("calendar.downloaded")} />}
-                        {watched && <Check size={11} aria-label={t("calendar.watched")} />}
-                      </span>
-                    </span>
-                    {view === "week" && (
-                      <small>{timeLabel(episode, prefs)}</small>
-                    )}
-                  </button>
-                );
-              })}
-              {groups.length > 3 &&
-                !expanded.includes(key) &&
-                view !== "week" && (
-                  <button className="more-episodes" onClick={() => expand(key)}>
-                    {t("calendar.more", { count: groups.length - 3 })}
-                  </button>
-                )}
+              {visible.map((release) => (
+                <CalendarRelease key={release.episodes[0].id} release={release}
+                  prefs={prefs} now={now} select={select} />
+              ))}
+              {entries.length > 3 && view !== "week" && (
+                <button className="more-episodes" aria-expanded={open} onClick={() => toggle(key)}>
+                  {open ? t("calendar.showLess") : t("calendar.more", { count: entries.length - 3 })}
+                </button>
+              )}
             </div>
           </div>
         );

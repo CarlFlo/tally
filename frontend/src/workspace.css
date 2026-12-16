@@ -264,27 +264,14 @@
   border-radius: 2px;
   opacity: 0.8;
 }
-.horizon-day-last {
+.horizon-day:last-child {
   padding-bottom: 0;
 }
-.horizon-day-last::after {
+.horizon-day:last-child::after {
   display: none;
 }
-.horizon-day h4 {
-  margin: 0 0 12px;
-  color: var(--muted);
-}
 .horizon-day .upcoming-card {
-  margin-bottom: 12px;
-}
-.calendar-episode .release-codes {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  align-items: baseline;
-  line-height: 1.5;
-}
-.calendar-episode .release-codes svg {
-  flex-shrink: 0;
+  margin-bottom: 8px;
 }
 .episode-airdate {
   min-width: 84px;
@@ -771,20 +758,19 @@
   letter-spacing: -0.15px;
 }
 .calendar-rail .horizon-day h4.tiny-label {
-  margin-bottom: 2px;
-  font-size: 9px;
-  letter-spacing: 0.75px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--text);
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.1px;
+  font-weight: 650;
 }
-.horizon-section .upcoming-card {
-  margin-top: 10px;
-}
-.horizon-section .upcoming-card strong {
-  font-size: 12px;
-  line-height: 1.35;
-}
-.horizon-section .upcoming-card small {
-  font-size: 10px;
-  line-height: 1.45;
+.horizon-day h4 > span {
+  color: var(--muted);
+  font-weight: 450;
 }
 
 .horizon-scroll {

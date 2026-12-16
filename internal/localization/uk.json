@@ -3,7 +3,7 @@
     "locale": "uk",
     "name": "Українська",
     "direction": "ltr",
-    "catalogVersion": 68
+    "catalogVersion": 69
   },
   "common": {
     "save": "Зберегти",
@@ -167,7 +167,12 @@
     "noRangeHelp": "У цьому діапазоні дат немає епізодів. Серіали, за якими ви стежите, з’являться тут після виходу.",
     "upcoming": "Незабаром",
     "favoriteLabel": "Улюблене",
-    "completedLegend": "Переглянуто / Завантажено",
+    "showLess": "Показати менше",
+    "tomorrow": "Завтра",
+    "episodes_one": "{{count}} епізод",
+    "episodes_few": "{{count}} епізоди",
+    "episodes_many": "{{count}} епізодів",
+    "episodes_other": "{{count}} епізоду",
     "findShow": "Знайти серіал",
     "allEpisodes": "Усі епізоди",
     "unwatched": "Непереглянуті",
@@ -177,7 +182,8 @@
     "more_other": "+ ще {{count}}",
     "available": "Доступно",
     "countdownDays": "через {{days}} дн. {{hours}} год {{minutes}} хв",
-    "countdownTime": "через {{hours}} год {{minutes}} хв {{seconds}} с",
+    "countdownHours": "через {{hours}} год {{minutes}} хв",
+    "countdownSeconds": "через {{minutes}} хв {{seconds}} с",
     "runtimeTBA": "Тривалість уточнюється",
     "detailsFor": "Відомості про епізод: {{name}}"
   },

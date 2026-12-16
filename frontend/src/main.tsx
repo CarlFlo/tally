@@ -40,6 +40,7 @@ import { LocalizationProvider, useLocalization } from "./i18n";
 import "./style.css";
 import "./activity.css";
 import "./workspace.css";
+import "./calendar.css";
 
 const SearchPage = lazy(() =>
   import("./pages/Search").then((module) => ({ default: module.SearchPage })),

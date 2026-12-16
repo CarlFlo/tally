@@ -136,6 +136,8 @@ An existence check or a few result badges can silently inherit the cost of readi
 
 Do not rerender a large page subtree for a one-second countdown or similarly small changing value. Keep high-frequency state close to the component that displays it.
 
+Match updates to the precision on screen. Schedule extra updates at state transitions between regular ticks so status indicators and countdowns agree. Pause timers while the document is hidden and recalculate from the current time on return. Use a controlled clock to test an off-minute transition and a hidden tab that resumes after it.
+
 Cache expensive formatters and other pure helpers with a bounded strategy when repeated allocation becomes measurable, but avoid unbounded memoization caches.
 
 ### Prefer events and watchers over polling

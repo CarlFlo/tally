@@ -387,6 +387,7 @@ test("notification forms test Webhook and Discord locally, preserve settings whe
   await expect(countdown).toContainText("in ");
   await page.clock.fastForward(6000);
   await expect(countdown).toHaveText("Available");
+  await expect(page.locator(".calendar-episode")).toHaveClass(/aired/);
   await expect(
     page.getByText("A good story is always worth following."),
   ).toHaveCount(0);

@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 68
+    "catalogVersion": 69
   },
   "common": {
     "save": "Save",
@@ -163,7 +163,10 @@
     "noRangeHelp": "No episodes in this date range. Your followed shows will appear here when they air.",
     "upcoming": "Upcoming",
     "favoriteLabel": "Favorite",
-    "completedLegend": "Watched / Downloaded",
+    "showLess": "Show less",
+    "tomorrow": "Tomorrow",
+    "episodes_one": "{{count}} episode",
+    "episodes_other": "{{count}} episodes",
     "findShow": "Find a show",
     "allEpisodes": "All episodes",
     "unwatched": "Unwatched",
@@ -171,7 +174,8 @@
     "more_other": "+ {{count}} more",
     "available": "Available",
     "countdownDays": "in {{days}}d {{hours}}h {{minutes}}m",
-    "countdownTime": "in {{hours}}{{minutes}}m {{seconds}}s",
+    "countdownHours": "in {{hours}}h {{minutes}}m",
+    "countdownSeconds": "in {{minutes}}m {{seconds}}s",
     "runtimeTBA": "Runtime TBA",
     "detailsFor": "Episode details: {{name}}"
   },

@@ -65,7 +65,11 @@ The shared logo uses the browser's local calendar and switches seasonal artwork 
 
 React Query owns server-read caching, deduplication, invalidation, and AbortSignals. Imperative actions that can be superseded use explicit latest-request ownership. Shared API transport is bounded so rapid navigation cannot create unbounded concurrent work or queues.
 
-Calendar uses the same period calculation for navigation and prefetching. It groups releases by the profile's timezone and discards date padding before applying the watched filter to the grid, agenda and upcoming list. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+Calendar uses the same period calculation for navigation and prefetching. A month spans the four to six whole weeks that cover its dates, using the profile's week start. Calendar converts air times to the profile's timezone and discards date padding before applying the watched filter. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+
+The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
+
+The calendar clock updates on minute boundaries and at off-minute release transitions. Only countdowns in their final hour subscribe to the shared seconds clock. Both clocks pause in hidden tabs and refresh when the tab becomes visible.
 
 Discovery checks follow status only for the TVmaze IDs in the response. While a new search term settles, the dialog releases the previous query and hides its actions. Pending library changes take precedence over cached search results.
 

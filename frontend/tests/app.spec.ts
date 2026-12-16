@@ -159,7 +159,11 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await expect(
     page.getByRole("heading", { name: "Your calendar." }),
   ).toBeVisible();
-  await expect(page.locator(".day-cell")).toHaveCount(42);
+  const cells = page.locator(".day-cell");
+  expect([28, 35, 42]).toContain(await cells.count());
+  await expect(cells.locator(".date-line").first()).toBeVisible();
+  await expect(page.locator(".day-cell:not(.adjacent) .date-line > span").first()).toHaveText("1");
+  expect(await page.locator(".day-cell:not(.adjacent)").count()).toBeGreaterThanOrEqual(28);
   await expect(page.locator(".today-number")).toHaveCount(1);
   await page.screenshot({
     path: "../docs/screenshots/calendar-empty-desktop.png",

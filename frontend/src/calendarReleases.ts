@@ -14,10 +14,14 @@ export function movePeriod(date: Date, view: string, direction: number) {
 
 export function calendarRange(date: Date, view: string, weekStart: number) {
   const start = new Date(date.getFullYear(), date.getMonth(), view === "month" ? 1 : date.getDate(), 12);
-  if (view !== "agenda") {
-    start.setDate(start.getDate() - ((start.getDay() - weekStart + 7) % 7));
+  const offset = (start.getDay() - weekStart + 7) % 7;
+  if (view !== "agenda") start.setDate(start.getDate() - offset);
+  let count = view === "week" ? 7 : 30;
+  if (view === "month") {
+    // Count calendar days, since the UTC offset can change during the month.
+    const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    count = Math.ceil((offset + last) / 7) * 7;
   }
-  const count = view === "month" ? 42 : view === "week" ? 7 : 30;
   const end = new Date(start);
   end.setDate(end.getDate() + count);
   const from = localDay(start);
@@ -29,7 +33,6 @@ export function calendarReleases(
   episodes: Episode[], timezone: string, from: string, to: string, today: string, filter: string,
 ) {
   const byDay = new Map<string, Episode[]>();
-  let latest = 0;
   let hasHidden = false;
   let hasHiddenUpcoming = false;
   for (const episode of episodes) {
@@ -44,24 +47,43 @@ export function calendarReleases(
     const group = byDay.get(day);
     if (group) group.push(episode);
     else byDay.set(day, [episode]);
-    if (day >= today) latest = Math.max(latest, Date.parse(episode.airstamp) || 0);
   }
-  const upcoming = [...byDay.entries()]
+  const groups = new Map<string, Release[]>();
+  for (const [day, entries] of byDay) groups.set(day, groupReleases(entries));
+  const upcoming = [...groups.entries()]
     .filter(([day]) => day >= today)
     .sort(([a], [b]) => a.localeCompare(b));
-  return { byDay, upcoming, latest, hasHidden, hasHiddenUpcoming };
+  return { byDay, groups, upcoming, hasHidden, hasHiddenUpcoming };
 }
 
-export function groupReleases(episodes: Episode[]): Episode[][] {
-  const groups = new Map<string, Episode[]>();
+export type Release = {
+  episodes: Episode[];
+  stamp: number;
+  watched: number;
+  downloaded: number;
+};
+
+// Keep distinct airtimes separate even when two episodes air on the same day.
+function groupReleases(episodes: Episode[]): Release[] {
+  const groups = new Map<string, Release>();
   for (const episode of episodes) {
-    const group = groups.get(episode.show_id) || [];
-    group.push(episode);
-    groups.set(episode.show_id, group);
+    const stamp = Date.parse(episode.airstamp);
+    const key = `${episode.show_id}:${stamp}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { episodes: [], stamp, watched: 0, downloaded: 0 };
+      groups.set(key, group);
+    }
+    group.episodes.push(episode);
+    if (episode.watched) group.watched++;
+    if (episode.downloaded) group.downloaded++;
   }
-  return [...groups.values()].map((group) =>
-    group.sort((a, b) => a.season - b.season || a.number - b.number),
-  );
+  const releases = [...groups.values()];
+  for (const { episodes } of releases) {
+    if (episodes.length > 1)
+      episodes.sort((a, b) => a.season - b.season || a.number - b.number);
+  }
+  return releases.sort((a, b) => (a.stamp || Infinity) - (b.stamp || Infinity));
 }
 
 export function releaseLabel(episodes: Episode[]): string {

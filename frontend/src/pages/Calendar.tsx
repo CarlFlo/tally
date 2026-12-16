@@ -26,9 +26,10 @@ import {
   useLocal,
   type Episode,
 } from "../lib";
-import { calendarRange, calendarReleases, movePeriod } from "../calendarReleases";
-import { useNow } from "../releaseTime";
+import { calendarRange, calendarReleases, movePeriod, type Release } from "../calendarReleases";
+import { released, useNow } from "../releaseTime";
 import { dateTimeFormatter, displayLocale } from "../dateFormatting";
+import { ReleaseIcons } from "./CalendarRelease";
 import { CalendarGrid } from "./CalendarGrid";
 import { CalendarFilter } from "./CalendarFilter";
 import { CalendarHorizon } from "./CalendarHorizon";
@@ -43,12 +44,10 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const prefs = boot.preferences;
-  const now = useNow(60_000);
-  const todayKey = dateTimeFormatter("en-CA", {
+  const dayFormatter = dateTimeFormatter("en-CA", {
     timeZone: prefs.timezone,
-  }).format(now);
-  const today = new Date(todayKey + "T12:00:00");
-  const [date, setDate] = useState(today);
+  });
+  const [date, setDate] = useState(() => new Date(dayFormatter.format(Date.now()) + "T12:00:00"));
   const [view, setView] = useState(prefs.calendar_view || "month");
   const [group, setGroup] = useState<Set<string> | null>(null);
   const [filter, setFilter] = useState("all");
@@ -72,6 +71,21 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
     queryFn: ({ signal }) => api(path, "GET", undefined, signal),
     placeholderData: (prev) => prev,
   });
+  // Most airings land on a minute boundary. Wake the grid for off-minute
+  // releases as they enter the last hour and again when they become available.
+  const transitions = useMemo(() => {
+    const times = new Set<number>();
+    for (const ep of episodes.data ?? []) {
+      const stamp = Date.parse(ep.airstamp);
+      if (stamp % 60_000) {
+        times.add(stamp - 3_600_000);
+        times.add(stamp);
+      }
+    }
+    return [...times].sort((a, b) => a - b);
+  }, [episodes.data]);
+  const now = useNow(60_000, true, transitions);
+  const todayKey = dayFormatter.format(now);
   const checkLibrary = view !== "agenda" && !episodes.isPlaceholderData && episodes.data?.length === 0;
   const presence = useLocal<{ has_shows: boolean }>("shows", "/shows/presence", checkLibrary);
   const showOnboarding = checkLibrary && presence.data?.has_shows === false;
@@ -111,7 +125,11 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   function closeEpisode() {
     if (overlayEpisodeId) navigate(-1);
   }
-  const { byDay, upcoming, latest, hasHidden, hasHiddenUpcoming } = useMemo(
+  function selectRelease({ episodes }: Release) {
+    if (episodes.length === 1) selectEpisode(episodes[0]);
+    else setGroup(new Set(episodes.map((ep) => ep.id)));
+  }
+  const { byDay, groups, upcoming, hasHidden, hasHiddenUpcoming } = useMemo(
     () => calendarReleases(episodes.data ?? [], prefs.timezone, from, to, todayKey, filter),
     [episodes.data, prefs.timezone, from, to, todayKey, filter],
   );
@@ -169,7 +187,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
               </div>
               <button className="button small" onClick={() => {
                 setExpanded([]);
-                setDate(today);
+                setDate(new Date(todayKey + "T12:00:00"));
               }}>
                 {t("calendar.today")}
               </button>
@@ -227,7 +245,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                       <div>
                         {byDay.get(localDay(d))?.map((ep) => (
                           <button
-                            className={`agenda-episode ${ep.watched || ep.downloaded ? "completed" : ep.favorite ? "favorite" : ""}`}
+                            className={`agenda-episode ${ep.watched ? "completed" : released(ep, prefs.timezone, now) ? "aired" : ""}`}
                             key={ep.id}
                             onClick={() => selectEpisode(ep)}
                           >
@@ -251,14 +269,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                             <span className="agenda-time">
                               {timeLabel(ep, prefs)}
                             </span>
-                            <span className="agenda-state-icons">
-                              {!!ep.downloaded && (
-                                <Download className="mint-text" size={17} aria-label={t("calendar.downloaded")} />
-                              )}
-                              {!!ep.watched && (
-                                <Check className="mint-text" size={18} aria-label={t("calendar.watched")} />
-                              )}
-                            </span>
+                            <ReleaseIcons downloaded={!!ep.downloaded} watched={!!ep.watched} />
                           </button>
                         ))}
                       </div>
@@ -285,14 +296,13 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                 view={view}
                 todayKey={todayKey}
                 prefs={prefs}
-                byDay={byDay}
+                groups={groups}
+                now={now}
                 expanded={expanded}
-                expand={(key) => setExpanded((old) => [...old, key])}
-                select={(entries) =>
-                  entries.length === 1
-                    ? selectEpisode(entries[0])
-                    : setGroup(new Set(entries.map((ep) => ep.id)))
-                }
+                toggle={(key) => setExpanded((old) =>
+                  old.includes(key) ? old.filter((day) => day !== key) : [...old, key],
+                )}
+                select={selectRelease}
               />
             )}
           </div>
@@ -303,12 +313,20 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                 {t("calendar.upcoming")}
               </span>
               <span>
-                <i className="legend-dot amber" />
+                <i className="legend-dot aired" />
+                {t("calendar.available")}
+              </span>
+              <span>
+                <Star className="calendar-favorite" size={12} fill="currentColor" />
                 {t("calendar.favoriteLabel")}
               </span>
               <span>
-                <i className="legend-dot mint" />
-                {t("calendar.completedLegend")}
+                <Download size={13} />
+                {t("calendar.downloaded")}
+              </span>
+              <span>
+                <Check className="mint-text" size={14} />
+                {t("calendar.watched")}
               </span>
             </div>
           </div>
@@ -330,11 +348,11 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
         </section>
         <CalendarHorizon
           days={upcoming}
-          latest={latest}
+          now={now}
           filtered={hasHiddenUpcoming}
           prefs={prefs}
           today={todayKey}
-          select={selectEpisode}
+          select={selectRelease}
           maxHeight={calendarHeight}
         />
       </div>

@@ -48,7 +48,9 @@ For discovery card actions, check their visibility on mouse hover, keyboard focu
 
 Check that changing the discovery query immediately removes stale actions and that clearing it cancels pending work. My Shows must distinguish a failed load, an empty library and a filter with no matches.
 
-For Calendar, verify that Next reuses the prefetched range and that an empty period can check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
+For Calendar, verify four-, five- and six-week months, custom week starts and reuse of the prefetched range. Empty periods should check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
+
+Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, day expansion and collapse, sidebar grouping, keyboard and pointer previews, and mobile and tablet widths. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
 
 When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
 

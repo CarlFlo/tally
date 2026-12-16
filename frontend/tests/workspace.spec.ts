@@ -496,20 +496,31 @@ test("calendar combines season releases, groups horizon dates, and expands every
     .click();
   await today.getByRole("button", { name: /more$/ }).click();
   await expect(today.locator(".calendar-episode")).toHaveCount(6);
+  await today.getByRole("button", { name: "Show less" }).click();
+  await expect(today.locator(".calendar-episode")).toHaveCount(3);
+  await expect(today.locator(".more-episodes")).toHaveAttribute("aria-expanded", "false");
+  await today.getByRole("button", { name: /more$/ }).click();
   await expect(page.locator(".horizon-day")).toHaveCount(1);
+  await expect(page.locator(".upcoming-card")).toHaveCount(6);
+  await expect(page.locator(".horizon-day h4")).toContainText("14 episodes");
+  const season = page.locator(".upcoming-card").first();
+  await expect(season).toContainText("8 episodes");
+  await season.click();
+  await expect(page.getByRole("dialog").locator(".episode-row")).toHaveCount(8);
+  await page.getByRole("button", { name: "Close dialog", exact: true }).click();
   await expect(page.getByText("NEXT UP", { exact: true })).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "On the horizon", exact: true }),
   ).toHaveCSS("font-size", "15px");
   const horizonLabel = page.locator(".calendar-rail .horizon-day .tiny-label").first();
-  await expect(horizonLabel).toHaveCSS("font-size", "9px");
+  await expect(horizonLabel).toHaveCSS("font-size", "11px");
   await expect(page.locator(".horizon-section .upcoming-card strong").first()).toHaveCSS(
     "font-size",
-    "12px",
+    "13px",
   );
   await expect(page.locator(".horizon-section .upcoming-card small").first()).toHaveCSS(
     "font-size",
-    "10px",
+    "11px",
   );
   const horizonScroll = page.locator(".horizon-scroll");
   const idleScrollbarColor = await horizonScroll.evaluate(

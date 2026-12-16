@@ -1,28 +1,26 @@
-import { Clock3, Star } from "lucide-react";
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { dateTimeFormatter, displayLocale } from "../dateFormatting";
-import {
-  episodeCode,
-  Poster,
-  timeLabel,
-  type Episode,
-  type Prefs,
-} from "../lib";
+import { localDay, type Prefs } from "../lib";
 import { countdown, useNow } from "../releaseTime";
+import type { Release } from "../calendarReleases";
+import { CalendarRelease } from "./CalendarRelease";
 
-// The clock updates only countdown labels. Posters, dates and episode cards
-// remain the same React children across ticks.
+// Only releases in their final hour subscribe to the shared seconds clock.
 const Clock = createContext(0);
+const hour = 3_600_000;
 
-function ReleaseClock({ latest, children }: { latest: number; children: ReactNode }) {
-  const now = useNow(1000, latest);
+function ReleaseClock({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const now = useNow(1000, enabled);
   return <Clock.Provider value={now}>{children}</Clock.Provider>;
 }
 
-function Countdown({ stamp }: { stamp: number }) {
-  const now = useContext(Clock);
-  if (!Number.isFinite(stamp)) return null;
+function LiveCountdown({ stamp }: { stamp: number }) {
+  return <Countdown stamp={stamp} now={useContext(Clock)} />;
+}
+
+function Countdown({ stamp, now }: { stamp: number; now: number }) {
   return (
     <span className={`release-countdown${stamp <= now ? " available" : ""}`}>
       {countdown(stamp, now)}
@@ -31,79 +29,67 @@ function Countdown({ stamp }: { stamp: number }) {
 }
 
 export function CalendarHorizon({
-  days,
-  latest,
-  filtered,
-  prefs,
-  today,
-  select,
-  maxHeight,
+  days, now, filtered, prefs, today, select, maxHeight,
 }: {
-  days: [string, Episode[]][];
-  latest: number;
+  days: [string, Release[]][];
+  now: number;
   filtered: boolean;
   prefs: Prefs;
   today: string;
-  select: (episode: Episode) => void;
+  select: (release: Release) => void;
   maxHeight?: number;
 }) {
   const { t, i18n } = useTranslation();
-  const locale = displayLocale(i18n.resolvedLanguage);
-  const dayLabel = dateTimeFormatter(locale, { weekday: "short", month: "short", day: "numeric" });
+  const [collapsed, setCollapsed] = useState(false);
+  const dayLabel = dateTimeFormatter(displayLocale(i18n.resolvedLanguage), {
+    weekday: "short", month: "short", day: "numeric",
+  });
+  const tomorrow = new Date(today + "T12:00:00");
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowKey = localDay(tomorrow);
+  function heading(day: string) {
+    if (day === today) return t("calendar.today");
+    if (day === tomorrowKey) return t("calendar.tomorrow");
+    return dayLabel.format(new Date(day + "T12:00:00"));
+  }
+  const live = ({ stamp }: Release) => stamp > now && stamp - now <= hour;
   return (
     <aside
-      className="calendar-rail"
-      style={
-        maxHeight
-          ? ({ "--calendar-rail-height": `${maxHeight}px` } as CSSProperties)
-          : undefined
-      }
+      className={`calendar-rail${collapsed ? " collapsed" : ""}`}
+      style={maxHeight ? ({ "--calendar-rail-height": `${maxHeight}px` } as CSSProperties) : undefined}
     >
       <section className="rail-section horizon-section">
         <div className="section-heading">
           <h3>{t("calendar.onHorizon")}</h3>
+          <button
+            className="icon-button"
+            aria-label={t("calendar.onHorizon")}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
+          </button>
         </div>
-        {days.length ? (
+        {collapsed ? null : days.length ? (
           <div className="horizon-scroll">
-            <ReleaseClock latest={latest}>
-              {days.map(([day, entries], index) => (
-                <section
-                  className={`horizon-day${index === days.length - 1 ? " horizon-day-last" : ""}`}
-                  key={day}
-                >
+            <ReleaseClock enabled={days.some(([, entries]) => entries.some(live))}>
+              {days.map(([day, entries]) => (
+                <section className="horizon-day" key={day}>
                   <h4 className="tiny-label">
-                    {day === today
-                      ? t("calendar.today").toLocaleUpperCase(locale)
-                      : dayLabel.format(new Date(day + "T12:00:00"))}
+                    {heading(day)}
+                    <span>{t("calendar.episodes", {
+                      count: entries.reduce((sum, entry) => sum + entry.episodes.length, 0),
+                    })}</span>
                   </h4>
-                  {entries.map((episode) => (
-                    <button
-                      className="upcoming-card"
-                      key={episode.id}
-                      onClick={() => select(episode)}
-                    >
-                      <Poster
-                        image={episode.show_image}
-                        name={episode.show_name}
-                      />
-                      <div>
-                        <strong>
-                          {!!episode.favorite && (
-                            <Star
-                              className="calendar-favorite"
-                              size={11}
-                              fill="currentColor"
-                              aria-label={t("calendar.favorite")}
-                            />
-                          )}
-                          {episode.show_name}
-                        </strong>
-                        <small>
-                          {episodeCode(episode)} · {timeLabel(episode, prefs)}
-                          <Countdown stamp={Date.parse(episode.airstamp)} />
-                        </small>
-                      </div>
-                    </button>
+                  {entries.map((release) => (
+                    <CalendarRelease key={release.episodes[0].id} horizon
+                      release={release} prefs={prefs} now={now} select={select}>
+                      {Number.isFinite(release.stamp) && (
+                        live(release)
+                          ? <LiveCountdown stamp={release.stamp} />
+                          : <Countdown stamp={release.stamp} now={now} />
+                      )}
+                    </CalendarRelease>
                   ))}
                 </section>
               ))}
