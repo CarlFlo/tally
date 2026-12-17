@@ -1,8 +1,9 @@
+import { Handoff, PosterGridSkeleton } from "../Loading";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus, Search, Star, X } from "lucide-react";
-import { api, Busy, Dialog, Empty, ErrorState, Poster, useApp } from "../lib";
+import { api, Dialog, Empty, ErrorState, Poster, useApp } from "../lib";
 import { useLibraryActions, type Candidate } from "../LibraryActions";
 import { queryKeys } from "../queryKeys";
 import { useDebouncedValue } from "../useDebouncedValue";
@@ -58,6 +59,7 @@ export function AddShow({ onClose }: { onClose: () => void }) {
     retry: false,
   });
   const results = browsing ? suggestions : search;
+  const pending = (browsing || !tooShort) && results.isPending;
   function addButton(result: Candidate) {
     const followed = library.followed(result);
     return (
@@ -80,9 +82,8 @@ export function AddShow({ onClose }: { onClose: () => void }) {
         className="discovery-dialog"
       >
         <p className="muted dialog-subtitle">
-          {browsing
-            ? t("discovery.browsingHelp")
-            : t("discovery.searchHelp")}
+          <span aria-hidden={!browsing}>{t("discovery.browsingHelp")}</span>
+          <span aria-hidden={browsing}>{t("discovery.searchHelp")}</span>
         </p>
         <div className="search-input large-search">
           <Search size={21} />
@@ -118,62 +119,62 @@ export function AddShow({ onClose }: { onClose: () => void }) {
             </span>
           )}
         </div>
-        {results.error && (
-          <ErrorState error={results.error} retry={() => results.refetch()} />
-        )}
-        {!browsing && tooShort ? (
-          <Empty title={t("discovery.keepTyping")} icon={<Search size={24} />}>
-            {t("discovery.twoChars")}
-          </Empty>
-        ) : results.isPending ? (
-          <div className="discovery-loading">
-            <Busy /> {t("discovery.finding")}
-          </div>
-        ) : results.error && !results.data ? null : !results.data?.length ? (
-          <Empty title={browsing ? t("discovery.findStory") : t("discovery.noShows")}>
-            {browsing
-              ? t("discovery.startWatchlist")
-              : t("discovery.tryAnother")}
-          </Empty>
-        ) : (
-          <div className="discovery-grid">
-            {results.data.map((result) => (
-              <article className="search-show-card" key={result.show.id}>
-                <button
-                  type="button"
-                  className="discovery-card-main"
-                  onClick={() => setSelected(result)}
-                  aria-label={t("discovery.about", { name: result.show.name })}
-                />
-                <div className="discovery-poster-wrap">
-                  <Poster
-                    external={result.show.externals}
-                    image={result.show.image?.medium}
-                    imageContext={result.image_context}
-                    posterContext={result.poster_context}
-                    name={result.show.name}
+        <Handoff pending={pending} label={t("discovery.finding")}>
+          {results.error && (
+            <ErrorState error={results.error} retry={() => results.refetch()} />
+          )}
+          {!browsing && tooShort ? (
+            <Empty title={t("discovery.keepTyping")} icon={<Search size={24} />}>
+              {t("discovery.twoChars")}
+            </Empty>
+          ) : results.isPending ? (
+            <PosterGridSkeleton />
+          ) : results.error && !results.data ? null : !results.data?.length ? (
+            <Empty title={browsing ? t("discovery.findStory") : t("discovery.noShows")}>
+              {browsing
+                ? t("discovery.startWatchlist")
+                : t("discovery.tryAnother")}
+            </Empty>
+          ) : (
+            <div className="discovery-grid">
+              {results.data.map((result) => (
+                <article className="search-show-card" key={result.show.id}>
+                  <button
+                    type="button"
+                    className="discovery-card-main"
+                    onClick={() => setSelected(result)}
+                    aria-label={t("discovery.about", { name: result.show.name })}
                   />
-                  <div className="discovery-add">{addButton(result)}</div>
-                </div>
-                <h3>
-                  {result.show.name}{" "}
-                  <span>{result.show.premiered?.slice(0, 4)}</span>
-                </h3>
-                <p>
-                  {result.show.network?.name ||
-                    result.show.webChannel?.name ||
-                    result.show.status}
-                </p>
-                {result.show.rating && result.show.rating.average > 0 && (
-                  <span className="discovery-rating">
-                    <Star size={12} />
-                    {result.show.rating.average}
-                  </span>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
+                  <div className="discovery-poster-wrap">
+                    <Poster
+                      external={result.show.externals}
+                      image={result.show.image?.medium}
+                      imageContext={result.image_context}
+                      posterContext={result.poster_context}
+                      name={result.show.name}
+                    />
+                    <div className="discovery-add">{addButton(result)}</div>
+                  </div>
+                  <h3>
+                    {result.show.name}{" "}
+                    <span>{result.show.premiered?.slice(0, 4)}</span>
+                  </h3>
+                  <p>
+                    {result.show.network?.name ||
+                      result.show.webChannel?.name ||
+                      result.show.status}
+                  </p>
+                  {result.show.rating && result.show.rating.average > 0 && (
+                    <span className="discovery-rating">
+                      <Star size={12} />
+                      {result.show.rating.average}
+                    </span>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </Handoff>
         <div className="dialog-footnote">{t("discovery.footnote")}</div>
         {boot.preferences.debug_mode && (
           <button
@@ -223,8 +224,8 @@ export function AddShow({ onClose }: { onClose: () => void }) {
                   <span key={g}>{g}</span>
                 ))}
               </div>
-              {addButton(selected)}
             </div>
+            {addButton(selected)}
           </div>
         </Dialog>
       )}

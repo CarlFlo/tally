@@ -1,3 +1,4 @@
+import { Handoff, ReleaseSkeletons } from "../Loading";
 import { ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { createContext, useContext, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,8 +30,9 @@ function Countdown({ stamp, now }: { stamp: number; now: number }) {
 }
 
 export function CalendarHorizon({
-  days, now, filtered, prefs, today, select, maxHeight,
+  days, pending, now, filtered, prefs, today, select, maxHeight,
 }: {
+  pending: boolean;
   days: [string, Release[]][];
   now: number;
   filtered: boolean;
@@ -70,30 +72,33 @@ export function CalendarHorizon({
             {collapsed ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}
           </button>
         </div>
-        {collapsed ? null : days.length ? (
+        {collapsed ? null : pending || days.length ? (
           <div className="horizon-scroll">
-            <ReleaseClock enabled={days.some(([, entries]) => entries.some(live))}>
-              {days.map(([day, entries]) => (
-                <section className="horizon-day" key={day}>
-                  <h4 className="tiny-label">
-                    {heading(day)}
-                    <span>{t("calendar.episodes", {
-                      count: entries.reduce((sum, entry) => sum + entry.episodes.length, 0),
-                    })}</span>
-                  </h4>
-                  {entries.map((release) => (
-                    <CalendarRelease key={release.episodes[0].id} horizon
-                      release={release} prefs={prefs} now={now} select={select}>
-                      {Number.isFinite(release.stamp) && (
-                        live(release)
-                          ? <LiveCountdown stamp={release.stamp} />
-                          : <Countdown stamp={release.stamp} now={now} />
-                      )}
-                    </CalendarRelease>
-                  ))}
-                </section>
-              ))}
-            </ReleaseClock>
+            <Handoff pending={pending}>
+              {pending && <ReleaseSkeletons />}
+              <ReleaseClock enabled={days.some(([, entries]) => entries.some(live))}>
+                {days.map(([day, entries]) => (
+                  <section className="horizon-day" key={day}>
+                    <h4 className="tiny-label">
+                      {heading(day)}
+                      <span>{t("calendar.episodes", {
+                        count: entries.reduce((sum, entry) => sum + entry.episodes.length, 0),
+                      })}</span>
+                    </h4>
+                    {entries.map((release) => (
+                      <CalendarRelease key={release.episodes[0].id} horizon
+                        release={release} prefs={prefs} now={now} select={select}>
+                        {Number.isFinite(release.stamp) && (
+                          live(release)
+                            ? <LiveCountdown stamp={release.stamp} />
+                            : <Countdown stamp={release.stamp} now={now} />
+                        )}
+                      </CalendarRelease>
+                    ))}
+                  </section>
+                ))}
+              </ReleaseClock>
+            </Handoff>
           </div>
         ) : (
           <div className="rail-empty">

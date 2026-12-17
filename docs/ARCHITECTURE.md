@@ -55,6 +55,8 @@ The effective authentication method comes from the profile and its credential. A
 
 React Router owns page navigation. The authenticated application shell, query cache, header, and live-event connection remain mounted while route content changes normally. Do not force full application remounts to solve local state problems.
 
+Discovery, My Shows, show details and calendar lists use a shared loading surface for pending queries. The query owns readiness. Cached content remains visible during refresh, and Discovery detaches old results immediately when the search changes. Posters reserve their space and reveal independently of the data request. A CSS shimmer follows pending text and poster placeholders. Reduced motion skips both the shimmer and the fades.
+
 Navigation separates personal account state from deployment administration: `/account/*` contains profile preferences, bell notifications, security, and account removal; administrator-only `/admin/operations/*`, `/admin/configuration/*`, `/admin/access/*`, and `/admin/advanced/*` contain deployment-wide work. Legacy `/profile`, `/settings`, and `/system` deep links redirect to their canonical destinations.
 
 The shared settings navigation groups admin destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and one primary heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.

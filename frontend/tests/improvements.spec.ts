@@ -147,10 +147,31 @@ test("discovery focus, inside clicks, queued add/undo, retry notice, favorites a
     name: "Fixture show 70",
     exact: true,
   });
+  const action = details.locator(".discovery-action");
+  const poster = details.locator(".poster");
+  const genres = details.locator(".genre-list");
+  const desktop = (await action.boundingBox())!;
+  const artwork = (await poster.boundingBox())!;
+  const tags = (await genres.boundingBox())!;
+  expect(desktop.x).toBe(tags.x);
+  expect(desktop.y).toBeGreaterThan(tags.y + tags.height);
+  expect(desktop.y + desktop.height).toBe(artwork.y + artwork.height);
+  await details.screenshot({ path: "../docs/screenshots/discovery-details-desktop.png" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobile = (await action.boundingBox())!;
+  const content = (await details.locator(".discovery-detail-content").boundingBox())!;
+  const mobileTags = (await genres.boundingBox())!;
+  expect(mobile.x).toBe(content.x);
+  expect(mobile.width).toBe(content.width);
+  expect(mobile.y).toBeGreaterThan(mobileTags.y + mobileTags.height);
   await details.getByRole("button", { name: "Add", exact: true }).click();
   await expect(
     details.getByRole("button", { name: "Added", exact: true }),
   ).toBeEnabled();
+  expect(await action.boundingBox()).toEqual(mobile);
+  await details.screenshot({ path: "../docs/screenshots/discovery-details-mobile.png" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  expect(await action.boundingBox()).toEqual(desktop);
   await details.getByRole("button", { name: "Close dialog" }).click();
   const card = (id: number) =>
     dialog.locator(".search-show-card").filter({

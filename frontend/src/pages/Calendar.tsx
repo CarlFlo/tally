@@ -1,3 +1,4 @@
+import { Handoff, ReleaseSkeletons } from "../Loading";
 import { PageHeader } from "../PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -226,7 +227,8 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
               </div>
             )}
             {view === "agenda" ? (
-              <div className="agenda">
+              <Handoff className="agenda" pending={episodes.isPending}>
+                {episodes.isPending && <ReleaseSkeletons />}
                 {days
                   .filter((d) => byDay.has(localDay(d)))
                   .map((d) => (
@@ -288,7 +290,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                     {t(hasHidden ? "calendar.filterHelp" : "calendar.noRangeHelp")}
                   </Empty>
                 )}
-              </div>
+              </Handoff>
             ) : (
               <CalendarGrid
                 days={days}
@@ -347,6 +349,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
           )}
         </section>
         <CalendarHorizon
+          pending={episodes.isPending}
           days={upcoming}
           now={now}
           filtered={hasHiddenUpcoming}

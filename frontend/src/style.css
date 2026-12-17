@@ -1600,6 +1600,7 @@ code {
   position: relative;
 }
 .show-poster-wrap .poster {
+  contain: size;
   border-radius: 11px;
 }
 .poster-badge {
@@ -3535,7 +3536,18 @@ td .table-error {
   --favorite: #c99022;
 }
 .discovery-dialog {
+  height: min(88dvh, 1050px);
+  scrollbar-gutter: stable;
   width: min(1000px, calc(100% - 32px));
+}
+.discovery-dialog .dialog-subtitle {
+  display: grid;
+}
+.discovery-dialog .dialog-subtitle span {
+  grid-area: 1 / 1;
+}
+.discovery-dialog .dialog-subtitle [aria-hidden="true"] {
+  visibility: hidden;
 }
 .discovery-label {
   display: flex;
@@ -3574,6 +3586,7 @@ td .table-error {
   position: relative;
 }
 .discovery-grid .poster {
+  contain: size;
   width: 100%;
   height: auto;
   aspect-ratio: 2/3;
@@ -3668,23 +3681,46 @@ td .table-error {
 .discovery-detail-content {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-rows: 1fr auto;
+  gap: 20px 24px;
 }
 .discovery-detail-content .poster {
+  grid-row: span 2;
+  align-self: start;
   width: 100%;
   height: auto;
   aspect-ratio: 2/3;
 }
-.discovery-detail-content .description {
-  margin: 16px 0;
+.discovery-detail-content .detail-meta {
+  margin: 0;
+  flex-wrap: wrap;
 }
-.discovery-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 200px;
-  color: var(--muted);
+.discovery-detail-content .description {
+  margin: 12px 0 0;
+}
+.discovery-detail-content .genre-list:empty {
+  display: none;
+}
+.discovery-detail-content .discovery-action {
+  justify-self: start;
+  min-width: min(132px, 100%);
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .discovery-detail-content {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 20px 16px;
+  }
+  .discovery-detail-content .poster {
+    grid-row: auto;
+  }
+  .discovery-detail-content .discovery-action {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
 }
 .toast {
   inset: 24px auto auto 50%;
@@ -4077,10 +4113,6 @@ td .table-error {
   }
   .discovery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .discovery-detail-content {
-    grid-template-columns: 90px minmax(0, 1fr);
-    gap: 16px;
   }
   .discovery-detail-content .description {
     font-size: 12px;

@@ -44,9 +44,11 @@ For appearance changes, verify that the header and Account agree after a save, p
 
 For Statistics, check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
 
-For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation.
+For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation. In the details overlay, verify that the action stays clear of genre tags and keeps its position when toggled on desktop and phone layouts.
 
 Check that changing the discovery query immediately removes stale actions and that clearing it cancels pending work. My Shows must distinguish a failed load, an empty library and a filter with no matches.
+
+For loading changes, delay results and artwork independently. Check the search field and poster positions across the handoff on desktop and phone layouts. Verify that the shimmer covers text and posters, stops when artwork loads and stays off with reduced motion. Pending calendar lists should show no premature empty message.
 
 For Calendar, verify four-, five- and six-week months, custom week starts and reuse of the prefetched range. Empty periods should check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
 

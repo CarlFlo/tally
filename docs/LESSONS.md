@@ -146,6 +146,8 @@ Cache expensive formatters and other pure helpers with a bounded strategy when r
 
 ### Keep decorative assets optional
 
+Reserve artwork dimensions in the layout before fetching data. Use the same grid tracks for placeholders and real cards, and account for wrapping subtitles and scrollbars in centered dialogs. Test with data and artwork held back separately, comparing control and poster bounds at each stage on narrow and wide screens. Background refreshes should leave usable content visible.
+
 Provider metadata can describe an original even when the file is missing or a thumbnail is returned. Check the asset type and dimensions before downloading, then verify the decoded dimensions before revealing it. Test a failed download and a valid but unexpectedly small image. The primary content must remain usable in both cases.
 
 Separate authenticated catalogue requests from file downloads. An image URL supplied by a trusted API can still point to an unexpected host. Validate the CDN origin and path independently, omit API credentials from downloads, and test that each provider receives only its own authentication headers.

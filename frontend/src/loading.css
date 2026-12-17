@@ -1,0 +1,86 @@
+.loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skeleton-line {
+  display: block;
+  width: 76%;
+  height: 0.75em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 32%, var(--surface2));
+}
+.skeleton-line + .skeleton-line {
+  width: 48%;
+  height: 0.6em;
+  margin-top: 10px;
+}
+.skeleton-card {
+  padding-bottom: 6px;
+}
+.skeleton-card .skeleton-line:first-of-type {
+  margin-top: 14px;
+}
+.skeleton-card .progress-track {
+  margin: 15px 0 20px;
+}
+.count-placeholder, .library-section-title {
+  min-height: 1lh;
+}
+.library-section-title .skeleton-line {
+  width: 8em;
+}
+.skeleton-details .skeleton-line:nth-child(2) {
+  height: 2em;
+  margin: 18px 0 36px;
+}
+.skeleton-details .skeleton-line:nth-child(3) {
+  width: 92%;
+}
+.skeleton-releases > div {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 10px;
+  padding: 8px 4px;
+}
+.skeleton-releases .poster {
+  grid-row: span 2;
+  height: 68px;
+}
+.skeleton-releases .skeleton-line:first-of-type {
+  align-self: end;
+}
+.poster img:not(.poster-ready) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the sweep inside each shape, including posters waiting on lazy artwork. */
+  .skeleton-line,
+  .skeleton-card .progress-track,
+  .poster:empty,
+  .poster:has(> img:not(.poster-ready)) {
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 10%, color-mix(in srgb, var(--text) 13%, transparent), transparent 90%);
+      animation: skeleton-sweep 1.65s ease-in-out infinite;
+    }
+  }
+  @keyframes skeleton-sweep {
+    from { transform: translateX(-100%); }
+    85%, to { transform: translateX(100%); }
+  }
+  .handoff[aria-busy="true"] {
+    opacity: 0.65;
+  }
+  .handoff[aria-busy="false"], .poster img.poster-ready {
+    transition: opacity 180ms ease-out;
+  }
+}

@@ -299,6 +299,7 @@ export function Poster({
           src={src}
           alt={i18n.t("common.poster", { name })}
           loading="lazy"
+          onLoad={({ currentTarget }) => currentTarget.classList.add("poster-ready")}
           onError={({ currentTarget }) => {
             if (fallback && currentTarget.getAttribute("src") !== fallback) currentTarget.src = fallback;
             else setFailed(src);
