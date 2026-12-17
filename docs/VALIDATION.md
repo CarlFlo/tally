@@ -64,7 +64,7 @@ Verify artwork storage totals for empty, legacy and categorized caches. Check ad
 
 Verify that fresh installations have torrent downloads disabled and that startup preserves saved choices. Fixtures that exercise downloads must enable them explicitly.
 
-When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
+When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Cycle through Search, Automation and Previous Runs on desktop and phone layouts. Verify that the heading and navigation stay mounted and retain their positions during delayed loads, and that each section starts at the same height. Navigating away from a pending Search request must stay responsive while the abandoned request is cancelled.
 
 Check the single Settings entry in the administrator's profile menu. Across all settings groups, verify the active destination and consistent Settings heading at desktop and mobile widths. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft.
 

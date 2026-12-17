@@ -1,4 +1,3 @@
-import { PageHeader } from "../PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -25,7 +24,8 @@ import {
 } from "../lib";
 import { invalidateResources } from "../queryInvalidation";
 import { queryKeys } from "../queryKeys";
-import { TorrentTabs } from "./TorrentTabs";
+import "../torrent-automation.css";
+import { TorrentLoading } from "./TorrentTabs";
 
 type DecisionStep = {
   stage: string;
@@ -297,16 +297,9 @@ export function PreviousTorrentRunsPage() {
   if (runs.error) return <ErrorState error={runs.error} retry={() => runs.refetch()} />;
 
   return (
-    <div className="page torrent-runs-page">
-      <PageHeader
-        title={t("search.title")}
-        eyebrow={t("torrentRuns.eyebrow")}
-        description={t("torrentRuns.description")}
-      />
-      <TorrentTabs />
-
+    <>
       {runs.isPending ? (
-        <Busy />
+        <TorrentLoading />
       ) : !runs.data?.runs.length ? (
         <div className="panel">
           <Empty icon={<History size={30} />} title={t("torrentRuns.empty", { defaultValue: "No automated runs yet" })}>
@@ -374,7 +367,7 @@ export function PreviousTorrentRunsPage() {
           </aside>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

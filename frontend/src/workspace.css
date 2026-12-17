@@ -981,3 +981,55 @@ html:has(.main-shell) {
     margin-inline-start: auto;
   }
 }
+
+/* Search routes keep one heading, navigation row and content origin. */
+.torrent-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.torrent-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.torrent-tabs a:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+.torrent-tabs a.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.torrent-page .filter-panel h3,
+.torrent-page .torrent-run-list-head h3 {
+  font-size: 15px;
+}
+.torrent-page .filter-panel h3 svg {
+  color: var(--accent);
+}
+.torrent-loading {
+  padding: 24px;
+}
+.torrent-loading > div {
+  max-width: 480px;
+}
+@media (max-width: 620px) {
+  .torrent-tabs a {
+    flex: 1 1 0;
+    flex-direction: column;
+    text-align: center;
+    font-size: 11px;
+    padding: 8px 2px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}

@@ -61,7 +61,9 @@ Discovery, My Shows, show details and calendar lists use a shared loading surfac
 
 Navigation separates personal account state from deployment administration: `/account/*` contains profile preferences, bell notifications, security, and account removal; administrator-only `/admin/operations/*`, `/admin/configuration/*`, `/admin/access/*`, and `/admin/advanced/*` contain deployment-wide work. Legacy `/profile`, `/settings`, and `/system` deep links redirect to their canonical destinations.
 
-Administrators reach deployment settings through one Settings link in the profile menu. The shared navigation groups destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and the same Settings heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.
+Administrators reach deployment settings through one Settings link in the profile menu. The shared navigation groups destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and the same Settings heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays.
+
+The parent route for Torrent search owns the page heading and section links. Search, Automation and Previous Runs load on demand inside that layout, keeping navigation available while a section loads or displays an error. Automation remains administrator-only and uses the shared unsaved changes bar. Downloads loads independently.
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 

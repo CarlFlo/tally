@@ -12,6 +12,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { AdminRoute } from "./AdminRoute";
+import { TorrentLayout } from "./pages/TorrentTabs";
 import { HeaderProfileMenu } from "./HeaderProfileMenu";
 import { InboxDropdown } from "./InboxDropdown";
 import {
@@ -281,34 +282,15 @@ function App() {
                     <Route path="/shows/:id" element={<ShowPage />} />
                     <Route
                       path="/search"
-                      element={
-                        boot.torrent_search_enabled ? (
-                          <SearchPage />
-                        ) : (
-                          <Navigate to="/calendar" replace />
-                        )
-                      }
-                    />
-                    <Route
-                      path="/search/automation"
-                      element={
-                        boot.torrent_search_enabled && boot.profile.is_admin ? (
-                          <TorrentAutomationPage />
-                        ) : (
-                          <Navigate to="/search" replace />
-                        )
-                      }
-                    />
-                    <Route
-                      path="/search/runs"
-                      element={
-                        boot.torrent_search_enabled ? (
-                          <PreviousTorrentRunsPage />
-                        ) : (
-                          <Navigate to="/calendar" replace />
-                        )
-                      }
-                    />
+                      element={boot.torrent_search_enabled ? <TorrentLayout /> : <Navigate to="/calendar" replace />}
+                    >
+                      <Route index element={<SearchPage />} />
+                      <Route
+                        path="automation"
+                        element={boot.profile.is_admin ? <TorrentAutomationPage /> : <Navigate to="/search" replace />}
+                      />
+                      <Route path="runs" element={<PreviousTorrentRunsPage />} />
+                    </Route>
                     <Route
                       path="/downloads"
                       element={
