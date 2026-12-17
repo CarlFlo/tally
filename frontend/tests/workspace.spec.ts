@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openProfileMenu, selectProfileByName } from "./navigation";
+import { openJobs, openProfileMenu, selectProfileByName } from "./navigation";
 const headers = { "X-Tally-CSRF": "1" };
 
 test.beforeEach(async ({ page }) => {
@@ -18,46 +18,25 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("mobile navigation toggles above the header without crowding the breadcrumb", async ({
-  page,
-}) => {
+test("mobile navigation stays reachable across views and preserves the header", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/calendar");
-
-  const sidebar = page.locator(".sidebar");
-  const topbar = page.locator(".topbar");
-  const breadcrumb = page.locator(".topbar-breadcrumb");
-  const openNavigation = page.getByRole("button", { name: "Open navigation" });
-
-  await expect(openNavigation).toBeVisible();
-  await expect(openNavigation).toHaveAttribute("aria-expanded", "false");
-  await expect(sidebar).toBeHidden();
-
-  const buttonBox = await openNavigation.boundingBox();
-  const breadcrumbBox = await breadcrumb.boundingBox();
-  expect(buttonBox).not.toBeNull();
-  expect(breadcrumbBox).not.toBeNull();
-  expect(breadcrumbBox!.x).toBeGreaterThan(buttonBox!.x + buttonBox!.width);
-
-  await openNavigation.click();
-
-  const closeNavigation = page.getByRole("button", { name: "Close navigation" });
-  await expect(closeNavigation).toHaveAttribute("aria-expanded", "true");
-  await expect(sidebar).toBeVisible();
-  const stacking = await Promise.all([
-    sidebar.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-    topbar.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-    closeNavigation.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-  ]);
-  expect(stacking[0]).toBeGreaterThan(stacking[1]);
-  expect(stacking[2]).toBeGreaterThan(stacking[0]);
-
-  await closeNavigation.click();
-  await expect(page.getByRole("button", { name: "Open navigation" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
-  await expect(sidebar).toBeHidden();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  for (const name of ["My shows", "Calendar"]) {
+    const link = nav.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const box = (await nav.boundingBox())!;
+    expect(box.y + box.height).toBe(844);
+    await expect(page.locator(".topbar-right")).toBeInViewport();
+    await expect(page.locator(".credits-link")).toBeInViewport({ ratio: 1 });
+    expect((await page.locator(".credits-link").boundingBox())!.y).toBeLessThan(box.y);
+  }
+  await page.setViewportSize({ width: 1400, height: 844 });
+  expect((await nav.boundingBox())!.y).toBeLessThan(64);
+  await expect(nav.locator('a[aria-current="page"]')).toBeVisible();
 });
 
 test("header appearance and Account share the saved theme without saving profile drafts", async ({ page }) => {
@@ -185,7 +164,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     await (await page.request.get("/api/bootstrap")).json()
   ).profiles.some((profile: any) => profile.id === profileFixture.id);
   expect(profileStillExists).toBe(false);
-  await expect(page.locator(".sidebar").getByRole("link")).toHaveCount(5);
+  await expect(page.locator(".topbar").getByRole("link")).toHaveCount(5);
   await expect(page.locator(".footer")).toContainText(
     "Tally · Your little TV universe",
   );
@@ -194,11 +173,9 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
       .locator(".topbar")
       .getByRole("button", { name: "Add show", exact: true }),
   ).toHaveCount(0);
-  await openProfileMenu(page);
-  await page.getByRole("link", { name: "System", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await openJobs(page);
   await expect(
-    page.getByRole("navigation", { name: "Operations sections" }),
+    page.getByRole("navigation", { name: "Deployment settings" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/operations\/statistics$/);
@@ -498,11 +475,12 @@ test("calendar combines season releases, groups horizon dates, and expands every
     .getByRole("button", { name: "Close dialog", exact: true })
     .click();
   await today.getByRole("button", { name: /more$/ }).click();
-  await expect(today.locator(".calendar-episode")).toHaveCount(6);
-  await today.getByRole("button", { name: "Show less" }).click();
+  const dayDialog = page.locator(".day-releases");
+  await expect(dayDialog.locator(".upcoming-card")).toHaveCount(6);
   await expect(today.locator(".calendar-episode")).toHaveCount(3);
-  await expect(today.locator(".more-episodes")).toHaveAttribute("aria-expanded", "false");
-  await today.getByRole("button", { name: /more$/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(dayDialog).toHaveCount(0);
+  await expect(today.locator(".more-episodes")).toBeFocused();
   await expect(page.locator(".horizon-day")).toHaveCount(1);
   await expect(page.locator(".upcoming-card")).toHaveCount(6);
   await expect(page.locator(".horizon-day h4")).toContainText("14 episodes");
@@ -558,9 +536,9 @@ test("calendar combines season releases, groups horizon dates, and expands every
 
   // Cached calendar data is available immediately on SPA navigation. The rail
   // must not stretch the grid before the calendar section is measured.
-  await page.locator('.sidebar a[href="/shows"]').click();
+  await page.locator('#main-navigation a[href="/shows"]').click();
   await expect(page).toHaveURL(/\/shows$/);
-  await page.locator('.sidebar nav a[href="/calendar"]').click();
+  await page.locator('#main-navigation a[href="/calendar"]').click();
   await expect(page).toHaveURL(/\/calendar$/);
   const navigatedCalendarBox = await page.locator(".calendar-section").boundingBox();
   const navigatedRailBox = await page.locator(".calendar-rail").boundingBox();
@@ -575,7 +553,7 @@ test("calendar combines season releases, groups horizon dates, and expands every
   expect(navigatedHorizonOverflow).toBe(true);
 
   await page.locator(".today-cell").getByRole("button", { name: /more$/ }).click();
-  await expect(today.locator(".calendar-episode")).toHaveCount(1005);
+  await expect(dayDialog.locator(".upcoming-card")).toHaveCount(1005);
 });
 
 test("logs refresh in place without replacing an active filter", async ({ page }) => {

@@ -21,6 +21,12 @@ Tally is a self-hosted TV show tracker for following series, seeing what is comi
 
 Torrent downloads are off by default. You can enable search and downloads independently.
 
+Use the header on desktop or the bottom bar on mobile to move between Calendar, My shows and any enabled torrent views. The profile menu opens account and administration pages.
+
+In Calendar, toggle **On the horizon** to give the grid more room or see upcoming episodes. **Compact calendar** reduces spacing in Month and Week. The browser remembers these desktop choices for each profile. On phones, tap an episode count in Month to see the day's releases.
+
+In My shows, switch between the poster grid and a list, or sort by title or premiere date. Downloads can be filtered by status and sorted by date or progress.
+
 Use **Account → Interface** to choose System, Light or Dark and turn the Calendar backdrop on or off. When enabled, the calendar rotates through artwork from followed shows on reload and return visits.
 
 ## Quick start

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ChevronDown, Settings, Server, UserRound } from "lucide-react";
+import { ChevronDown, Settings, UserRound } from "lucide-react";
 import { Avatar, SignOutButton, useApp } from "./lib";
 import { usePopover } from "./usePopover";
 import { useTranslation } from "react-i18next";
@@ -34,16 +34,10 @@ export function HeaderProfileMenu() {
             {t("profile.menuLink")}
           </NavLink>
           {!!profile.is_admin && (
-            <>
-              <NavLink to="/admin/operations/jobs">
-                <Server size={17} />
-                {t("nav.system")}
-              </NavLink>
-              <NavLink to="/admin/configuration/schedules">
-                <Settings size={17} />
-                {t("nav.settings")}
-              </NavLink>
-            </>
+            <NavLink to="/admin/configuration/schedules">
+              <Settings size={17} />
+              {t("nav.settings")}
+            </NavLink>
           )}
           <div className="dropdown-separator" />
           <SignOutButton className="text-button" />

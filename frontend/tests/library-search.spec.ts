@@ -19,6 +19,11 @@ test("My Shows distinguishes failed loads from filters and resets both controls"
   failing = false;
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.locator(".show-card")).toHaveCount(2);
+  await page.getByRole("button", { name: "List view" }).click();
+  await expect(page.locator(".show-list .show-card")).toHaveCount(2);
+  await page.getByLabel("Sort shows").selectOption("premiere");
+  await page.getByRole("button", { name: "Grid view" }).click();
+  await expect(page.locator(".show-grid .show-card")).toHaveCount(2);
   const status = page.getByLabel("Show status");
   const input = page.getByLabel("Filter your shows");
   await status.selectOption("Ended");

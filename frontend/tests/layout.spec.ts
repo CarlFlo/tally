@@ -21,12 +21,13 @@ test("shared page headers align and scrollbars do not move content", async ({
       "/admin/operations/logs",
     ]) {
       await page.goto(path);
-      const heading = page.locator("#main > .page > .page-heading");
+      const heading = page.locator("#main > .page > :is(.page-heading, .calendar-toolbar)");
       await expect(heading).toBeVisible();
       await expect(page.locator("#main .page")).toHaveCount(1);
       await expect(page.locator("#main h1")).toHaveCount(1);
       const before = (await heading.boundingBox())!;
       if (path.startsWith("/admin/")) {
+        await expect(page.locator("#main h1")).toHaveText("Settings.");
         const nav = page.locator(".admin-navigation");
         await expect(nav.getByRole("group")).toHaveCount(4);
         await expect(nav.getByRole("link")).toHaveCount(11);
@@ -36,7 +37,15 @@ test("shared page headers align and scrollbars do not move content", async ({
       if (path.startsWith("/admin/operations/")) {
         const section = page.locator(".system-content .page-heading h2");
         await expect(section).toBeVisible();
-        expect(Math.abs((await section.boundingBox())!.x - before.x)).toBeLessThan(1);
+        const content = (await page.locator(".system-content").boundingBox())!;
+        expect(Math.abs((await section.boundingBox())!.x - content.x)).toBeLessThan(1);
+        if (width >= 1280) {
+          const nav = (await page.locator(".admin-navigation").boundingBox())!;
+          expect(nav.x).toBe(before.x);
+          expect(nav.x + nav.width).toBeLessThan(content.x);
+        } else {
+          expect(Math.abs(content.x - before.x)).toBeLessThan(1);
+        }
       }
       if (left !== undefined) expect(Math.abs(before.x - left)).toBeLessThan(1);
       left = before.x;
@@ -75,9 +84,8 @@ test("deployment settings keep one navigation and load only the active section",
   const operations = nav.getByRole("group", { name: "Operations" });
   await operations.getByRole("link", { name: "Jobs", exact: true }).click();
   await expect(page.locator(".job-card")).toHaveCount(4);
-  const system = page.getByRole("navigation", { name: "Operations sections" });
-  await expect(system.getByRole("link")).toHaveText(links);
-  await system.getByRole("link", { name: "Schedules", exact: true }).click();
+  await expect(nav.getByRole("link")).toHaveText(links);
+  await nav.getByRole("link", { name: "Schedules", exact: true }).click();
   await expect(page.locator(".schedule-editor")).toHaveCount(4);
   expect(requests.has("/api/settings/backups")).toBe(false);
 });

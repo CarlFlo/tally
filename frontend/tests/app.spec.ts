@@ -1,4 +1,4 @@
-import { openProfile, signOut, openProfileMenu, selectProfileByName } from "./navigation";
+import { openJobs, openProfile, signOut, openProfileMenu, selectProfileByName } from "./navigation";
 import { test, expect } from "@playwright/test";
 
 test("profile settings use browser history and signing out stays signed out with one profile", async ({
@@ -28,7 +28,7 @@ test("profile settings use browser history and signing out stays signed out with
   await expect(page.getByRole("button", { name: "Save profile" })).toHaveCount(0);
   await expect(
     page
-      .locator(".sidebar")
+      .locator("#main-navigation")
       .getByRole("button", { name: "Sign out", exact: true }),
   ).toHaveCount(0);
   await page.goBack();
@@ -97,19 +97,16 @@ test("profile settings use browser history and signing out stays signed out with
   ).toBeVisible();
 });
 
-test("header breadcrumb reflects profile and system locations", async ({ page }) => {
+test("document title reflects profile and system locations", async ({ page }) => {
   await selectProfileByName(page, "My profile");
   await page.goto("/calendar");
-  const breadcrumb = page.locator(".topbar-breadcrumb");
-  await expect(breadcrumb).toContainText("Calendar");
+  await expect(page).toHaveTitle(/Calendar/);
 
   await openProfile(page);
-  await expect(breadcrumb).toContainText("My profile");
+  await expect(page).toHaveTitle(/My profile/);
 
-  await openProfileMenu(page);
-  await page.getByRole("link", { name: "System", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
-  await expect(breadcrumb).toContainText("Administration");
+  await openJobs(page);
+  await expect(page).toHaveTitle(/Administration/);
 });
 
 test("document load paints the active profile theme before bootstrap finishes", async ({ page }) => {
@@ -310,9 +307,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await signOut(page);
   await page.getByRole("button", { name: "MY My profile" }).click();
   await expect(page.locator(".agenda-episode").first()).toBeVisible();
-  await openProfileMenu(page);
-  await page.getByRole("link", { name: "System", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await openJobs(page);
   await page
     .locator(".job-card")
     .filter({ has: page.getByRole("heading", { name: "Metadata sync" }) })
@@ -327,7 +322,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await page.getByRole("button", { name: "Month", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("button", { name: "Open navigation" }),
+    page.getByRole("navigation", { name: "Main navigation" }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -341,7 +336,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   });
   await openProfile(page);
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.locator(".sidebar")).not.toHaveClass(/open/);
+  await expect(page.locator("#main-navigation")).toBeInViewport();
   await page.getByRole("link", { name: "Interface", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/interface$/);
   await page.getByRole("button", { name: "Light", exact: true }).click();

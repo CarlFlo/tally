@@ -7,7 +7,7 @@ import { SettingsNavigation } from "./SettingsNavigation";
 export function SystemPage() {
   return (
     <div className="page system-page">
-      <SettingsNavigation scope="operations" />
+      <SettingsNavigation scope="deployment" />
       <div className="system-content">
         <Routes>
           <Route path="jobs" element={<JobsPage />} />

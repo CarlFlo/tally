@@ -55,11 +55,13 @@ The effective authentication method comes from the profile and its credential. A
 
 React Router owns page navigation. The authenticated application shell, query cache, header, and live-event connection remain mounted while route content changes normally. Do not force full application remounts to solve local state problems.
 
+The same primary links appear in the sticky header on desktop and a fixed bottom bar on narrow screens. The server's feature flags determine which links are available. Account and administration pages provide their own contextual navigation. Fixed save controls reserve space above the bottom bar.
+
 Discovery, My Shows, show details and calendar lists use a shared loading surface for pending queries. The query owns readiness. Cached content remains visible during refresh, and Discovery detaches old results immediately when the search changes. Posters reserve their space and reveal independently of the data request. A CSS shimmer follows pending text and poster placeholders. Reduced motion skips both the shimmer and the fades.
 
 Navigation separates personal account state from deployment administration: `/account/*` contains profile preferences, bell notifications, security, and account removal; administrator-only `/admin/operations/*`, `/admin/configuration/*`, `/admin/access/*`, and `/admin/advanced/*` contain deployment-wide work. Legacy `/profile`, `/settings`, and `/system` deep links redirect to their canonical destinations.
 
-The shared settings navigation groups admin destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and one primary heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.
+Administrators reach deployment settings through one Settings link in the profile menu. The shared navigation groups destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and the same Settings heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 
@@ -70,6 +72,8 @@ The shared logo uses the browser's local calendar and switches seasonal artwork 
 React Query owns server-read caching, deduplication, invalidation, and AbortSignals. Imperative actions that can be superseded use explicit latest-request ownership. Shared API transport is bounded so rapid navigation cannot create unbounded concurrent work or queues.
 
 Calendar uses the same period calculation for navigation and prefetching. A month spans the four to six whole weeks that cover its dates, using the profile's week start. Calendar converts air times to the profile's timezone and discards date padding before applying the watched filter. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+
+The calendar fills the available viewport and grows with its contents. CSS size containment keeps the upcoming list from determining the board height. Desktop pinning and compact density are local browser choices keyed by profile. Storage failures leave the choices usable in memory. Narrow screens open upcoming releases in a temporary drawer without changing desktop pinning. The month grid opens the day's releases in a dialog from the overflow button or the episode count on phones.
 
 The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
 

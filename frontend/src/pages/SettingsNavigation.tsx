@@ -56,10 +56,9 @@ function SettingsLinks({ links }: { links: typeof personalLinks }) {
 }
 
 export function SettingsNavigation({ scope }: {
-  scope: "account" | "deployment" | "operations";
+  scope: "account" | "deployment";
 }) {
   const { t } = useTranslation();
-  const operations = scope === "operations";
   if (scope === "account") {
     return (
       <>
@@ -72,13 +71,10 @@ export function SettingsNavigation({ scope }: {
   }
   return (
     <>
-      <PageHeader
-        title={operations ? t("system.title") : t("settings.title")}
-        description={operations ? t("system.description") : t("settings.sharedDescription")}
-      />
+      <PageHeader title={t("settings.title")} description={t("settings.sharedDescription")} />
       <nav
         className="settings-tabs system-tabs admin-navigation"
-        aria-label={operations ? t("system.sections") : t("settings.deploymentNav")}
+        aria-label={t("settings.deploymentNav")}
       >
         {adminGroups.map(({ title, links }) => (
           <div key={title} role="group" aria-label={t(title)}>

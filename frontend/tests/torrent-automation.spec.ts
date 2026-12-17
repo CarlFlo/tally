@@ -387,10 +387,10 @@ test("automation page exposes release filters trust rules and disabled capabilit
   await page.reload();
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(
-    page.locator(".sidebar").getByRole("link", { name: "Torrent search" }),
+    page.locator("#main-navigation").getByRole("link", { name: "Torrent search" }),
   ).toHaveCount(0);
   await expect(
-    page.locator(".sidebar").getByRole("link", { name: "Downloads" }),
+    page.locator("#main-navigation").getByRole("link", { name: "Downloads" }),
   ).toHaveCount(0);
   await page.goto("/search");
   await expect(page).toHaveURL(/\/calendar$/);

@@ -20,6 +20,36 @@ function episode(day: string) {
   };
 }
 
+test("the board fills the viewport and keeps desktop preferences separate from the drawer", async ({ page }) => {
+  await page.route("**/api/calendar?*", route => route.fulfill({ json: [episode("2026-01-16")] }));
+  await openCalendar(page);
+  const rail = page.getByRole("button", { name: "On the horizon" });
+  const compact = page.getByRole("button", { name: "Compact calendar" });
+  const board = page.locator(".calendar-board");
+  await expect(rail).toHaveAttribute("aria-expanded", "true");
+  await expect(board.locator(".calendar-episode")).toHaveCount(1);
+  const pinned = (await board.boundingBox())!;
+  await rail.click();
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeGreaterThan(pinned.width + 240);
+  const full = (await board.boundingBox())!;
+  expect(full.width).toBeGreaterThan(1340);
+  expect(full.y).toBeLessThan(150);
+  expect(full.y + full.height).toBeGreaterThan(940);
+  await page.screenshot({ path: "../docs/screenshots/calendar-full-width.png", animations: "disabled" });
+  await compact.click();
+  await page.reload();
+  await expect(board).toHaveClass(/compact/);
+  await expect(rail).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 820, height: 900 });
+  await rail.click();
+  await expect(page.locator(".horizon-drawer")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.locator(".horizon-drawer")).toHaveCount(0);
+  await expect(rail).toHaveAttribute("aria-expanded", "false");
+  await rail.click();
+  await expect(page.locator(".calendar-rail")).toBeVisible();
+});
+
 test("Next opens the prefetched month and the calendar filter also controls upcoming releases", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
@@ -79,8 +109,14 @@ test("agenda excludes timezone padding and can recover from a filter with no mat
   await openCalendar(page, "agenda");
   await expect(page.locator(".agenda-episode")).toHaveCount(1);
   await expect(page.locator(".agenda-episode")).toContainText("Time TBA");
+  const upcoming = page.getByRole("button", { name: "On the horizon" });
+  await expect(upcoming).toHaveAttribute("aria-expanded", "false");
+  await upcoming.click();
+  await expect(page.locator(".horizon-drawer")).toBeVisible();
   await expect(page.locator(".upcoming-card")).toHaveCount(1);
   await expect(page.locator(".release-countdown")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(upcoming).toBeFocused();
   await page.locator(".calendar-filter-trigger").click();
   await page.getByRole("option", { name: "Watched", exact: true }).click();
   const agenda = page.locator(".agenda");
@@ -96,14 +132,14 @@ test("months include only the required whole weeks, including four and six row m
   const next = page.getByRole("button", { name: "Next period" });
   const cells = page.locator(".day-cell");
   await next.click();
-  await expect(page.locator(".month-controls h2")).toHaveText("February 2026");
+  await expect(page.locator(".month-controls h1")).toHaveText("February 2026");
   await expect(cells).toHaveCount(28);
   await expect(page.locator(".day-cell.adjacent")).toHaveCount(0);
   await next.click();
   await expect(cells).toHaveCount(35);
   await next.click();
   await next.click();
-  await expect(page.locator(".month-controls h2")).toHaveText("May 2026");
+  await expect(page.locator(".month-controls h1")).toHaveText("May 2026");
   await expect(cells).toHaveCount(42);
   await expect(page.locator(".day-cell:not(.adjacent)")).toHaveCount(31);
 });
@@ -141,6 +177,8 @@ test("calendar distinguishes downloads, partial seasons and separate airings wit
   await page.mouse.move(0, 0);
   await page.locator(".calendar-filter-trigger").focus();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Add show", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(cards.first()).toBeFocused();
   await expect(preview).toBeVisible();
   await page.keyboard.press("Escape");
@@ -158,7 +196,11 @@ test("calendar distinguishes downloads, partial seasons and separate airings wit
     expect(await toolbar.evaluate((item) => item.scrollWidth <= item.clientWidth + 1), String(width)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
-  await expect(cards.first().locator(".release-time")).toBeHidden();
+  await expect(cards).toHaveCount(0);
+  await page.locator(".today-cell .day-summary").click();
+  await expect(page.locator(".day-releases .upcoming-card")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".today-cell .day-summary")).toBeFocused();
   await page.screenshot({ path: "../docs/screenshots/calendar-month-mobile.png", fullPage: true, animations: "disabled" });
 });
 

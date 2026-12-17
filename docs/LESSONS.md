@@ -94,6 +94,8 @@ Stable accessibility contracts improve assistive technology support and make bro
 
 ### Check the whole header when adding controls
 
+When a fixed navigation bar moves to the bottom on small screens, reserve its height in both the page and any fixed save controls. Verify the last actionable item and keyboard focus remain reachable after scrolling, and resize without reloading to catch lingering dialogs or scroll locks.
+
 Moving a trigger can push a neighboring dropdown past the viewport edge even when every button still fits. Anchor wide panels to the header on narrow screens and allow for the scrollbar and any minimum page width. Test the bounds of each open panel, since a visible trigger alone does not prove its contents are reachable.
 
 ## Async work, networking, and performance

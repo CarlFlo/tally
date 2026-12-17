@@ -174,15 +174,15 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
     });
 
     await page.goto("/calendar");
-    const sidebar = page.locator(".sidebar");
+    const primaryNav = page.locator("#main-navigation");
     await expect(
-      sidebar.getByRole("link", { name: "Torrent search", exact: true }),
+      primaryNav.getByRole("link", { name: "Torrent search", exact: true }),
     ).toBeVisible();
     await expect(
-      sidebar.getByRole("link", { name: "Downloads", exact: true }),
+      primaryNav.getByRole("link", { name: "Downloads", exact: true }),
     ).toBeVisible();
 
-    await sidebar
+    await primaryNav
       .getByRole("link", { name: "Torrent search", exact: true })
       .click();
     await page.getByRole("textbox", { name: "Torrent search query" }).fill("Example");
@@ -218,9 +218,9 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
     await page.getByLabel("Exclude keywords").fill("CAM");
 
     expect(searchRequests).toBe(1);
-    await sidebar.getByRole("link", { name: "Calendar", exact: true }).click();
+    await primaryNav.getByRole("link", { name: "Calendar", exact: true }).click();
     await expect(page).toHaveURL(/\/calendar$/);
-    await sidebar
+    await primaryNav
       .getByRole("link", { name: "Torrent search", exact: true })
       .click();
     await expect(
@@ -271,10 +271,10 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
     revision = (await disabledResponse.json()).revision;
 
     await expect(
-      sidebar.getByRole("link", { name: "Torrent search", exact: true }),
+      primaryNav.getByRole("link", { name: "Torrent search", exact: true }),
     ).toHaveCount(0);
     await expect(
-      sidebar.getByRole("link", { name: "Downloads", exact: true }),
+      primaryNav.getByRole("link", { name: "Downloads", exact: true }),
     ).toBeVisible();
 
     await page.goto("/search");
@@ -290,7 +290,7 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
     expect(reenabledResponse.ok()).toBe(true);
     revision = (await reenabledResponse.json()).revision;
     await expect(
-      sidebar.getByRole("link", { name: "Torrent search", exact: true }),
+      primaryNav.getByRole("link", { name: "Torrent search", exact: true }),
     ).toBeVisible();
 
     const downloadsDisabled = await page.request.put("/api/settings/torrent", {
@@ -304,10 +304,10 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
     torrentRevision = (await downloadsDisabled.json()).revision;
 
     await expect(
-      sidebar.getByRole("link", { name: "Torrent search", exact: true }),
+      primaryNav.getByRole("link", { name: "Torrent search", exact: true }),
     ).toBeVisible();
     await expect(
-      sidebar.getByRole("link", { name: "Downloads", exact: true }),
+      primaryNav.getByRole("link", { name: "Downloads", exact: true }),
     ).toHaveCount(0);
 
     await page.goto("/search");
@@ -492,6 +492,11 @@ test("downloads update controls immediately and confirm file deletion", async ({
   try {
     await page.goto("/downloads");
     const row = page.locator(".download-row").filter({ hasText: "Example download" });
+    await expect(row).toBeVisible();
+    await page.getByLabel("Sort downloads").selectOption("progress");
+    await page.getByLabel("Download status", { exact: true }).selectOption("complete");
+    await expect(page.getByText("No downloads match this filter")).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(row).toBeVisible();
 
     await row.getByRole("button", { name: "Pause", exact: true }).click();

@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 76
+    "catalogVersion": 78
   },
   "common": {
     "save": "Save",
@@ -115,6 +115,8 @@
   "calendar": {
     "title": "Calendar",
     "onHorizon": "On the horizon",
+    "compact": "Compact calendar",
+    "hideHorizon": "Hide upcoming releases",
     "timeTBA": "Time TBA",
     "dateTBA": "Date TBA",
     "notYet": "Not yet",
@@ -703,7 +705,7 @@
     "experimentalMessage": "{{name}} is an experimental feature. It may change and can perform automatic actions in the background. Only enable it if you understand and accept that behavior.",
     "experimentalEnableAnyway": "Yes, I understand, enable anyway",
     "save": "Save schedule",
-    "paused": "Paused after {{count}} consecutive failures. Resume from System → Jobs when ready.",
+    "paused": "Paused after {{count}} consecutive failures. Resume from Settings → Jobs when ready.",
     "checking": "Checking schedule…",
     "enter": "Enter a cron schedule.",
     "every15": "Every 15 minutes",
@@ -999,6 +1001,11 @@
     }
   },
   "library": {
+    "sort": "Sort shows",
+    "byTitle": "Title",
+    "byPremiere": "Newest premieres",
+    "list": "List view",
+    "grid": "Grid view",
     "eyebrow": "THE STORIES YOU COME BACK TO",
     "description": "A home for your favorites, old and new.",
     "all": "All shows",
@@ -1140,6 +1147,15 @@
     "unsupportedPlaceholder": "{{token}} is not a supported placeholder."
   },
   "downloads": {
+    "filter": "Download status",
+    "all": "All downloads",
+    "incomplete": "Incomplete",
+    "complete": "Complete",
+    "stopped": "Paused or stopped",
+    "sort": "Sort downloads",
+    "byDate": "Newest first",
+    "byProgress": "Most progress",
+    "noMatches": "No downloads match this filter",
     "eyebrow": "QBITTORRENT",
     "title": "Downloads",
     "description": "Torrents added from Tally, with current status from qBittorrent.",

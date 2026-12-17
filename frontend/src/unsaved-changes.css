@@ -2,7 +2,7 @@
   position: fixed;
   left: 50%;
   z-index: 30;
-  bottom: 16px;
+  bottom: calc(16px + var(--bottom-nav, 0px));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -39,7 +39,7 @@
 @keyframes unsaved-changes-bar-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .unsaved-changes-bar { animation: none; transition: none; } }
 @media (max-width: 620px) {
-  .unsaved-changes-bar { bottom: 8px; width: calc(100vw - 32px); min-width: 0; max-width: 100%; gap: 7px; flex-wrap: wrap; }
+  .unsaved-changes-bar { bottom: calc(8px + var(--bottom-nav, 0px)); width: calc(100vw - 32px); min-width: 0; max-width: 100%; gap: 7px; flex-wrap: wrap; }
   .unsaved-changes-bar.has-unsaved-changes { max-height: 112px; }
   .unsaved-changes-status { flex-basis: 100%; margin-bottom: 1px; }
   .unsaved-changes-bar .button.ghost { flex: .8 1 0; min-width: 0; }

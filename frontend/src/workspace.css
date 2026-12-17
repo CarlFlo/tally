@@ -5,7 +5,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--bg);
+  background: var(--surface);
 }
 .header-profile {
   display: flex;
@@ -579,21 +579,8 @@
 }
 @media (max-width: 480px) {
   .topbar {
-    max-width: 100vw;
+    max-width: 100%;
     inset-inline-start: 0;
-    padding-inline-end: 20px;
-  }
-  .topbar-left,
-  .topbar-breadcrumb {
-    min-width: 0;
-  }
-  .topbar-breadcrumb strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .header-profile strong {
-    display: none;
   }
 }
 @media (max-width: 700px) {
@@ -683,8 +670,7 @@
 
 /* Keep the desktop horizon rail visually aligned with the calendar. */
 .calendar-rail {
-  height: var(--calendar-rail-height, auto);
-  max-height: var(--calendar-rail-height, none);
+  contain: size;
   min-height: 0;
   overflow: hidden;
 }
@@ -715,8 +701,7 @@
 }
 @media (max-width: 1020px) {
   .calendar-rail {
-    height: auto;
-    max-height: none;
+    contain: none;
     overflow: visible;
   }
   .calendar-rail > .horizon-section {
@@ -794,59 +779,205 @@
   }
 }
 
-/* Mobile navigation is a drawer above the header, with one persistent toggle. */
-@keyframes mobile-scrim-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@media (max-width: 760px) {
-  .sidebar {
-    z-index: 50;
-    visibility: hidden;
-    transform: translateX(-100%);
-    transition:
-      transform 220ms ease,
-      visibility 0s linear 220ms;
-  }
-  .sidebar.open {
-    visibility: visible;
-    transform: translateX(0);
-    transition-delay: 0s;
-  }
-  .mobile-scrim {
-    z-index: 40;
-    animation: mobile-scrim-in 180ms ease-out both;
-  }
-  .mobile-menu {
-    display: inline-flex;
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 60;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
-    border: 1px solid transparent;
-    background: var(--bg);
-    box-shadow: 0 2px 12px #0002;
-    transition:
-      left 220ms ease,
-      background 140ms,
-      color 140ms,
-      border-color 140ms;
-  }
-  .mobile-nav-open .mobile-menu {
-    left: 172px;
-    color: var(--text);
-    background: var(--surface2);
-    border-color: var(--border);
-  }
-  .topbar-left {
-    padding-left: 48px;
-  }
-}
 .show-automation-button[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--mint) 55%, var(--border));
   color: var(--mint);
+}
+
+/* One set of destinations stays mounted across breakpoints. */
+.brand-link {
+  flex: none;
+  margin-inline-end: 14px;
+}
+.brand-link .logo {
+  zoom: .72;
+}
+#main-navigation {
+  margin-inline-end: auto;
+  min-width: 0;
+}
+.nav-group, .nav-group a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.nav-group a {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 11px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nav-group a svg {
+  flex: none;
+}
+.nav-group a:hover {
+  color: var(--text);
+  background: var(--surface2);
+}
+.nav-group a.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+html:has(.main-shell) {
+  scroll-padding-block: 74px 12px;
+}
+@media (max-width: 1120px) {
+  .nav-group a {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .header-profile strong {
+    display: none;
+  }
+}
+@media (max-width: 920px) {
+  .main-shell {
+    --bottom-nav: calc(64px + env(safe-area-inset-bottom));
+    --topbar-height: 58px;
+    padding-bottom: var(--bottom-nav);
+  }
+  html:has(.main-shell) {
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .brand-link {
+    margin-inline: 4px 0;
+  }
+  .brand-link .logo {
+    zoom: .64;
+  }
+  #main-navigation {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--bottom-nav);
+    padding: 4px 5px calc(4px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -3px 14px #00000008;
+  }
+  .nav-group {
+    height: 100%;
+    gap: 2px;
+  }
+  .nav-group a {
+    flex: 1 1 0;
+    height: 100%;
+    padding: 2px;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    font-size: 10px;
+    gap: 4px;
+    line-height: 1.15;
+  }
+  .footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .local-status {
+    margin-inline-end: 0;
+  }
+}
+
+/* Contextual navigation belongs to the account and administration pages. */
+@media (min-width: 1280px) {
+  .page:is(.settings-page, .system-page) {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    column-gap: 26px;
+    align-items: start;
+  }
+  .page:is(.settings-page, .system-page) > .page-heading {
+    grid-column: 1 / -1;
+  }
+  .page > .settings-tabs {
+    display: flex;
+    flex-flow: column nowrap;
+    position: sticky;
+    top: calc(var(--topbar-height) + 16px);
+    max-height: calc(100dvh - var(--topbar-height) - 48px);
+    overflow: auto;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--border);
+    padding-inline-end: 14px;
+    margin-top: 0;
+    scrollbar-width: thin;
+  }
+  .settings-tabs > a {
+    padding: 11px 10px;
+    border: 0;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .settings-tabs > a:hover {
+    background: var(--surface2);
+  }
+  .settings-tabs > a.active {
+    background: var(--accent-bg);
+  }
+}
+.downloads-toolbar, .library-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.downloads-toolbar select, .library-toolbar select {
+  max-width: 100%;
+  font-size: 12px;
+  padding: 10px;
+  background: var(--surface);
+}
+.library-toolbar .search-input {
+  flex: 1 1 210px;
+}
+.library-toolbar .segmented button {
+  display: grid;
+  place-items: center;
+}
+.show-list .show-card-shell {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.show-list .show-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  padding-inline-end: 86px;
+}
+.show-list .show-poster-wrap {
+  grid-row: span 4;
+}
+.show-list .poster-badge {
+  display: none;
+}
+.show-list .show-card :is(h3, p, .progress-track, .show-progress) {
+  margin: 0;
+}
+.show-list .show-progress {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.show-list .show-card-shell > :is(.show-actions-menu, .favorite-button) {
+  top: 28px;
+}
+.show-list .show-card-shell > .favorite-button:not(.is-favorite) {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .library-toolbar .search-input {
+    flex-basis: 100%;
+  }
+  .downloads-toolbar select, .library-toolbar select {
+    flex: 1 1 100px;
+    min-width: 0;
+  }
+  .library-toolbar .segmented {
+    margin-inline-start: auto;
+  }
 }

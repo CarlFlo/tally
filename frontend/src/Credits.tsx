@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "./lib";
 
-export function Credits() {
+export function Credits({ version }: { version: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
       <footer className="footer">
         <span>Tally <span className="footer-dot">·</span> {t("brand.tagline")}</span>
+        <span className="local-status"><span className="status-dot" />Tally v{version}</span>
         <button className="credits-link" onClick={() => setOpen(true)}>{t("footer.credits")}</button>
       </footer>
       {open && (

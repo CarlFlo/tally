@@ -33,23 +33,25 @@ export function SettingsPage({
   return (
     <div className="page settings-page">
       <SettingsNavigation scope={personal ? "account" : "deployment"} />
-      {tab === "torrent" && <DownloaderSettings />}
-      {tab === "artwork" && (
-        <div className="settings-columns">
-          <ArtworkSettings />
-          <ArtworkCache />
-        </div>
-      )}
-      {tab === "search" && <JackettSettings />}
-      {tab === "notifications" && <NotificationSettings />}
-      {tab === "debug" && <DebugSettings />}
-      {tab === "bell" && <BellNotificationSettings />}
-      {tab === "danger" && <DangerZone />}
-      {tab === "personal" && <ProfilePreferences />}
-      {tab === "interface" && <ProfileInterface />}
-      {tab === "schedules" && <SchedulingBackupsSettings section="schedules" />}
-      {tab === "backups" && <SchedulingBackupsSettings section="backups" />}
-      {tab === "security" && <ProfileSecurity />}
+      <div className="settings-content">
+        {tab === "torrent" && <DownloaderSettings />}
+        {tab === "artwork" && (
+          <div className="settings-columns">
+            <ArtworkSettings />
+            <ArtworkCache />
+          </div>
+        )}
+        {tab === "search" && <JackettSettings />}
+        {tab === "notifications" && <NotificationSettings />}
+        {tab === "debug" && <DebugSettings />}
+        {tab === "bell" && <BellNotificationSettings />}
+        {tab === "danger" && <DangerZone />}
+        {tab === "personal" && <ProfilePreferences />}
+        {tab === "interface" && <ProfileInterface />}
+        {tab === "schedules" && <SchedulingBackupsSettings section="schedules" />}
+        {tab === "backups" && <SchedulingBackupsSettings section="backups" />}
+        {tab === "security" && <ProfileSecurity />}
+      </div>
     </div>
   );
 }

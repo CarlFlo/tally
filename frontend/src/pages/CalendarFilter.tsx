@@ -26,6 +26,9 @@ export function CalendarFilter({
         ref={trigger}
         type="button"
         className="calendar-filter-trigger"
+        data-filtered={value !== "all"}
+        aria-label={selected}
+        title={selected}
         aria-haspopup="listbox"
         aria-expanded={open}
         onKeyDown={(event) => {
@@ -37,7 +40,7 @@ export function CalendarFilter({
         onClick={() => setOpen(!open)}
       >
         <ListFilter size={15} />
-        {selected}
+        <span>{selected}</span>
         <ChevronDown size={14} />
       </button>
       {open && (

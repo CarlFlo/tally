@@ -339,7 +339,6 @@ export function SearchPage() {
     <div className="page">
       <PageHeader
         title={t("search.title")}
-        eyebrow={t("search.eyebrow")}
         description={t("search.description")}
       />
       <TorrentTabs />

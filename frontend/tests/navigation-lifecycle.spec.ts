@@ -104,9 +104,9 @@ test("same-document navigation stays responsive with bounded resources during li
 
   let baseline = 0;
   for (let cycle = 0; cycle < 21; cycle++) {
-    // Exercise both sides of the sidebar breakpoint while keeping one document.
+    // Exercise both sides of the navigation breakpoint while keeping one document.
     await page.setViewportSize({
-      width: cycle % 2 ? 1024 : 1440,
+      width: cycle % 2 ? 880 : 1440,
       height: 740,
     });
 
@@ -122,8 +122,8 @@ test("same-document navigation stays responsive with bounded resources during li
       await expect(page).toHaveURL(path);
     }
 
-    await page.getByRole("button", { name: "Open profile menu" }).click();
-    await page.locator('#profile-menu a[href="/admin/operations/jobs"]').click();
+    await page.locator('.settings-tabs a[href="/admin/operations/jobs"]').click();
+    await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
     for (const path of [
       "/admin/operations/statistics",
       "/admin/operations/logs",

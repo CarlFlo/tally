@@ -1,5 +1,5 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { AlertCircle, CalendarDays, Download, Menu, Search, Tv, X } from "lucide-react";
+import { AlertCircle, CalendarDays, Download, Search, Tv } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createRoot } from "react-dom/client";
@@ -110,7 +110,6 @@ function App() {
     queryFn: ({ signal }) => api("/bootstrap", "GET", undefined, signal),
   });
   const [add, setAdd] = useState(false);
-  const [mobile, setMobile] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toast = toasts[0] || null;
   function setToast(value: Toast | null) {
@@ -139,22 +138,8 @@ function App() {
   const notify = (message: string, error = false, retry?: () => void) =>
     setToast({ message, error, retry });
   useEffect(() => {
-    setMobile(false);
     setAdd(false);
   }, [location.key]);
-  useEffect(() => {
-    if (!mobile) return;
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobile(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [mobile]);
   useEffect(() => {
     const revalidate = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload();
@@ -236,68 +221,36 @@ function App() {
         ) : boot.restricted ? (
           <PasswordGate notify={notify} />
         ) : (
-          <div className={"app-shell" + (mobile ? " mobile-nav-open" : "")}>
-            {mobile && (
-              <div className="mobile-scrim" onClick={() => setMobile(false)} />
-            )}
-            <button
-              className="icon-button mobile-menu"
-              aria-label={mobile ? t("accessibility.closeNavigation") : t("accessibility.openNavigation")}
-              aria-expanded={mobile}
-              aria-controls="main-navigation"
-              onClick={() => setMobile((open) => !open)}
-            >
-              {mobile ? <X size={21} /> : <Menu size={21} />}
-            </button>
-            <aside
-              id="main-navigation"
-              className={"sidebar " + (mobile ? "open" : "")}
-            >
-              <NavLink to="/calendar" className="brand-link">
-                <Logo />
-              </NavLink>
-              <div className="workspace-label">{t("brand.workspace")}</div>
-              <nav aria-label={t("accessibility.mainNavigation")}>
-                <div className="nav-group">
-                  <NavLink to="/calendar">
-                    <CalendarDays size={19} />
-                    {t("nav.calendar")}
-                  </NavLink>
-                  <NavLink to="/shows">
-                    <Tv size={19} />
-                    {t("nav.shows")}
-                  </NavLink>
-                  {boot.torrent_search_enabled && (
-                    <NavLink to="/search">
-                      <Search size={19} />
-                      {t("nav.search")}
-                    </NavLink>
-                  )}
-                  {boot.torrent_downloads_enabled && (
-                    <NavLink to="/downloads">
-                      <Download size={19} />
-                      {t("nav.downloads")}
-                    </NavLink>
-                  )}
-                </div>
-              </nav>
-              <div className="sidebar-bottom">
-                <div className="local-status">
-                  <span className="status-dot" />
-                  Tally v{boot.version}
-                </div>
-              </div>
-            </aside>
+          <div className="app-shell">
             <div className="main-shell">
               <header className="topbar">
-                <div className="topbar-left">
-                  <span className="topbar-breadcrumb">
-                    {t("nav.yourSpace")} <span>/</span>{" "}
-                    <strong>
-                      {pageLabel}
-                    </strong>
-                  </span>
-                </div>
+                <NavLink to="/calendar" className="brand-link">
+                  <Logo />
+                </NavLink>
+                <nav id="main-navigation" aria-label={t("accessibility.mainNavigation")}>
+                  <div className="nav-group">
+                    <NavLink to="/calendar">
+                      <CalendarDays size={19} />
+                      <span>{t("nav.calendar")}</span>
+                    </NavLink>
+                    <NavLink to="/shows">
+                      <Tv size={19} />
+                      <span>{t("nav.shows")}</span>
+                    </NavLink>
+                    {boot.torrent_search_enabled && (
+                      <NavLink to="/search">
+                        <Search size={19} />
+                        <span>{t("nav.search")}</span>
+                      </NavLink>
+                    )}
+                    {boot.torrent_downloads_enabled && (
+                      <NavLink to="/downloads">
+                        <Download size={19} />
+                        <span>{t("nav.downloads")}</span>
+                      </NavLink>
+                    )}
+                  </div>
+                </nav>
                 <div className="topbar-right">
                   <InboxDropdown />
                   <HeaderAppearance />
@@ -469,7 +422,7 @@ function App() {
                   </Routes>
                 </Suspense>
               </main>
-              <Credits />
+              <Credits version={boot.version} />
             </div>
           </div>
         )}
