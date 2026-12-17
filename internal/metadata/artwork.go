@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -65,7 +66,7 @@ func TMDBImage(raw string) bool {
 
 func FanartImage(raw string) bool { return fanartFile.MatchString(raw) }
 
-func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token string, posterOnly bool) ShowArtwork {
+func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token, entity string, posterOnly bool) ShowArtwork {
 	var out ShowArtwork
 	id, source := ids.source()
 	if token == "" || id == "" {
@@ -79,7 +80,7 @@ func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token string, post
 		} `json:"tv_results"`
 	}
 	// Only accept one exact series match, never a similarly named movie or episode.
-	if !a.get(ctx, "tmdb", tmdbAPI+"/find/"+id+"?external_source="+source+"_id", id, headers, &match) ||
+	if !a.get(ctx, "tmdb", tmdbAPI+"/find/"+id+"?external_source="+source+"_id", cmp.Or(entity, id), headers, &match) ||
 		len(match.TV) != 1 || match.TV[0].ID <= 0 {
 		return out
 	}
@@ -96,7 +97,7 @@ func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token string, post
 	}
 	var images struct{ Backdrops, Posters []image }
 	series := strconv.Itoa(match.TV[0].ID)
-	if !a.get(ctx, "tmdb", tmdbAPI+"/tv/"+series+"/images", series, headers, &images) {
+	if !a.get(ctx, "tmdb", tmdbAPI+"/tv/"+series+"/images", cmp.Or(entity, series), headers, &images) {
 		return out
 	}
 	for _, img := range images.Backdrops {
@@ -112,7 +113,7 @@ func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token string, post
 	return out
 }
 
-func (a ArtworkClient) Fanart(ctx context.Context, ids ShowIDs, key string) ShowArtwork {
+func (a ArtworkClient) Fanart(ctx context.Context, ids ShowIDs, key, entity string) ShowArtwork {
 	var out ShowArtwork
 	id, source := ids.source()
 	if key == "" || id == "" {
@@ -129,7 +130,7 @@ func (a ArtworkClient) Fanart(ctx context.Context, ids ShowIDs, key string) Show
 		ShowBackground, Show4KBackground, TVPoster []image
 	}
 	url := "https://webservice.fanart.tv/v3.2/tv/" + id + "?source=" + source
-	if !a.get(ctx, "fanart", url, id, http.Header{"Api-Key": {key}}, &images) ||
+	if !a.get(ctx, "fanart", url, cmp.Or(entity, id), http.Header{"Api-Key": {key}}, &images) ||
 		(source == "tvdb" && images.TVDB.String() != id) {
 		return out
 	}

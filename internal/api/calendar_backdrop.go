@@ -26,17 +26,23 @@ const backdropShows = `
 		SELECT show_id, total, (pos + total - (? % total)) % total AS priority
 		FROM follows ORDER BY priority LIMIT 3
 	)
-	SELECT x.external_id, t.external_id AS tvdb, i.external_id AS imdb, total
+	SELECT s.name, x.external_id, t.external_id AS tvdb, i.external_id AS imdb, total
 	FROM batch b
+	JOIN shows s ON s.id=b.show_id
 	LEFT JOIN external_ids x ON x.internal_id=b.show_id AND x.provider='tvmaze' AND x.kind='show'
 	LEFT JOIN external_ids t ON t.internal_id=b.show_id AND t.provider='thetvdb' AND t.kind='show'
 	LEFT JOIN external_ids i ON i.internal_id=b.show_id AND i.provider='imdb' AND i.kind='show'
 	ORDER BY priority`
 
+type backdropImage struct {
+	*metadata.Artwork
+	Context string `json:"context,omitempty"`
+}
+
 type backdropResult struct {
-	Artwork   *metadata.Artwork `json:"artwork"`
-	Alternate *metadata.Artwork `json:"alternate,omitempty"`
-	Next      int64             `json:"next"`
+	Artwork   *backdropImage `json:"artwork"`
+	Alternate *backdropImage `json:"alternate,omitempty"`
+	Next      int64          `json:"next"`
 }
 
 func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, session auth.Session) error {
@@ -45,6 +51,8 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 		return err
 	}
 	var result backdropResult
+	var title string
+	var primary, alternate *metadata.Artwork
 	provider, supported := s.Metadata.Provider.(interface {
 		GetBackgrounds(context.Context, string) ([]metadata.Artwork, error)
 	})
@@ -72,12 +80,13 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 			// permanently hide the rest of the library.
 			round := result.Next / row["total"].(int64)
 			result.Next++
+			title, _ = row["name"].(string)
 			tvdb, _ := row["tvdb"].(string)
 			imdb, _ := row["imdb"].(string)
 			if keys.Configured() {
 				ids := metadata.ShowIDs{TVDB: tvdb, IMDB: imdb}
-				result.Artwork, result.Alternate = s.providerBackdrop(ctx, ids, keys, round)
-				if result.Artwork != nil || ctx.Err() != nil {
+				primary, alternate = s.providerBackdrop(ctx, ids, keys, artworkEntity(title), round)
+				if primary != nil || ctx.Err() != nil {
 					break
 				}
 			}
@@ -91,10 +100,16 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 			if err != nil {
 				break
 			}
-			if result.Artwork = selectBackdrop(images, round); result.Artwork != nil {
+			if primary = selectBackdrop(images, round); primary != nil {
 				break
 			}
 		}
+	}
+	if primary != nil {
+		result.Artwork = &backdropImage{primary, s.artworkContext(session.Profile, "image "+primary.URL, title)}
+	}
+	if alternate != nil {
+		result.Alternate = &backdropImage{alternate, s.artworkContext(session.Profile, "image "+alternate.URL, title)}
 	}
 	jsonResponse(w, http.StatusOK, result)
 	return nil
@@ -102,16 +117,16 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 
 // Query both catalogues within the same deadline. A provider outage must not
 // discard the other provider's results or prevent a TVmaze fallback.
-func (s *Server) providerBackdrop(ctx context.Context, ids metadata.ShowIDs, keys settings.Artwork, round int64) (*metadata.Artwork, *metadata.Artwork) {
+func (s *Server) providerBackdrop(ctx context.Context, ids metadata.ShowIDs, keys settings.Artwork, entity string, round int64) (*metadata.Artwork, *metadata.Artwork) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	client := s.Metadata.Artwork
 	var fanart []metadata.Artwork
 	var pending sync.WaitGroup
 	if keys.Fanart != "" {
-		pending.Go(func() { fanart = client.Fanart(ctx, ids, keys.Fanart).Backgrounds })
+		pending.Go(func() { fanart = client.Fanart(ctx, ids, keys.Fanart, entity).Backgrounds })
 	}
-	tmdb := client.TMDB(ctx, ids, keys.TMDB, false).Backgrounds
+	tmdb := client.TMDB(ctx, ids, keys.TMDB, entity, false).Backgrounds
 	pending.Wait()
 	primary := selectBackdrop(append(tmdb, fanart...), round)
 	// If a CDN fails, try one original from the other source without

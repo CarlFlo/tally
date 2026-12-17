@@ -3,14 +3,17 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"github.com/CarlFlo/tally/internal/auth"
 	"github.com/CarlFlo/tally/internal/metadata"
 )
 
 type searchMatch struct {
-	Show     *metadata.Show `json:"show"`
-	Followed bool           `json:"followed"`
+	Show          *metadata.Show `json:"show"`
+	Followed      bool           `json:"followed"`
+	ImageContext  string         `json:"image_context,omitempty"`
+	PosterContext string         `json:"poster_context,omitempty"`
 }
 
 func (s *Server) writeSearchResults(w http.ResponseWriter, r *http.Request, session auth.Session, results []metadata.SearchResult) error {
@@ -18,8 +21,20 @@ func (s *Server) writeSearchResults(w http.ResponseWriter, r *http.Request, sess
 	if len(results) > 0 {
 		ids := make([]int, len(results))
 		for i := range results {
-			matches[i].Show = &results[i].Show
-			ids[i] = results[i].Show.ID
+			show := &results[i].Show
+			match := &matches[i]
+			match.Show = show
+			ids[i] = show.ID
+			if imageProvider(show.Image.Medium) != "" {
+				match.ImageContext = s.artworkContext(session.Profile, "image "+show.Image.Medium, show.Name)
+			}
+			external := metadata.ShowIDs{IMDB: show.Externals.IMDB}
+			if show.Externals.TVDB != 0 {
+				external.TVDB = strconv.Itoa(show.Externals.TVDB)
+			}
+			if external.TVDB != "" || external.IMDB != "" {
+				match.PosterContext = s.artworkContext(session.Profile, artworkPosterTarget(external), show.Name)
+			}
 		}
 		if err := s.markFollowed(r, session.Profile, ids, matches); err != nil {
 			return err

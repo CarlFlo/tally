@@ -23,21 +23,36 @@ func TestSearchResultsPreserveOrderAndProfileFollows(t *testing.T) {
 		results := make([]metadata.SearchResult, len(ids))
 		for i, id := range ids {
 			results[i].Show.ID = id
+			if id == 3 {
+				results[i].Show.Name = "Unfollowed Show"
+				results[i].Show.Image.Medium = "https://static.tvmaze.com/uploads/images/discovery.jpg"
+				results[i].Show.Externals.TVDB = 81189
+			}
 		}
 		rec := httptest.NewRecorder()
 		if err := s.writeSearchResults(rec, httptest.NewRequest("GET", "/", nil), auth.Session{Profile: "profile-admin"}, results); err != nil {
 			t.Fatal(err)
 		}
-		var rows []struct {
-			Show     metadata.Show
-			Followed bool
-		}
+		var rows []searchMatch
 		if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil || rows == nil || len(rows) != len(ids) {
 			t.Fatalf("unexpected search response: %s (%v)", rec.Body, err)
 		}
 		for i, row := range rows {
 			if row.Show.ID != ids[i] || row.Followed != (ids[i] == 1) {
 				t.Fatalf("unexpected result at %d: %+v", i, row)
+			}
+			if row.Show.ID == 3 {
+				target := "image " + row.Show.Image.Medium
+				if got := s.artworkTitle("profile-admin", target, row.ImageContext); got != row.Show.Name {
+					t.Errorf("discovery image title = %q, want %q", got, row.Show.Name)
+				}
+				if got := s.artworkTitle("profile-admin", artworkPosterTarget(metadata.ShowIDs{TVDB: "81189"}), row.PosterContext); got != row.Show.Name {
+					t.Errorf("discovery poster title = %q, want %q", got, row.Show.Name)
+				}
+				if s.artworkTitle("other", target, row.ImageContext) != "" ||
+					s.artworkTitle("profile-admin", target+"-other", row.ImageContext) != "" {
+					t.Error("artwork context must be bound to the profile and image")
+				}
 			}
 		}
 	}

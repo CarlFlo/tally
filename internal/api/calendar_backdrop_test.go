@@ -51,7 +51,7 @@ func TestCalendarBackdropDefaultsOnAndProfileScoped(t *testing.T) {
 	})}
 	admin := &http.Cookie{Name: "tally_profile", Value: "profile-admin"}
 	other := &http.Cookie{Name: "tally_profile", Value: "other"}
-	get := func(cookie *http.Cookie) *metadata.Artwork {
+	get := func(cookie *http.Cookie) *backdropImage {
 		t.Helper()
 		w := request(t, h, "GET", backdropPath, nil, cookie)
 		expect(t, w, http.StatusOK)
@@ -70,6 +70,8 @@ func TestCalendarBackdropDefaultsOnAndProfileScoped(t *testing.T) {
 	expect(t, request(t, h, "GET", backdropPath+"?start=-1", nil, admin), http.StatusBadRequest)
 	if art := get(admin); art == nil || !strings.HasSuffix(art.URL, "/best.jpg") || art.Width != 2560 || calls != 1 {
 		t.Fatalf("unexpected default background: %+v (%d lookups)", art, calls)
+	} else if s.artworkTitle("profile-admin", "image "+art.URL, art.Context) != "First" {
+		t.Fatal("TVmaze backdrop is missing its show title")
 	}
 	set(false, http.StatusOK)
 	if get(admin) != nil || calls != 1 {

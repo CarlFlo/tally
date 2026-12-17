@@ -219,8 +219,13 @@ export function SignOutButton({
     </button>
   );
 }
-export const imageURL = (url: string) =>
-  url ? "/api/images?url=" + encodeURIComponent(url) : "";
+export function imageURL(url: string, context?: string, showId?: string) {
+  if (!url) return "";
+  const params = new URLSearchParams({ url });
+  if (context) params.set("artwork_context", context);
+  if (showId) params.set("show", showId);
+  return "/api/images?" + params;
+}
 function avatarTextColor(color: string) {
   const value = color.slice(1);
   const red = Number.parseInt(value.slice(0, 2), 16);
@@ -257,12 +262,16 @@ export function Avatar({
 }
 export function Poster({
   image,
+  imageContext,
+  posterContext,
   showId,
   external,
   name,
   className = "",
 }: {
   image?: string;
+  imageContext?: string;
+  posterContext?: string;
   showId?: string;
   external?: { thetvdb?: number; imdb?: string };
   name: string;
@@ -276,10 +285,11 @@ export function Poster({
     if (external?.thetvdb) params.set("tvdb", String(external.thetvdb));
     if (external?.imdb) params.set("imdb", external.imdb);
   }
+  if (posterContext && params.size) params.set("artwork_context", posterContext);
   const preferred = boot.artwork_revision && params.size
     ? `/api/images/poster?${params}&revision=${boot.artwork_revision}`
     : "";
-  const fallback = image ? imageURL(image) : "";
+  const fallback = image ? imageURL(image, imageContext, showId) : "";
   const src = preferred || fallback;
   return (
     <div className={"poster " + className}>

@@ -2,6 +2,7 @@ package api
 
 import (
 	"io/fs"
+	"sync"
 
 	"github.com/CarlFlo/tally/internal/auth"
 	"github.com/CarlFlo/tally/internal/backup"
@@ -28,4 +29,7 @@ type Server struct {
 	Clients    *torrent.ClientStore
 	Assets     fs.FS
 	selections selectionStore
+
+	artworkKeyOnce sync.Once
+	artworkKey     string
 }

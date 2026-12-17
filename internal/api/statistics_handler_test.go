@@ -15,7 +15,11 @@ func TestStatisticsWindowAndShowNames(t *testing.T) {
 			('tvmaze','scheduled_refresh','7',200,'request',30,1),
 			('tvmaze','user_add','internal',0,'shared metadata',0,2),
 			('jackett','torrent_search','7',200,'request',20,3),
-			('tvmaze','user_add','8',404,'request',30,4);
+			('tvmaze','user_add','8',404,'request',30,4),
+			('fanart','image_cache','title:Example Show',0,'fresh cache',0,5),
+			('tvmaze-images','image_cache','title:Unfollowed Show',200,'request',25,6),
+			('tmdb-images','image_cache','',200,'request',25,7),
+			('tmdb','image_cache','7',200,'request',25,8);
 		INSERT INTO provider_request_aggregates(day,provider,requests,avoided,conditional_hits) VALUES
 			(date('now','-30 days'),'tvmaze',100,0,0),
 			(date('now','-29 days'),'tvmaze',2,3,1),
@@ -45,11 +49,11 @@ func TestStatisticsWindowAndShowNames(t *testing.T) {
 		len(result.Daily) != 2 || result.Daily[0] != (counts{2, 2}) || result.Daily[1] != (counts{1, 0}) {
 		t.Fatalf("unexpected 30-day totals: %+v", result)
 	}
-	if len(result.Requests) != 4 {
+	if len(result.Requests) != 8 {
 		t.Fatalf("unexpected requests: %+v", result.Requests)
 	}
-	for i, name := range []string{"", "", "Example Show", "Example Show"} {
-		if row := result.Requests[i]; row.ID != 4-i || row.Name != name {
+	for i, name := range []string{"", "", "Unfollowed Show", "Example Show", "", "", "Example Show", "Example Show"} {
+		if row := result.Requests[i]; row.ID != 8-i || row.Name != name {
 			t.Errorf("request %d: %+v, want %q", i, row, name)
 		}
 	}

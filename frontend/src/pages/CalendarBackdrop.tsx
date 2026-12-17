@@ -4,7 +4,7 @@ import { useMatch } from "react-router-dom";
 import { api, imageURL } from "../lib";
 import { queryKeys } from "../queryKeys";
 
-type ImageInfo = { url: string; width: number; height: number };
+type ImageInfo = { url: string; width: number; height: number; context?: string };
 type Backdrop = {
   artwork: ImageInfo | null;
   alternate?: ImageInfo;
@@ -81,7 +81,7 @@ export function CalendarBackdrop({ profile }: { profile: string }) {
           height={artwork.height}
           fetchPriority="low"
           decoding="async"
-          src={imageURL(artwork.url)}
+          src={imageURL(artwork.url, artwork.context)}
           onError={() => {
             if (data?.alternate && artwork === data.artwork) setFailed(artwork);
           }}

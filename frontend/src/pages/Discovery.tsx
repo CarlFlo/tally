@@ -8,6 +8,8 @@ import { queryKeys } from "../queryKeys";
 import { useDebouncedValue } from "../useDebouncedValue";
 
 type DiscoveryResult = Candidate & {
+  image_context?: string;
+  poster_context?: string;
   show: {
     summary?: string;
     premiered?: string;
@@ -147,6 +149,8 @@ export function AddShow({ onClose }: { onClose: () => void }) {
                   <Poster
                     external={result.show.externals}
                     image={result.show.image?.medium}
+                    imageContext={result.image_context}
+                    posterContext={result.poster_context}
                     name={result.show.name}
                   />
                   <div className="discovery-add">{addButton(result)}</div>
@@ -196,6 +200,8 @@ export function AddShow({ onClose }: { onClose: () => void }) {
             <Poster
               external={selected.show.externals}
               image={selected.show.image?.medium}
+              imageContext={selected.image_context}
+              posterContext={selected.poster_context}
               name={selected.show.name}
             />
             <div>

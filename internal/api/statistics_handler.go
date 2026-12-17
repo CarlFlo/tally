@@ -10,7 +10,8 @@ import (
 // Limit history before resolving titles. Shared metadata records use Tally's
 // show ID, while TVmaze calls use the external show ID.
 const recentProviderRequests = `
-	SELECT r.*, COALESCE(s.name,'') AS show_name
+	SELECT r.*, CASE WHEN r.trigger='image_cache' AND substr(r.entity,1,6)='title:'
+		THEN substr(r.entity,7) ELSE COALESCE(s.name,'') END AS show_name
 	FROM (SELECT * FROM provider_requests ORDER BY id DESC LIMIT ?) r
 	LEFT JOIN external_ids x ON r.provider='tvmaze' AND r.reason!='shared metadata'
 		AND x.provider='tvmaze' AND x.kind='show' AND x.external_id=r.entity

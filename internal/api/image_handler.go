@@ -76,8 +76,18 @@ func imageProvider(raw string) string {
 	return ""
 }
 
-func (s *Server) image(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
-	return s.providerImage(w, r, r.URL.Query().Get("url"))
+func (s *Server) image(w http.ResponseWriter, r *http.Request, session auth.Session) error {
+	q := r.URL.Query()
+	raw := q.Get("url")
+	title := s.artworkTitle(session.Profile, "image "+raw, q.Get("artwork_context"))
+	if show := q.Get("show"); title == "" && show != "" {
+		// Library poster fallbacks carry a show ID. Attribute the download
+		// only if the stored poster matches and this profile follows the show.
+		_ = s.DB.QueryRowContext(r.Context(), `
+			SELECT s.name FROM shows s JOIN profile_shows f ON f.show_id=s.id
+			WHERE f.profile_id=? AND s.id=? AND s.image=?`, session.Profile, show, raw).Scan(&title)
+	}
+	return s.providerImage(w, r, raw, artworkEntity(title))
 }
 
 // Resolve posters lazily, so listing a library never fans out to artwork APIs.
@@ -85,18 +95,21 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ auth.Session) e
 func (s *Server) poster(w http.ResponseWriter, r *http.Request, session auth.Session) error {
 	q := r.URL.Query()
 	ids := metadata.ShowIDs{TVDB: q.Get("tvdb"), IMDB: q.Get("imdb")}
+	title := s.artworkTitle(session.Profile, artworkPosterTarget(ids), q.Get("artwork_context"))
 	if show := q.Get("show"); show != "" {
 		if err := s.requireFollow(r.Context(), session.Profile, show); err != nil {
 			return err
 		}
 		err := s.DB.QueryRowContext(r.Context(), `
-			SELECT COALESCE(MAX(CASE provider WHEN 'thetvdb' THEN external_id END), ''),
-			       COALESCE(MAX(CASE provider WHEN 'imdb' THEN external_id END), '')
-			FROM external_ids WHERE kind='show' AND internal_id=?`, show).Scan(&ids.TVDB, &ids.IMDB)
+			SELECT s.name, COALESCE(MAX(CASE x.provider WHEN 'thetvdb' THEN x.external_id END), ''),
+			       COALESCE(MAX(CASE x.provider WHEN 'imdb' THEN x.external_id END), '')
+			FROM shows s LEFT JOIN external_ids x ON x.kind='show' AND x.internal_id=s.id
+			WHERE s.id=? GROUP BY s.id`, show).Scan(&title, &ids.TVDB, &ids.IMDB)
 		if err != nil {
 			return err
 		}
 	}
+	entity := artworkEntity(title)
 	var keys settings.Artwork
 	if _, err := s.settingsStore().Load(r.Context(), "artwork", &keys); err != nil {
 		return err
@@ -105,20 +118,20 @@ func (s *Server) poster(w http.ResponseWriter, r *http.Request, session auth.Ses
 	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 	defer cancel()
 	first, stop := context.WithTimeout(ctx, 3*time.Second)
-	tmdb := client.TMDB(first, ids, keys.TMDB, true)
+	tmdb := client.TMDB(first, ids, keys.TMDB, entity, true)
 	stop()
 	if tmdb.Poster != "" {
-		if err := s.providerImage(w, r, tmdb.Poster); err == nil {
+		if err := s.providerImage(w, r, tmdb.Poster, entity); err == nil {
 			return nil
 		}
 	}
-	if poster := client.Fanart(ctx, ids, keys.Fanart).Poster; poster != "" {
-		return s.providerImage(w, r, poster)
+	if poster := client.Fanart(ctx, ids, keys.Fanart, entity).Poster; poster != "" {
+		return s.providerImage(w, r, poster, entity)
 	}
 	return apiError{http.StatusNotFound, "poster unavailable"}
 }
 
-func (s *Server) providerImage(w http.ResponseWriter, r *http.Request, raw string) error {
+func (s *Server) providerImage(w http.ResponseWriter, r *http.Request, raw, entity string) error {
 	provider := imageProvider(raw)
 	if provider == "" {
 		return bad("image source is not allowed")
@@ -143,6 +156,7 @@ func (s *Server) providerImage(w http.ResponseWriter, r *http.Request, raw strin
 		Provider: provider,
 		URL:      raw,
 		Trigger:  "image_cache",
+		Entity:   entity,
 		MaxBytes: limit,
 	}, dir)
 	if err != nil {

@@ -17,6 +17,8 @@ test("recent requests explain provider work, retries, local results and failures
     { reason: "duplicate/coalesced" },
     { reason: "not due", entity: "shows" },
     { trigger: "legacy", reason: "legacy", entity: "opaque-id" },
+    { provider: "tmdb-images", trigger: "image_cache", show_name: "Foundation", entity: "title:Foundation", status_code: 200 },
+    { provider: "tvmaze-images", trigger: "image_cache", entity: "", status_code: 200 },
   ];
   let requests = 0;
   await page.route("**/api/statistics?*", (route) => {
@@ -44,7 +46,7 @@ test("recent requests explain provider work, retries, local results and failures
   const history = page.getByRole("region", { name: "Recent requests" });
   const entries = history.getByRole("listitem");
   await expect(entries).toHaveCount(rows.length);
-  await expect(entries.first()).toContainText("The Expanse");
+  await expect(entries.first().locator("strong")).toHaveText("The Expanse");
   await expect(entries.first()).toContainText("TVmaze · Scheduled metadata refresh");
   await expect(entries.first()).toContainText("HTTP 200 · 128 ms · Retry 1");
   await expect(entries.nth(2)).toContainText("Used cached data");
@@ -57,6 +59,11 @@ test("recent requests explain provider work, retries, local results and failures
   await expect(history).toContainText("Joined a request already in progress");
   await expect(history).toContainText("No shows due for a refresh");
   await expect(history).toContainText("Outcome unavailable");
+  await expect(entries.nth(12).locator("strong")).toHaveText("Load artwork");
+  await expect(entries.nth(12).locator("strong + span")).toHaveText("TMDB images · Foundation");
+  await expect(entries.nth(13).locator("strong")).toHaveText("Load artwork");
+  await expect(entries.nth(13).locator("strong + span")).toHaveText("TVmaze images");
+  await expect(history).not.toContainText("title:Foundation");
   await page.setViewportSize({ width: 1440, height: 1250 });
   await history.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await history.screenshot({ path: "../docs/screenshots/recent-requests.png" });

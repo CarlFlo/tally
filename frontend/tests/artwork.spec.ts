@@ -149,7 +149,7 @@ test("posters use the configured provider and fall back only after a failed imag
   const first = page.locator('a[href="/shows/one"] img');
   const second = page.locator('a[href="/shows/two"] img');
   await expect(first).toHaveAttribute("src", "/api/images/poster?show=one&revision=7");
-  await expect(second).toHaveAttribute("src", "/api/images?url=" + encodeURIComponent(fallback));
+  await expect(second).toHaveAttribute("src", "/api/images?url=" + encodeURIComponent(fallback) + "&show=two");
   await expect(first).toHaveJSProperty("naturalWidth", 1);
   expect(fallbacks).toBe(1);
 });

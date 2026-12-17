@@ -124,9 +124,13 @@ func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
 	const fanPoster = "https://assets.fanart.tv/fanart/tv/81189/tvposter/test.jpg"
 	const tmdbPoster = "https://image.tmdb.org/t/p/w500/title.jpg"
 	var offline string
+	wantEntity := artworkEntity("First")
 	s.Metadata.Artwork.Control = artworkRequester(func(ctx context.Context, req providers.Request) (providers.Response, error) {
 		if _, ok := ctx.Deadline(); !ok || req.TTL < 24*time.Hour || req.Trigger != "image_cache" || !req.NoRetry || req.MaxBytes == 0 {
 			t.Error("unbounded artwork request")
+		}
+		if req.Entity != wantEntity {
+			t.Errorf("artwork request entity = %q, want %q", req.Entity, wantEntity)
 		}
 		if req.Provider == "tmdb" {
 			if req.Header.Get("Authorization") != "Bearer read-token" || req.Header.Get("Api-Key") != "" {
@@ -169,6 +173,11 @@ func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
 		if offline == "" && (result.Alternate == nil || imageProvider(result.Artwork.URL) == imageProvider(result.Alternate.URL)) {
 			t.Fatal("expected an alternate from the other provider")
 		}
+		for _, image := range []*backdropImage{result.Artwork, result.Alternate} {
+			if image != nil && s.artworkTitle("profile-admin", "image "+image.URL, image.Context) != "First" {
+				t.Fatal("backdrop lost its show title")
+			}
+		}
 	}
 	if mazeCalls != 1 {
 		t.Fatalf("TVmaze called %d times", mazeCalls)
@@ -183,10 +192,15 @@ func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, tc := range []struct{ offline, query, want string }{
-		{"", "show=one", tmdbPoster}, {"tmdb", "show=one", fanPoster}, {"", "imdb=tt0903747", tmdbPoster},
+	discoveryToken := s.artworkContext("profile-admin", artworkPosterTarget(metadata.ShowIDs{IMDB: "tt0903747"}), "Discovered Show")
+	for _, tc := range []struct{ offline, query, want, entity string }{
+		{"", "show=one", tmdbPoster, artworkEntity("First")},
+		{"tmdb", "show=one", fanPoster, artworkEntity("First")},
+		{"", "imdb=tt0903747&artwork_context=" + discoveryToken, tmdbPoster, artworkEntity("Discovered Show")},
+		{"", "imdb=tt0903747&artwork_context=forged", tmdbPoster, "tt0903747"},
 	} {
 		offline = tc.offline
+		wantEntity = tc.entity
 		w := request(t, h, "GET", "/api/images/poster?"+tc.query, nil)
 		expect(t, w, 200)
 		if w.Body.String() != tc.want {

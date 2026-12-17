@@ -42,7 +42,7 @@ Run the production frontend build and the focused browser tests. Run the full Pl
 
 For appearance changes, verify that the header and Account agree after a save, preserve profile drafts and leave the login theme alone. Check persistence after reload, failed saves, keyboard dismissal and the bounds of all three header menus on narrow screens.
 
-For Statistics, check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable.
+For Statistics, check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
 
 For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation.
 

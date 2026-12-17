@@ -253,6 +253,8 @@ Opaque IDs are implementation details. Prefer display names and domain labels in
 
 When operator commands accept a friendly name as well as an ID, resolve names only when the match is exact and unambiguous; never guess which identity an operator intended.
 
+When a separate browser request needs to carry display context into operational history, verify that context against local records or bind server-issued context to the profile and request target. Test changed targets and cross-profile reuse as well as requests with context missing.
+
 ### Treat recovery credentials as credentials
 
 A password reset or recovery mechanism must follow the same secrecy rules as a normal password. Do not generate temporary passwords and place them in application logs, activity history, generic API responses, or other durable diagnostic channels.

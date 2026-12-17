@@ -199,22 +199,23 @@ test("wide calendars center the original artwork with feathered edges and no ups
 test("a missing primary background tries one validated alternate from the other provider", async ({ page }) => {
   await selectProfileByName(page, "My profile");
   const png = await landscape(page);
-  const primary = { ...artwork, url: "https://image.tmdb.org/t/p/original/one.jpg" };
-  const alternate = { ...artwork, url: "https://assets.fanart.tv/fanart/tv/1/showbackground/two.jpg" };
+  const primary = { ...artwork, url: "https://image.tmdb.org/t/p/original/one.jpg", context: "primary-context" };
+  const alternate = { ...artwork, url: "https://assets.fanart.tv/fanart/tv/1/showbackground/two.jpg", context: "alternate-context" };
   await page.route("**/api/calendar/backdrop*", route =>
     route.fulfill({ json: { artwork: primary, alternate, next: 1 } }));
-  const requests: string[] = [];
+  const requests: { url: string; context: string | null }[] = [];
   await page.route("**/api/images?*", route => {
-    const url = new URL(route.request().url()).searchParams.get("url")!;
+    const params = new URL(route.request().url()).searchParams;
+    const url = params.get("url")!;
     if (url !== primary.url && url !== alternate.url) return route.abort();
-    requests.push(url);
+    requests.push({ url, context: params.get("artwork_context") });
     return url === primary.url
       ? route.fulfill({ status: 404 })
       : route.fulfill({ contentType: "image/png", body: png });
   });
   await page.goto("/calendar");
-  await expect(page.locator(".calendar-backdrop.ready")).toHaveAttribute("src", /two\.jpg$/);
-  expect(requests).toEqual([primary.url, alternate.url]);
+  await expect(page.locator(".calendar-backdrop.ready")).toHaveAttribute("src", /two\.jpg&artwork_context=alternate-context$/);
+  expect(requests).toEqual([primary, alternate].map(({ url, context }) => ({ url, context })));
 });
 
 test("missing, broken or substituted artwork leaves the calendar unchanged", async ({ page }) => {

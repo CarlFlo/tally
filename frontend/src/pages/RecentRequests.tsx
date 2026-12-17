@@ -95,6 +95,9 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
       row.provider === "tvmaze" && row.reason !== "shared metadata" && /^\d+$/.test(row.entity)
         ? t("statistics.showNumber", { id: row.entity }) : ""
     );
+    const action = activity(row, t);
+    const showFirst = show && row.trigger !== "image_cache";
+    const subtitle = showFirst ? action : show;
     const details = [
       row.status_code > 0 && `HTTP ${row.status_code}`,
       called && (row.duration_ms >= 1000
@@ -108,8 +111,8 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
     return (
       <li key={row.id}>
         <div>
-          <strong>{show || activity(row, t)}</strong>
-          <span>{providerName(row.provider, t)}{show && ` · ${activity(row, t)}`}</span>
+          <strong>{showFirst ? show : action}</strong>
+          <span>{providerName(row.provider, t)}{subtitle && ` · ${subtitle}`}</span>
         </div>
         <div>
           <span className={`badge ${outcome.tone}`}>{t(`statistics.results.${outcome.label}`)}</span>
