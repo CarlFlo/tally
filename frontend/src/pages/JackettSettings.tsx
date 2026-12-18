@@ -1,5 +1,6 @@
+import { ConnectionActions } from "./ConnectionActions";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Plug, Trash2 } from "lucide-react";
+import { CheckCircle2, Plug } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ConnectionInput } from "../ConnectionInput";
 import { useLatestRequest } from "../useLatestRequest";
@@ -71,12 +72,7 @@ export function JackettSettings() {
   }
 
   return (
-    <div className="integration-settings">
-      <div className="section-heading settings-group-heading">
-        <div>
-          <h2>{t("settings.torrentSearch")}</h2>
-        </div>
-      </div>
+    <div className="settings-card-list">
       <section className="panel settings-card feature-toggle-setting">
         <label className="toggle-setting">
           <input
@@ -175,7 +171,6 @@ function JackettForm({ saved }: { saved: SavedSearch }) {
   return (
     <section className="panel settings-card client-settings">
       <h3><Plug size={19} />{t("searchSettings.jackett")}</h3>
-      <p className="muted">{t("searchSettings.description")}</p>
       <form ref={form} onSubmit={(event) => run("save", event)} autoComplete="off">
         <fieldset disabled={busy !== null} className="client-fields">
           <div>
@@ -206,25 +201,16 @@ function JackettForm({ saved }: { saved: SavedSearch }) {
             </label>
             <p className="small-text muted client-field-help">{t("searchSettings.keyHelp")}</p>
           </div>
-          <div className="client-actions">
-            <button type="button" className="button" disabled={clearedApiKey} onClick={() => run("test")}>
-              {busy === "test" ? <Busy /> : <Plug size={17} />}{t("connection.test")}
-            </button>
-            {apiKeyConfigured && !clearedApiKey && (
-              <button
-                type="button"
-                className="button danger"
-                onClick={() => {
-                  setData((current) => ({ ...current, api_key: "", enabled: false }));
-                  setClearedApiKey(true);
-                  setFeedback(null);
-                }}
-              >
-                <Trash2 size={17} />
-                {t("common.reset")}
-              </button>
-            )}
-          </div>
+          <ConnectionActions
+            testing={busy === "test"}
+            disabled={clearedApiKey}
+            onTest={() => run("test")}
+            onReset={apiKeyConfigured && !clearedApiKey ? () => {
+              setData(current => ({ ...current, api_key: "", enabled: false }));
+              setClearedApiKey(true);
+              setFeedback(null);
+            } : undefined}
+          />
         </fieldset>
         {feedback && <div className={feedback.error ? "error-box" : "client-test-success"} role={feedback.error ? "alert" : "status"}>
           {!feedback.error && <CheckCircle2 size={18} />}<span>{feedback.message}</span>

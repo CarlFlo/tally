@@ -65,7 +65,7 @@ test("calendar artwork saves independently and covers the main area without dist
     await expect(page.locator(".today-cell")).toBeVisible();
     await expect(image).toHaveCount(0);
     expect(lookups).toBe(0);
-    await page.goto("/account");
+    await page.goto("/account/preferences");
     await expect(control).toHaveCount(0);
     const tab = page.getByRole("link", { name: "Interface", exact: true });
     const name = page.getByRole("textbox", { name: "Display name" });

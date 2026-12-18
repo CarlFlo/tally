@@ -35,7 +35,7 @@ test("configure, test, save and use a shared torrent client with redacted API ke
   const initial = await (await page.request.get("/api/downloader")).json();
   downloaderSnapshot = initial;
   const clientURL = initial.settings.fields.url;
-  await page.goto("/admin/configuration/integrations/downloader");
+  await page.goto("/settings/integrations/torrent-client");
   const card = page.locator(".client-settings");
   const featureToggle = page.locator(".feature-toggle-setting");
   await expect(
@@ -155,7 +155,7 @@ test("configure, test, save and use a shared torrent client with redacted API ke
       .first()
       .getByRole("button", { name: "Added", exact: true }),
   ).toBeDisabled();
-  await page.goto("/admin/configuration/integrations/downloader");
+  await page.goto("/settings/integrations/torrent-client");
   await card
     .getByRole("button", { name: "Reset", exact: true })
     .click();

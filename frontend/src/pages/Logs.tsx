@@ -22,11 +22,7 @@ export function LogsPage({ personal = false }: { personal?: boolean }) {
   );
   return (
     <div className={personal ? "page logs-page" : "logs-page"}>
-      <PageHeader
-        as={personal ? "h1" : "h2"}
-        title={t("nav.logs")}
-        description={personal && t("logs.personalDescription")}
-      />
+      {personal && <PageHeader title={t("nav.logs")} description={t("logs.personalDescription")} />}
       <div className="library-toolbar">
         <div className="search-input">
           <Search size={18} />

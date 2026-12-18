@@ -10,48 +10,27 @@ import { NotificationSettings } from "./NotificationSettings";
 import { ProfileInterface } from "./ProfileInterface";
 import { ProfilePreferences } from "./ProfilePreferences";
 import { ProfileSecurity } from "./ProfileSecurity";
-import { SettingsNavigation } from "./SettingsNavigation";
 
-export function SettingsPage({
-  tab = "schedules",
-}: {
-  tab?:
-    | "personal"
-    | "interface"
-    | "artwork"
-    | "schedules"
-    | "backups"
-    | "security"
-    | "danger"
-    | "bell"
-    | "notifications"
-    | "search"
-    | "torrent"
-    | "debug";
-}) {
-  const personal = ["personal", "interface", "security", "danger", "bell"].includes(tab);
-  return (
-    <div className="page settings-page">
-      <SettingsNavigation scope={personal ? "account" : "deployment"} />
-      <div className="settings-content">
-        {tab === "torrent" && <DownloaderSettings />}
-        {tab === "artwork" && (
-          <div className="settings-columns">
-            <ArtworkSettings />
-            <ArtworkCache />
-          </div>
-        )}
-        {tab === "search" && <JackettSettings />}
-        {tab === "notifications" && <NotificationSettings />}
-        {tab === "debug" && <DebugSettings />}
-        {tab === "bell" && <BellNotificationSettings />}
-        {tab === "danger" && <DangerZone />}
-        {tab === "personal" && <ProfilePreferences />}
-        {tab === "interface" && <ProfileInterface />}
-        {tab === "schedules" && <SchedulingBackupsSettings section="schedules" />}
-        {tab === "backups" && <SchedulingBackupsSettings section="backups" />}
-        {tab === "security" && <ProfileSecurity />}
-      </div>
+const panels = {
+  personal: <ProfilePreferences />,
+  interface: <ProfileInterface />,
+  bell: <BellNotificationSettings />,
+  security: <ProfileSecurity />,
+  danger: <DangerZone />,
+  schedules: <SchedulingBackupsSettings section="schedules" />,
+  backups: <SchedulingBackupsSettings section="backups" />,
+  torrent: <DownloaderSettings />,
+  search: <JackettSettings />,
+  artwork: (
+    <div className="settings-card-list">
+      <ArtworkSettings />
+      <ArtworkCache />
     </div>
-  );
+  ),
+  notifications: <NotificationSettings />,
+  debug: <DebugSettings />,
+};
+
+export default function SettingsPage({ tab }: { tab: keyof typeof panels }) {
+  return panels[tab];
 }

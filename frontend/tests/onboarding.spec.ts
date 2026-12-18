@@ -11,7 +11,7 @@ test("profile creation and signed-out onboarding use the configured password", a
     headers,
     data: { profile: adminID, password: "1234" },
   });
-  await page.goto("/admin/access/profiles");
+  await page.goto("/settings/administration/profiles");
   await page.getByRole("button", { name: "New profile", exact: true }).click();
   const evePassword = "Eve!1234";
   const createDialog = page.getByRole("dialog");
@@ -40,7 +40,7 @@ test("profile creation and signed-out onboarding use the configured password", a
     page.getByRole("heading", { name: "Welcome back, Eve." }),
   ).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("Eve!5678");
-  await page.getByRole("button", { name: "Enter your space" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.locator(".header-profile strong")).toHaveText("Eve");
   let boot = await (await page.request.get("/api/bootstrap")).json();

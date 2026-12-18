@@ -8,7 +8,6 @@ export function Credits({ version }: { version: string }) {
   return (
     <>
       <footer className="footer">
-        <span>Tally <span className="footer-dot">·</span> {t("brand.tagline")}</span>
         <span className="local-status"><span className="status-dot" />Tally v{version}</span>
         <button className="credits-link" onClick={() => setOpen(true)}>{t("footer.credits")}</button>
       </footer>

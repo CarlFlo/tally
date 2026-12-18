@@ -46,13 +46,11 @@ export function ProfilePicker({
     <div className="picker-screen">
       <Logo />
       <div className="picker-content">
-        <span className="eyebrow">{t("login.eyebrow")}</span>
         <h1>
           {selected
             ? t("login.welcomeBack", { name: selected.display_name })
             : t("login.who")}
         </h1>
-        <p className="muted">{t("login.subtitle")}</p>
         {selected ? (
           <LoginCredentials key={selected.id} profile={selected} />
         ) : (
@@ -80,7 +78,6 @@ export function ProfilePicker({
           </div>
         )}
       </div>
-      <span className="picker-footer">{t("login.footer")}</span>
     </div>
   );
 }

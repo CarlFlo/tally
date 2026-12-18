@@ -185,69 +185,6 @@
 .inbox-all:hover {
   background: var(--surface2);
 }
-.settings-tabs.admin-navigation {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  padding-block-end: 20px;
-  overflow: visible;
-}
-.admin-navigation [role="group"] {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.admin-group-title {
-  margin: 0 9px 5px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.admin-navigation a {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 34px;
-  padding: 6px 9px;
-  font-size: 13px;
-  border-radius: 7px;
-  overflow-wrap: anywhere;
-}
-.admin-navigation a svg {
-  flex: none;
-  color: var(--muted);
-}
-.admin-navigation a:hover {
-  background: var(--surface2);
-}
-.admin-navigation a.active {
-  background: var(--accent-bg);
-  color: var(--accent);
-  font-weight: 600;
-}
-.admin-navigation a.active svg {
-  color: inherit;
-}
-@media (max-width: 860px) {
-  .settings-tabs.admin-navigation {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 8px;
-  }
-  .admin-navigation a {
-    min-height: 38px;
-    gap: 6px;
-    font-size: 12px;
-  }
-}
-.system-content .page-heading h2 {
-  font-size: 26px;
-}
-.system-content .page-heading::before {
-  display: none;
-}
 .horizon-day {
   padding-bottom: 8px;
   margin: 12px 0;
@@ -393,11 +330,7 @@
 .schedule-preview-runs strong { display: block; font-size: 12px; }
 .schedule-preview ol { min-height: 58px; margin: 7px 0 0; padding-left: 20px; }
 .schedule-preview li + li { margin-top: 3px; }
-.scheduling-backups { display: grid; gap: 34px; }
-.settings-group-heading { margin-bottom: 14px; }
-.settings-group-heading h2 { margin: 0 0 5px; font-size: 18px; }
-.settings-group-heading p { margin: 0; font-size: 12px; }
-.settings-card-list { display: grid; gap: 16px; }
+.settings-card-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .settings-card-list > .settings-card { margin-bottom: 0; }
 .schedule-editor.settings-card { padding: 22px 25px; }
 .schedule-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
@@ -433,8 +366,6 @@
   min-height: 100%;
 }
 .scheduling-backups .settings-card { padding: 18px 22px; }
-.scheduling-backups .settings-group-heading { margin-bottom: 8px; }
-.scheduling-backups .settings-group-heading h2 { font-size: 17px; }
 .compact-retention .schedule-fields {
   max-width: 480px;
 }
@@ -835,8 +766,10 @@ html:has(.main-shell) {
   }
 }
 @media (max-width: 920px) {
-  .main-shell {
+  body:has(.main-shell) {
     --bottom-nav: calc(64px + env(safe-area-inset-bottom));
+  }
+  .main-shell {
     --topbar-height: 58px;
     padding-bottom: var(--bottom-nav);
   }
@@ -882,42 +815,114 @@ html:has(.main-shell) {
   }
 }
 
-/* Contextual navigation belongs to the account and administration pages. */
-@media (min-width: 1280px) {
-  .page:is(.settings-page, .system-page) {
-    display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
-    column-gap: 26px;
-    align-items: start;
-  }
-  .page:is(.settings-page, .system-page) > .page-heading {
-    grid-column: 1 / -1;
-  }
-  .page > .settings-tabs {
-    display: flex;
-    flex-flow: column nowrap;
-    position: sticky;
-    top: calc(var(--topbar-height) + 16px);
-    max-height: calc(100dvh - var(--topbar-height) - 48px);
-    overflow: auto;
-    border-bottom: 0;
-    border-inline-end: 1px solid var(--border);
-    padding-inline-end: 14px;
-    margin-top: 0;
-    scrollbar-width: thin;
-  }
-  .settings-tabs > a {
-    padding: 11px 10px;
-    border: 0;
-    border-radius: 8px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .settings-tabs > a:hover {
-    background: var(--surface2);
-  }
-  .settings-tabs > a.active {
-    background: var(--accent-bg);
+.settings-page {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+}
+.settings-page > .page-heading {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.settings-content {
+  min-width: 0;
+}
+.settings-content > h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.settings-tabs {
+  display: grid;
+  gap: 21px;
+}
+.settings-page > .settings-tabs {
+  position: sticky;
+  top: calc(var(--topbar-height) + 18px);
+  max-height: calc(100dvh - var(--topbar-height) - 36px);
+  overflow: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--border);
+  padding: 3px 15px 3px 3px;
+}
+.settings-tabs > div {
+  display: grid;
+  gap: 3px;
+}
+.settings-group-title {
+  margin: 0 10px 4px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.settings-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 37px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.settings-tabs a svg {
+  flex: none;
+  color: var(--muted);
+}
+.settings-tabs a:hover {
+  background: var(--surface2);
+}
+.settings-tabs a.active {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+.settings-tabs a.active svg {
+  color: inherit;
+}
+.settings-menu-button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.dialog.drawer.settings-drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(310px, 88vw);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0 16px 16px 0;
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.settings-drawer .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 16px 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-drawer .settings-tabs a {
+  min-height: 44px;
+  font-size: 14px;
+}
+html:has(.settings-drawer[open]) {
+  overflow: hidden;
+}
+@media (max-width: 1020px) {
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .downloads-toolbar, .library-toolbar {

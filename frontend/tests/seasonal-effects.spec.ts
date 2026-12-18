@@ -91,7 +91,7 @@ test.describe("seasonal logo effects", () => {
   }) => {
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
     const logo = page.locator(".brand-link .logo");
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -143,7 +143,7 @@ test.describe("seasonal logo effects", () => {
     });
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
     await page
       .getByRole("combobox", { name: "Effect" })
@@ -162,7 +162,7 @@ test.describe("seasonal logo effects", () => {
   }) => {
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
     const overrideToggle = page.getByRole("checkbox", {
       name: "Override seasonal effect",

@@ -11,7 +11,7 @@ import {
   Routes,
   useLocation,
 } from "react-router-dom";
-import { AdminRoute } from "./AdminRoute";
+import { LogsPage, settingsLogs, settingsRoutes } from "./settingsRoutes";
 import { TorrentLayout } from "./pages/TorrentTabs";
 import { HeaderProfileMenu } from "./HeaderProfileMenu";
 import { InboxDropdown } from "./InboxDropdown";
@@ -56,22 +56,6 @@ const TorrentAutomationPage = lazy(() =>
 );
 const PreviousTorrentRunsPage = lazy(() =>
   import("./pages/PreviousTorrentRuns").then((module) => ({ default: module.PreviousTorrentRunsPage })),
-);
-const LogsPage = lazy(() =>
-  import("./pages/Logs").then((module) => ({ default: module.LogsPage })),
-);
-const SettingsPage = lazy(() =>
-  import("./pages/Operations").then((module) => ({
-    default: module.SettingsPage,
-  })),
-);
-const ProfilesSettingsPage = lazy(() =>
-  import("./pages/ProfilesSettings").then((module) => ({
-    default: module.ProfilesSettingsPage,
-  })),
-);
-const SystemPage = lazy(() =>
-  import("./pages/System").then((module) => ({ default: module.SystemPage })),
 );
 
 function LocaleFallbackNotice() {
@@ -130,11 +114,13 @@ function App() {
   );
   const pageLabel = pageKey
     ? t(`nav.${pageKey}`)
-    : location.pathname.startsWith("/admin")
-      ? t("nav.administration")
+    : location.pathname.startsWith("/settings")
+      ? t("nav.settings")
       : location.pathname.startsWith("/account")
         ? t("nav.profile")
-        : t("brand.tagline");
+        : location.pathname === "/logs"
+          ? t("nav.logs")
+          : t("nav.login");
   const boot = bootstrap.data;
   const notify = (message: string, error = false, retry?: () => void) =>
     setToast({ message, error, retry });
@@ -305,83 +291,13 @@ function App() {
                       path="/logs"
                       element={
                         !!boot.profile.is_admin ? (
-                          <Navigate to="/admin/operations/logs" replace />
+                          <Navigate to={settingsLogs} replace />
                         ) : (
                           <LogsPage personal />
                         )
                       }
                     />
-                    <Route element={<AdminRoute />}>
-                      <Route path="/admin/operations/*" element={<SystemPage />} />
-                      <Route path="/system/*" element={<Navigate to="/admin/operations/jobs" replace />} />
-                      <Route
-                        path="/jobs"
-                        element={<Navigate to="/admin/operations/jobs" replace />}
-                      />
-                      <Route
-                        path="/statistics"
-                        element={<Navigate to="/admin/operations/statistics" replace />}
-                      />
-                      <Route
-                        path="/settings/backups"
-                        element={<Navigate to="/admin/configuration/backups" replace />}
-                      />
-                      <Route path="/admin/configuration/schedules" element={<SettingsPage tab="schedules" />} />
-                      <Route path="/admin/configuration/backups" element={<SettingsPage tab="backups" />} />
-                      <Route path="/admin/configuration/integrations/downloader" element={<SettingsPage tab="torrent" />} />
-                      <Route path="/admin/configuration/integrations/search" element={<SettingsPage tab="search" />} />
-                      <Route path="/admin/configuration/integrations/artwork" element={<SettingsPage tab="artwork" />} />
-                      <Route path="/admin/configuration/delivery" element={<SettingsPage tab="notifications" />} />
-                      <Route path="/admin/advanced/diagnostics" element={<SettingsPage tab="debug" />} />
-                      <Route path="/admin/access/profiles" element={<ProfilesSettingsPage />} />
-                      <Route path="/settings" element={<Navigate to="/admin/configuration/schedules" replace />} />
-                      {(
-                        [
-                          "torrent",
-                          "search",
-                          "notifications",
-                          "debug",
-                        ] as const
-                      ).map((tab) => (
-                        <Route
-                          key={tab}
-                        path={"/settings/" + tab}
-                        element={<Navigate to={tab === "torrent" ? "/admin/configuration/integrations/downloader" : tab === "search" ? "/admin/configuration/integrations/search" : tab === "notifications" ? "/admin/configuration/delivery" : tab === "debug" ? "/admin/advanced/diagnostics" : "/account/notifications"} replace />}
-                        />
-                      ))}
-                      <Route
-                        path="/settings/scheduling"
-                        element={<Navigate to="/admin/configuration/schedules" replace />}
-                      />
-                      <Route
-                        path="/settings/profiles"
-                        element={<Navigate to="/admin/access/profiles" replace />}
-                      />
-                    </Route>
-                    <Route
-                      path="/account/danger"
-                      element={<SettingsPage tab="danger" />}
-                    />
-                    <Route
-                      path="/account"
-                      element={<SettingsPage tab="personal" />}
-                    />
-                    <Route
-                      path="/account/interface"
-                      element={<SettingsPage tab="interface" />}
-                    />
-                    <Route
-                      path="/account/notifications"
-                      element={<SettingsPage tab="bell" />}
-                    />
-                    <Route
-                      path="/account/security"
-                      element={<SettingsPage tab="security" />}
-                    />
-                    <Route path="/profile/danger" element={<Navigate to="/account/danger" replace />} />
-                    <Route path="/profile/security" element={<Navigate to="/account/security" replace />} />
-                    <Route path="/profile" element={<Navigate to="/account" replace />} />
-                    <Route path="/settings/bell" element={<Navigate to="/account/notifications" replace />} />
+                    {settingsRoutes}
                     <Route
                       path="/login/*"
                       element={<Navigate to="/calendar" replace />}

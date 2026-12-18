@@ -1,3 +1,4 @@
+import { accountHome, settingsHome } from "./settingsRoutes";
 import { NavLink } from "react-router-dom";
 import { ChevronDown, Settings, UserRound } from "lucide-react";
 import { Avatar, SignOutButton, useApp } from "./lib";
@@ -29,12 +30,12 @@ export function HeaderProfileMenu() {
           id="profile-menu"
           aria-label={t("profile.menu")}
         >
-          <NavLink to="/account">
+          <NavLink to={accountHome}>
             <UserRound size={17} />
             {t("profile.menuLink")}
           </NavLink>
           {!!profile.is_admin && (
-            <NavLink to="/admin/configuration/schedules">
+            <NavLink to={settingsHome}>
               <Settings size={17} />
               {t("nav.settings")}
             </NavLink>

@@ -311,6 +311,8 @@ Graceful shutdown can legitimately spend time draining work, checkpointing data,
 
 ### Localize at the rendering boundary when context can change
 
+Fetching a catalog and installing it are separate steps. A component that renders between them can miss the initial language change before its subscription starts. Install the initial catalog before mounting translated content. Test a direct page load as well as navigation from an already translated page, including labels outside lazy-loaded panels.
+
 Translated strings have a lifecycle. If a toast, dialog, queued message, or other UI object can survive a locale change, store stable semantic data such as a translation key and interpolate when rendered.
 
 ### Keep the canonical key contract stable

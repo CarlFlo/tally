@@ -492,8 +492,6 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-inline-start: auto;
-  margin-inline-end: 18px;
 }
 .profile-button {
   display: flex;
@@ -663,9 +661,6 @@ code {
   padding: 20px 0 23px;
   border-top: 1px solid var(--border);
   gap: 20px;
-}
-.footer-dot {
-  padding: 0 7px;
 }
 .credits-link {
   color: inherit;
@@ -1361,61 +1356,73 @@ code {
   grid-column: 1/-1;
 }
 .toast {
+  --tone: var(--mint);
+  --offset: clamp(12px, 2vw, 24px);
   position: fixed;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: auto var(--offset) calc(var(--offset) + var(--bottom-nav, 0px)) auto;
+  margin: 0;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 15px 17px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  gap: 10px;
+  width: fit-content;
+  max-width: min(420px, 100% - 2 * var(--offset));
+  padding: 11px 10px 11px 15px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--border));
+  box-shadow: 0 8px 26px #0002, 0 2px 6px #0001;
   border-radius: 12px;
-  z-index: 100;
-  max-width: calc(100vw - 30px);
-  font-size: 12px;
-  min-width: 200px;
-  opacity: 1;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
   animation: toast-enter 160ms ease-out;
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+body:has(.has-unsaved-changes) .toast {
+  bottom: calc(92px + var(--bottom-nav, 0px));
+}
+@media (max-width: 620px) {
+  body:has(.has-unsaved-changes) .toast {
+    bottom: calc(130px + var(--bottom-nav, 0px));
+  }
+}
+.toast.is-error {
+  --tone: var(--danger);
+}
+.toast::backdrop {
+  background: transparent;
+}
+.toast > svg {
+  flex: none;
+  color: var(--tone);
+}
+.toast > span {
+  overflow-wrap: anywhere;
+}
+.toast > button {
+  flex: none;
+}
+.toast > .button {
+  padding: 6px 10px;
 }
 .toast.is-leaving {
   opacity: 0;
-  transform: translate(-50%, 8px);
+  transform: translateY(8px);
   pointer-events: none;
   animation: none;
 }
 @keyframes toast-enter {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%);
+    transform: translateY(8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast, .toast.is-leaving {
     animation: none;
     transition: none;
+    transform: none;
   }
-}
-.toast > svg {
-  color: var(--mint);
-}
-.toast.is-error > svg {
-  color: var(--danger);
-}
-.toast > button {
-  color: var(--muted);
-  display: flex;
-  padding: 3px;
-  margin-left: 15px;
 }
 .search-input {
   display: flex;
@@ -1942,10 +1949,17 @@ code {
 }
 .job-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 19px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (min-width: 1440px) {
+  .job-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .job-card {
+  display: flex;
+  flex-direction: column;
   padding: 23px;
 }
 .job-card-head {
@@ -1984,13 +1998,13 @@ code {
 .job-card code {
   font-size: 10px;
 }
-.job-card > .button {
-  width: 100%;
+.job-actions {
+  margin-top: auto;
 }
 .run-heading {
   margin: 32px 0 15px;
 }
-.run-heading h2 {
+.run-heading h3 {
   font-size: 18px;
 }
 .table-scroll {
@@ -2141,31 +2155,10 @@ td .table-error {
 .next-scans h3 {
   margin-bottom: 12px;
 }
-.settings-tabs {
-  display: flex;
-  gap: 25px;
-  border-bottom: 1px solid var(--border);
-  margin: 4px 0 26px;
-  overflow: auto;
-}
-.settings-tabs > a {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 0 2px 16px;
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-}
-.settings-tabs > a.active {
-  color: var(--accent);
-  border-color: var(--accent);
-}
 .settings-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   align-items: start;
 }
 .settings-card {
@@ -2259,16 +2252,12 @@ td .table-error {
 .client-fields label {
   margin: 0;
 }
+.client-fields label + .connection-input {
+  margin-top: 8px;
+}
 .client-field-help {
   margin: 6px 0 0;
   line-height: 1.55;
-}
-.client-fields .client-clear-secret {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
 }
 .client-clear-secret input {
   width: auto;
@@ -2399,6 +2388,7 @@ td .table-error {
   margin: 25px 0;
 }
 .profile-settings-list > div {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -2406,6 +2396,8 @@ td .table-error {
   border-bottom: 1px solid var(--border);
 }
 .profile-settings-list > div > span:nth-child(2) {
+  min-width: min(140px, 100%);
+  overflow-wrap: anywhere;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -2584,11 +2576,6 @@ td .table-error {
   font-size: 13px;
   max-width: 125px;
   overflow-wrap: anywhere;
-}
-.picker-footer {
-  font-size: 10px;
-  color: var(--dim);
-  margin-top: auto;
 }
 .login-form {
   max-width: 340px;
@@ -2851,9 +2838,6 @@ td .table-error {
     font-size: 9px;
     padding: 6px 8px;
   }
-  .settings-tabs {
-    gap: 20px;
-  }
 }
 @media (max-width: 760px) {
   .topbar {
@@ -3046,15 +3030,6 @@ td .table-error {
   }
   .settings-card .section-heading {
     flex-wrap: wrap;
-  }
-  .settings-tabs {
-    gap: 20px;
-  }
-  .settings-tabs > a {
-    font-size: 11px;
-  }
-  .settings-tabs > a svg {
-    width: 15px;
   }
   .dialog {
     padding: 20px;
@@ -3258,16 +3233,6 @@ td .table-error {
   }
   .bar-chart {
     gap: 4px;
-  }
-  .settings-tabs {
-    gap: 17px;
-  }
-  .settings-tabs > a {
-    font-size: 10px;
-    gap: 5px;
-  }
-  .settings-tabs > a svg {
-    display: none;
   }
   .setting-row {
     gap: 12px;
@@ -3544,29 +3509,6 @@ td .table-error {
     justify-self: stretch;
   }
 }
-.toast {
-  inset: 24px auto auto 50%;
-  bottom: auto;
-  margin: 0;
-  animation: notice-drop 0.2s ease-out;
-}
-.toast::backdrop {
-  background: transparent;
-}
-.toast > .button {
-  white-space: nowrap;
-  padding: 6px 10px;
-}
-@keyframes notice-drop {
-  from {
-    opacity: 0;
-    translate: 0 -16px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
 .library-section-title {
   display: flex;
   align-items: center;
@@ -3718,14 +3660,6 @@ td .table-error {
 .form-two-columns label {
   min-width: 0;
 }
-.settings-tabs {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.settings-tabs > a {
-  padding: 12px 9px;
-  white-space: nowrap;
-}
 .job-card.is-disabled,
 .indexer-editor.is-disabled,
 .schedule-editor.is-disabled {
@@ -3755,11 +3689,10 @@ td .table-error {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 104px;
   min-width: 104px;
   height: 28px;
   box-sizing: border-box;
-  padding: 4px 9px;
+  padding: 4px 12px 4px 30px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface2);
@@ -3780,12 +3713,12 @@ td .table-error {
   border-radius: 50%;
   background: var(--surface);
   transform: translateY(-50%);
-  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+  transition: left 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 .job-schedule-toggle.is-scheduled::before {
   border-color: var(--mint);
   background: var(--mint);
-  transform: translate(73px, -50%);
+  left: calc(100% - 25px);
 }
 .job-schedule-toggle > span {
   display: block;
@@ -3806,6 +3739,7 @@ td .table-error {
   cursor: inherit;
 }
 .job-schedule-toggle.is-scheduled {
+  padding-inline: 12px 30px;
   border-color: color-mix(in srgb, var(--mint) 54%, var(--border));
   color: var(--mint);
   background: color-mix(in srgb, var(--mint) 10%, var(--surface2));
@@ -3914,12 +3848,6 @@ td .table-error {
     gap: 14px;
     flex-wrap: wrap;
   }
-  .settings-tabs {
-    overflow: visible;
-  }
-  .settings-tabs > a {
-    padding: 9px 7px;
-  }
 }
 @media (max-width: 480px) {
   .discovery-dialog {
@@ -3941,9 +3869,6 @@ td .table-error {
   }
   .episode-row .episode-airdate {
     display: none;
-  }
-  .toast {
-    width: calc(100% - 24px);
   }
 }
 

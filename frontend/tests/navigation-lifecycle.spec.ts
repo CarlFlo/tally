@@ -66,7 +66,7 @@ test("same-document navigation stays responsive with bounded resources during li
 
   await selectProfileByName(page, "My profile");
   await page.setViewportSize({ width: 1100, height: 740 });
-  await page.goto("/admin/configuration/schedules");
+  await page.goto("/settings/maintenance/schedules");
   await expect(page.locator(".schedule-editor")).toHaveCount(4);
 
   // Bootstrap/localization loading is intentionally outside this test's scope.
@@ -111,30 +111,24 @@ test("same-document navigation stays responsive with bounded resources during li
     });
 
     for (const path of [
-      "/admin/configuration/integrations/downloader",
-      "/admin/configuration/integrations/search",
-      "/admin/configuration/delivery",
-      "/admin/advanced/diagnostics",
-      "/admin/configuration/backups",
-      "/admin/configuration/schedules",
+      "/settings/integrations/torrent-client",
+      "/settings/integrations/torrent-search",
+      "/settings/integrations/notifications",
+      "/settings/administration/debug",
+      "/settings/maintenance/backups",
+      "/settings/maintenance/schedules",
+      "/settings/operations/jobs",
+      "/settings/operations/statistics",
+      "/settings/operations/logs",
+      "/settings/operations/jobs",
     ]) {
+      if (cycle % 2) await page.getByRole("button", { name: "Open navigation" }).click();
       await page.locator(`.settings-tabs a[href="${path}"]`).click();
       await expect(page).toHaveURL(path);
     }
 
-    await page.locator('.settings-tabs a[href="/admin/operations/jobs"]').click();
-    await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
-    for (const path of [
-      "/admin/operations/statistics",
-      "/admin/operations/logs",
-      "/admin/operations/jobs",
-    ]) {
-      await page.locator(`.system-tabs a[href="${path}"]`).click();
-      await expect(page).toHaveURL(path);
-    }
-
     await page.getByRole("button", { name: "Open profile menu" }).click();
-    await page.locator('#profile-menu a[href="/admin/configuration/schedules"]').click();
+    await page.locator('#profile-menu a[href="/settings/maintenance/schedules"]').click();
     await expect(page.locator(".schedule-editor")).toHaveCount(4);
 
     if (cycle === 0) baseline = await eventListeners();
@@ -147,7 +141,7 @@ test("same-document navigation stays responsive with bounded resources during li
 
   await page.goBack();
   await page.goForward();
-  await page.locator('.settings-tabs a[href="/admin/configuration/integrations/search"]').click();
+  await page.locator('.settings-tabs a[href="/settings/integrations/torrent-search"]').click();
   await page
     .getByLabel("Jackett base URL", { exact: true })
     .fill("http://still-interactive.invalid");

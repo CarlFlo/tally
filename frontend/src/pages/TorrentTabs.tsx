@@ -21,7 +21,7 @@ export function TorrentLayout() {
   const { t } = useTranslation();
   return (
     <div className="page torrent-page">
-      <PageHeader title={t("search.title")} description={t("search.description")} />
+      <PageHeader title={t("search.title")} />
       <TorrentTabs />
       <Suspense fallback={<TorrentLoading />}>
         <Outlet />

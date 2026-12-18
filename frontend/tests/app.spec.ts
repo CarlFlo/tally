@@ -10,7 +10,7 @@ test("profile settings use browser history and signing out stays signed out with
     page.getByRole("heading", { name: "Your calendar." }),
   ).toBeVisible();
   await openProfile(page);
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(
     page.getByRole("heading", { name: "My profile." }),
   ).toBeVisible();
@@ -37,7 +37,7 @@ test("profile settings use browser history and signing out stays signed out with
     page.getByRole("heading", { name: "Your calendar." }),
   ).toBeVisible();
   await page.goForward();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await page.getByRole("link", { name: "Security", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByText("No authentication", { exact: true })).toBeVisible();
@@ -51,7 +51,7 @@ test("profile settings use browser history and signing out stays signed out with
     page.getByRole("heading", { name: "Authentication", exact: true }),
   ).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(
     page.getByRole("textbox", { name: "Display name" }),
   ).toBeVisible();
@@ -75,17 +75,17 @@ test("profile settings use browser history and signing out stays signed out with
       .locator("#profile-menu")
       .getByRole("button", { name: "Sign out", exact: true }),
   ).toBeEnabled();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await page.unroute("**/api/auth/logout");
   await signOut(page);
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Who's keeping up?" }),
+    page.getByRole("heading", { name: "Choose a profile" }),
   ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Who's keeping up?" }),
+    page.getByRole("heading", { name: "Choose a profile" }),
   ).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/login$/);
@@ -106,7 +106,7 @@ test("document title reflects profile and system locations", async ({ page }) =>
   await expect(page).toHaveTitle(/My profile/);
 
   await openJobs(page);
-  await expect(page).toHaveTitle(/Administration/);
+  await expect(page).toHaveTitle(/Settings/);
 });
 
 test("document load paints the active profile theme before bootstrap finishes", async ({ page }) => {
@@ -292,7 +292,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
     page.getByRole("heading", { name: "Welcome back, Alex." }),
   ).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("Alex!1234");
-  await page.getByRole("button", { name: "Enter your space" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
     page.getByRole("heading", { name: "Your calendar." }),
   ).toBeVisible();
@@ -300,7 +300,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await page.reload();
   await expect(page.locator(".header-profile strong")).toHaveText("Alex");
   await openProfile(page);
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
     "Alex",
   );
@@ -316,7 +316,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
   await expect(page.locator("table")).toContainText("success");
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Statistics." }),
+    page.getByRole("heading", { name: "Statistics", level: 2, exact: true }),
   ).toBeVisible();
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Month", exact: true }).click();
@@ -335,8 +335,9 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
     fullPage: true,
   });
   await openProfile(page);
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(page.locator("#main-navigation")).toBeInViewport();
+  await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Interface", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/interface$/);
   await page.getByRole("button", { name: "Light", exact: true }).click();

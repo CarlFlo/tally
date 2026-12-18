@@ -13,7 +13,7 @@ async function openDiscoveryWithSuggestions(page: Page) {
   );
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Add show", exact: true }).click();
-  return page.getByRole("dialog", { name: "Find your next favorite" });
+  return page.getByRole("dialog", { name: "Find shows" });
 }
 
 test("discovery actions reveal on card hover and stay readable in both themes", async ({ page }) => {
@@ -133,7 +133,7 @@ test("discovery focus, inside clicks, queued add/undo, retry notice, favorites a
   });
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Add show", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Find your next favorite" });
+  const dialog = page.getByRole("dialog", { name: "Find shows" });
   const search = dialog.getByRole("textbox", { name: "Search for a TV show" });
   await expect(search).toBeFocused();
   await expect(dialog.locator(".search-show-card")).toHaveCount(4);
@@ -192,7 +192,9 @@ test("discovery focus, inside clicks, queued add/undo, retry notice, favorites a
   await card(72).getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Fixture add failed");
   const toast = await page.getByRole("alert").boundingBox();
-  expect(toast!.y).toBeLessThan(80);
+  expect(toast!.y + toast!.height).toBeGreaterThan(960);
+  expect(toast!.x + toast!.width).toBeGreaterThan(1400);
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
   await expect(
     card(72).getByRole("button", { name: "Add", exact: true }),
   ).toBeEnabled();
@@ -509,7 +511,7 @@ test("settings categories persist connections, schedules, debug previews and sta
     headers,
     data: { timezone: userTimezone, time_format: "24h" },
   });
-  await page.goto("/admin/configuration/delivery");
+  await page.goto("/settings/integrations/notifications");
   await expect(page.getByLabel("Notification timezone")).toHaveCount(0);
   await expect(page.locator(".notification-timezone-chip")).toHaveText(
     deploymentSettings.timezone,
@@ -575,7 +577,7 @@ test("settings categories persist connections, schedules, debug previews and sta
     .getByRole("link", { name: "Torrent search", exact: true })
     .last()
     .click();
-  await expect(page).toHaveURL(/\/admin\/configuration\/integrations\/search$/);
+  await expect(page).toHaveURL(/\/settings\/integrations\/torrent-search$/);
   await page
     .getByLabel("Jackett base URL", { exact: true })
     .fill("http://127.0.0.1:1");
@@ -653,7 +655,7 @@ test("settings categories persist connections, schedules, debug previews and sta
       return boot.preferences.debug_mode;
     })
     .toBe(true);
-  await page.goto("/admin/operations/jobs");
+  await page.goto("/settings/operations/jobs");
   await expect(
     page.getByRole("button", { name: "Preview paused", exact: true }),
   ).toBeVisible();
@@ -733,7 +735,7 @@ test("settings categories persist connections, schedules, debug previews and sta
     page.getByRole("combobox", { name: "Next metadata checks rows" }),
   ).toHaveValue("100");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/configuration/schedules");
+  await page.goto("/settings/maintenance/schedules");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

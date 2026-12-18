@@ -23,6 +23,8 @@ Torrent downloads are off by default. You can enable search and downloads indepe
 
 Use the header on desktop or the bottom bar on mobile to move between Calendar, My shows and any enabled torrent views. The profile menu opens account and administration pages.
 
+In **Profile** and **Settings**, choose a section on the left. On smaller screens, open the sidebar with the button beside the page title.
+
 In Calendar, toggle **On the horizon** to give the grid more room or see upcoming episodes. **Compact calendar** reduces spacing in Month and Week. The browser remembers these desktop choices for each profile. On phones, tap an episode count in Month to see the day's releases.
 
 In My shows, switch between the poster grid and a list, or sort by title or premiere date. Downloads can be filtered by status and sorted by date or progress.
@@ -64,6 +66,8 @@ volumes:
 ### Show artwork
 
 Open **Settings → Integrations → Artwork** as an administrator. Enter either or both credentials and select **Save changes**.
+
+To remove a saved credential, select **Reset** next to that provider's **Test connection** button, then **Save changes**. **Revert changes** cancels unsaved edits.
 
 - Use the **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 - Use a **project API key** from [Fanart.tv](https://fanart.tv/get-an-api-key/).

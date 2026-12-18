@@ -39,7 +39,7 @@ test("recent requests explain provider work, retries, local results and failures
       })),
     } });
   });
-  await page.goto("/admin/operations/statistics");
+  await page.goto("/settings/operations/statistics");
   await expect(page.locator(".chart-axis")).toContainText("2026-01-01");
   await expect(page.locator(".stat-card strong")).toHaveText(["11", "4", "5", "1"]);
   await expect(page.getByRole("row", { name: /TVmaze/ })).toContainText("Paused");

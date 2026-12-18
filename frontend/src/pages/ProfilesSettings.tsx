@@ -21,7 +21,6 @@ import {
   type AuthMethod,
   type Profile,
 } from "../lib";
-import { SettingsNavigation } from "./SettingsNavigation";
 import { AdminReauthDialog } from "./AdminReauthDialog";
 import {
   ProfileAvatarChoices,
@@ -93,12 +92,10 @@ export function ProfilesSettingsPage() {
   }
 
   return (
-    <div className="page settings-page">
-      <SettingsNavigation scope="deployment" />
+    <>
       <section className="panel settings-card">
         <div className="section-heading">
           <div>
-            <h3>{t("settings.everyoneSpace")}</h3>
             <p className="muted">
               {t("settings.usedProfiles", { used: profiles.length, max: boot.max_profiles })}
             </p>
@@ -221,7 +218,7 @@ export function ProfilesSettingsPage() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -337,7 +334,7 @@ function CreateProfileDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog title={t("profile.newSpace")} onClose={onClose}>
+    <Dialog title={t("profile.create")} onClose={onClose}>
       <form className="login-form profile-create-form profile-create-dialog-form" onSubmit={submit}>
         <ProfileAvatarPreview
           name={name}

@@ -98,7 +98,7 @@ export function Notice({
           {t("common.retry")}
         </button>
       )}
-      <button aria-label={t("inbox.dismiss")} onClick={() => close()}>
+      <button className="icon-button" aria-label={t("inbox.dismiss")} onClick={() => close()}>
         <X size={16} />
       </button>
     </div>,

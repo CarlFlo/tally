@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Bell, CheckCircle2, Clock3, X, XCircle } from "lucide-react";
 import { api, Busy, dateLabel, ErrorState, useApp } from "./lib";
+import { settingsLogs } from "./settingsRoutes";
 import { usePopover } from "./usePopover";
 import { queryKeys } from "./queryKeys";
 import { invalidateResources } from "./queryInvalidation";
@@ -119,7 +120,7 @@ export function InboxDropdown() {
               <p className="inbox-empty muted">{t("inbox.empty")}</p>
             )}
           </div>
-          <Link className="inbox-all" to="/logs" onClick={() => setOpen(false)}>
+          <Link className="inbox-all" to={boot.profile?.is_admin ? settingsLogs : "/logs"} onClick={() => setOpen(false)}>
             {t("inbox.viewLogs")}
           </Link>
         </section>

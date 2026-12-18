@@ -16,13 +16,13 @@ export async function openJobs(page: Page) {
   await menu.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Deployment settings" })
     .getByRole("link", { name: "Jobs", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/jobs$/);
 }
 
 export async function openProfile(page: Page) {
   await openProfileMenu(page);
   await page.getByRole("link", { name: "Profile", exact: true }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(page.locator("#profile-menu")).toHaveCount(0);
 }
 

@@ -1,4 +1,3 @@
-import { PageHeader } from "../PageHeader";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -135,7 +134,6 @@ export function JobsPage() {
     : "normal";
   return (
     <>
-      <PageHeader as="h2" title={t("jobs.title")} />
       {jobs.error && <ErrorState error={jobs.error} />}
       {prefs.debug_mode && (
         <div className="panel debug-panel">
@@ -282,7 +280,7 @@ export function JobsPage() {
         />
       )}
       <div className="section-heading run-heading">
-        <h2>{t("jobs.history")}</h2>
+        <h3>{t("jobs.history")}</h3>
         <div className="history-filters" aria-label={t("jobs.history")}>
           <select
             aria-label={t("jobs.filterJob")}

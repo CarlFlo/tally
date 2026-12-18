@@ -47,7 +47,7 @@ test("header appearance and Account share the saved theme without saving profile
   const account = page.getByRole("main").getByRole("group", { name: "Appearance" });
   const root = page.locator("html");
   try {
-    await page.goto("/account");
+    await page.goto("/account/preferences");
     const name = page.getByRole("textbox", { name: "Display name" });
     await name.fill("Uncommitted draft");
     await trigger.press("Enter");
@@ -133,7 +133,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   });
   expect(profileResponse.ok()).toBe(true);
   const profileFixture = await profileResponse.json();
-  await page.goto("/admin/access/profiles");
+  await page.goto("/settings/administration/profiles");
   const profileDelete = page.getByRole("button", {
     name: "Delete Delete style fixture",
     exact: true,
@@ -149,7 +149,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     page.getByRole("dialog", { name: "Delete Delete style fixture?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/access\/profiles$/);
+  await expect(page).toHaveURL(/\/settings\/administration\/profiles$/);
   await expect(page.locator(".profile-settings-list")).not.toContainText(
     "Delete style fixture",
   );
@@ -166,7 +166,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   expect(profileStillExists).toBe(false);
   await expect(page.locator(".topbar").getByRole("link")).toHaveCount(5);
   await expect(page.locator(".footer")).toContainText(
-    "Tally · Your little TV universe",
+    /Tally v/,
   );
   await expect(
     page
@@ -178,9 +178,9 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     page.getByRole("navigation", { name: "Deployment settings" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/statistics$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/statistics$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/jobs$/);
   await openProfileMenu(page);
   await page.keyboard.press("Escape");
   await expect(
@@ -192,7 +192,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     headers,
     data: { timezone: "America/New_York", time_format: "24h" },
   });
-  await page.goto("/admin/configuration/schedules");
+  await page.goto("/settings/maintenance/schedules");
   const editor = page
     .locator(".schedule-editor")
     .filter({
@@ -305,7 +305,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     )
     .toContain("backup_successes");
 
-  await page.goto("/admin/configuration/backups");
+  await page.goto("/settings/maintenance/backups");
   await expect(
     page.getByRole("link", { name: "Backups", exact: true }),
   ).toBeVisible();
@@ -359,7 +359,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     fullPage: true,
   });
 
-  await page.goto("/admin/operations/jobs");
+  await page.goto("/settings/operations/jobs");
   const backupJob = page
     .locator(".job-card")
     .filter({ has: page.getByRole("heading", { name: "Automatic backup", exact: true }) });
@@ -372,7 +372,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
       return data.records.some((record: any) => record.kind === "auto");
     }, { timeout: 15_000 })
     .toBe(true);
-  await page.goto("/admin/configuration/backups");
+  await page.goto("/settings/maintenance/backups");
   await expect(page.locator(".backup-row").filter({ hasText: "Automatic" }).first()).toBeVisible();
 
   const bell = page.getByRole("button", { name: /^Notifications/ });
@@ -413,7 +413,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   });
   await expect(inbox).toContainText("You're all caught up.");
   await inbox.getByRole("link", { name: "View all logs" }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/logs$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/logs$/);
   await page
     .getByRole("textbox", { name: "Search logs" })
     .fill("metadata schedule");
@@ -557,7 +557,7 @@ test("calendar combines season releases, groups horizon dates, and expands every
 });
 
 test("logs refresh in place without replacing an active filter", async ({ page }) => {
-  await page.goto("/admin/operations/logs");
+  await page.goto("/settings/operations/logs");
   const search = page.getByRole("textbox", { name: "Search logs" });
   await search.fill("updated backups settings");
   const saved = await (await page.request.get("/api/settings/backups")).json();

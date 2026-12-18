@@ -177,6 +177,8 @@ test("login appearance persists on server, admin routes are private, and users c
     await page.goto(`/${path}`);
     await expect(page).toHaveURL(/\/calendar$/);
   }
+  await page.goto("/settings/integrations/artwork");
+  await expect(page).toHaveURL(/\/calendar$/);
   await page.goto("/profile");
   await page.getByRole("combobox", { name: "Week starts" }).selectOption("0");
   await page.reload();
@@ -231,7 +233,7 @@ test("notification forms test Webhook and Discord locally, preserve settings whe
   const fixture = await (
     await page.request.get("/__fixture/notifications")
   ).json();
-  await page.goto("/admin/configuration/delivery");
+  await page.goto("/settings/integrations/notifications");
   await expect(
     page.getByRole("heading", { name: "Notification Services", exact: true }),
   ).toBeVisible();

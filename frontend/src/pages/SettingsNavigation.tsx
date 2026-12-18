@@ -1,88 +1,59 @@
-import { Activity, Bell, CalendarClock, ChartNoAxesCombined, Download, Globe, HardDrive, Images, Palette, ScrollText, ShieldCheck, Trash2, UserRound, Users, Wrench } from "lucide-react";
+import { PanelLeft } from "lucide-react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import { Busy, Dialog } from "../lib";
 import { PageHeader } from "../PageHeader";
+import type { SettingsGroup } from "../settingsRoutes";
+import { useBreakpoint } from "../useBreakpoint";
 
-const personalLinks = [
-  { path: "/account", label: "settings.profilePreferences", icon: UserRound },
-  { path: "/account/interface", label: "settings.interface", icon: Palette },
-  { path: "/account/notifications", label: "settings.bell", icon: Bell },
-  { path: "/account/security", label: "settings.security", icon: ShieldCheck },
-  { path: "/account/danger", label: "settings.dangerZone", icon: Trash2 },
-];
-
-const adminGroups = [
-  {
-    title: "system.title",
-    links: [
-      { path: "/admin/operations/jobs", label: "nav.jobs", icon: Activity },
-      { path: "/admin/operations/statistics", label: "nav.statistics", icon: ChartNoAxesCombined },
-      { path: "/admin/operations/logs", label: "nav.logs", icon: ScrollText },
-    ],
-  },
-  {
-    title: "settings.maintenance",
-    links: [
-      { path: "/admin/configuration/schedules", label: "settings.schedules", icon: CalendarClock },
-      { path: "/admin/configuration/backups", label: "settings.backups", icon: HardDrive },
-    ],
-  },
-  {
-    title: "settings.integrations",
-    links: [
-      { path: "/admin/configuration/integrations/downloader", label: "settings.torrentClient", icon: Download },
-      { path: "/admin/configuration/integrations/search", label: "settings.torrentSearch", icon: Globe },
-      { path: "/admin/configuration/integrations/artwork", label: "artwork.title", icon: Images },
-      { path: "/admin/configuration/delivery", label: "settings.notifications", icon: Bell },
-    ],
-  },
-  {
-    title: "nav.administration",
-    links: [
-      { path: "/admin/access/profiles", label: "settings.profiles", icon: Users },
-      { path: "/admin/advanced/diagnostics", label: "settings.debug", icon: Wrench },
-    ],
-  },
-];
-
-function SettingsLinks({ links }: { links: typeof personalLinks }) {
-  const { t } = useTranslation();
-  return links.map(({ path, label, icon: Icon }) => (
-    <NavLink key={path} to={path} end>
-      <Icon size={16} aria-hidden />
-      {t(label)}
-    </NavLink>
-  ));
-}
-
-export function SettingsNavigation({ scope }: {
-  scope: "account" | "deployment";
+export function SettingsLayout({ groups, personal, label, children }: {
+  groups: SettingsGroup[];
+  personal: boolean;
+  label: string;
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
-  if (scope === "account") {
-    return (
-      <>
-        <PageHeader title={t("settings.myProfile")} description={t("settings.personalDescription")} />
-        <nav className="settings-tabs" aria-label={t("settings.personalNav")}>
-          <SettingsLinks links={personalLinks} />
-        </nav>
-      </>
-    );
-  }
+  const narrow = useBreakpoint("(max-width: 1020px)");
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.key, narrow]);
+
+  const title = t(personal ? "settings.myProfile" : "settings.title");
+  const navigation = (
+    <nav className="settings-tabs" aria-label={t(personal ? "settings.personalNav" : "settings.deploymentNav")}>
+      {groups.map(({ title, links }) => (
+        <div key={title ?? "account"} role={title ? "group" : undefined} aria-label={title && t(title)}>
+          {title && <span className="settings-group-title" aria-hidden>{t(title)}</span>}
+          {links.map(({ path, label, icon: Icon }) => (
+            <NavLink key={path} to={path} end>
+              <Icon size={17} aria-hidden />
+              {t(label)}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+
   return (
-    <>
-      <PageHeader title={t("settings.title")} description={t("settings.sharedDescription")} />
-      <nav
-        className="settings-tabs system-tabs admin-navigation"
-        aria-label={t("settings.deploymentNav")}
-      >
-        {adminGroups.map(({ title, links }) => (
-          <div key={title} role="group" aria-label={t(title)}>
-            <span className="admin-group-title" aria-hidden>{t(title)}</span>
-            <SettingsLinks links={links} />
-          </div>
-        ))}
-      </nav>
-    </>
+    <div className="page settings-page">
+      <PageHeader title={title} leading={narrow && (
+        <button type="button" className="icon-button settings-menu-button"
+          aria-label={t("accessibility.openNavigation")} aria-expanded={open}
+          aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <PanelLeft size={20} />
+        </button>
+      )} />
+      {narrow ? open && (
+        <Dialog drawer className="settings-drawer" title={title} onClose={() => setOpen(false)}>
+          {navigation}
+        </Dialog>
+      ) : navigation}
+      <section className="settings-content" aria-labelledby="settings-section">
+        <h2 id="settings-section">{t(label)}</h2>
+        <Suspense fallback={<Busy />}>{children}</Suspense>
+      </section>
+    </div>
   );
 }

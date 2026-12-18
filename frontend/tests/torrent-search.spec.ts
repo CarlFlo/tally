@@ -71,7 +71,7 @@ test("torrent search navigation and filters follow the saved Jackett state", asy
   let revision = (await enabledResponse.json()).revision;
 
   try {
-    await page.goto("/admin/configuration/integrations/search");
+    await page.goto("/settings/integrations/torrent-search");
     const featureToggle = page.locator(".feature-toggle-setting");
     await expect(
       featureToggle.getByRole("checkbox", { name: "Enable torrent search" }),
