@@ -246,20 +246,22 @@ export function StatisticsPage() {
       </div>
       <RecentRequests requests={data.requests} filters={filters} pending={stats.isPlaceholderData}
         filtered={provider !== "all" || activity !== "all" || result !== "all"} />
-      <section className="panel next-scans">
-        <div className="section-heading">
+      <section>
+        <div className="section-heading run-heading">
           <h3 id="next-metadata-checks-heading">{t("statistics.nextChecks")}</h3>
         </div>
         {data.next_scans.length ? (
-          <div className="statistics-list-scroll" role="region" aria-labelledby="next-metadata-checks-heading" tabIndex={0}>
+          <div className="panel statistics-list-scroll next-scans" role="region" aria-labelledby="next-metadata-checks-heading" tabIndex={0}>
             {data.next_scans.map((s) => (
-              <div className="setting-row" key={s.id}>
-                <span>{s.name}</span>
-                <span className="muted"><LiveValue>{dateLabel(s.next_check_at)}</LiveValue></span>
+              <div key={s.id}>
+                <strong>{s.name}</strong>
+                <time dateTime={new Date(s.next_check_at * 1000).toISOString()}>
+                  <LiveValue>{dateLabel(s.next_check_at)}</LiveValue>
+                </time>
               </div>
             ))}
           </div>
-        ) : <p className="muted">{t("statistics.noChecks")}</p>}
+        ) : <p className="panel next-scans-empty">{t("statistics.noChecks")}</p>}
       </section>
     </>
   );

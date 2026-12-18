@@ -20,6 +20,22 @@ test("statistics lists scroll independently with their controls outside", async 
   ];
   for (const [width, height] of [[1440, 600], [390, 420]]) {
     await page.setViewportSize({ width, height: 900 });
+    const headings = await page.getByRole("heading", { name: /^(Recent requests|Next metadata checks)$/ })
+      .evaluateAll(nodes => nodes.map(node => ({
+        left: node.getBoundingClientRect().left,
+        font: getComputedStyle(node).fontSize,
+      })));
+    expect(headings).toHaveLength(2);
+    expect(headings[1]).toEqual(headings[0]);
+    const [requests, checks] = await page.locator(".statistics-list-scroll").evaluateAll(lists =>
+      lists.map(list => {
+        const edge = list.getBoundingClientRect().left + list.clientLeft + list.clientWidth;
+        return { edge, inset: edge - list.querySelector("time")!.getBoundingClientRect().right };
+      }),
+    );
+    expect(checks.edge).toBeCloseTo(requests.edge, 0);
+    expect(checks.inset).toBeCloseTo(requests.inset, 0);
+    expect(checks.inset).toBeGreaterThanOrEqual(16);
     for (const [index, { list, control }] of lists.entries()) {
       const other = lists[1 - index].list;
       const otherTop = await other.evaluate(element => element.scrollTop);

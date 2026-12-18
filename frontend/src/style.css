@@ -2136,13 +2136,6 @@ td .table-error {
   color: var(--dim);
   margin-top: 12px;
 }
-.next-scans {
-  margin-top: 25px;
-  padding: 23px;
-}
-.next-scans h3 {
-  margin-bottom: 12px;
-}
 .settings-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
