@@ -112,12 +112,22 @@ echo Commit: %COMMIT%
 echo URL:    %APP_URL%
 echo.
 
-choice /C YN /N /M "Push this image to Docker Hub? [y/n]: "
+set "HUB_IMAGE=lappenhappen/tally:latest"
+choice /C YN /N /M "Push %HUB_IMAGE% to Docker Hub? [y/n]: "
 if errorlevel 2 goto :done
+if not errorlevel 1 goto :done
 
 echo.
-echo Pushing image to Docker Hub...
-docker compose push >"%PUSH_LOG%" 2>&1
+echo Tagging tally:local as %HUB_IMAGE%...
+docker tag tally:local "%HUB_IMAGE%"
+if errorlevel 1 (
+    echo Docker image tagging failed. Push cancelled.
+    pause
+    exit /b 1
+)
+
+echo Pushing %HUB_IMAGE% to Docker Hub...
+docker push "%HUB_IMAGE%" >"%PUSH_LOG%" 2>&1
 if errorlevel 1 (
     echo.
     echo ========================================
