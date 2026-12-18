@@ -5,6 +5,7 @@ import { displayLocale } from "../dateFormatting";
 import { api, Busy, dateLabel, Empty, ErrorState, useApp } from "../lib";
 import { queryKeys } from "../queryKeys";
 import { useProfilePreference } from "../useProfilePreference";
+import { LiveValue } from "./LiveValue";
 import { providerName, RecentRequests, type ProviderRequest } from "./RecentRequests";
 
 type ProviderSummary = {
@@ -122,7 +123,7 @@ export function StatisticsPage() {
         ].map((m) => (
           <div className="panel stat-card" key={m.label}>
             <span className={"metric-icon " + m.cls}>{m.icon}</span>
-            <strong>{m.value.toLocaleString(displayLocale(i18n.resolvedLanguage))}</strong>
+            <strong><LiveValue>{m.value.toLocaleString(displayLocale(i18n.resolvedLanguage))}</LiveValue></strong>
             <span>{m.label}</span>
             <small>{t("statistics.last30")}</small>
           </div>
@@ -202,13 +203,13 @@ export function StatisticsPage() {
                       </span>
                     </td>
                     <td>
-                      {p.successes} / {p.failures}
+                      <LiveValue>{p.successes}</LiveValue> / <LiveValue>{p.failures}</LiveValue>
                     </td>
                     <td>
-                      {p.retries} / {p.rate_limited}
+                      <LiveValue>{p.retries}</LiveValue> / <LiveValue>{p.rate_limited}</LiveValue>
                     </td>
-                    <td>{p.conditional_hits}</td>
-                    <td>{p.requests ? t("statistics.duration", { ms: p.average_latency }) : t("statistics.noCalls")}</td>
+                    <td><LiveValue>{p.conditional_hits}</LiveValue></td>
+                    <td><LiveValue>{p.requests ? t("statistics.duration", { ms: p.average_latency }) : t("statistics.noCalls")}</LiveValue></td>
                     <td>
                       {paused && state
                         ? dateLabel(state.blocked_until)
@@ -239,7 +240,7 @@ export function StatisticsPage() {
         {data.next_scans.map((s) => (
           <div className="setting-row" key={s.id}>
             <span>{s.name}</span>
-            <span className="muted">{dateLabel(s.next_check_at)}</span>
+            <span className="muted"><LiveValue>{dateLabel(s.next_check_at)}</LiveValue></span>
           </div>
         ))}
       </section>

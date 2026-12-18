@@ -488,10 +488,9 @@ code {
     50% { opacity: 0.52; transform: scale(0.7); }
   }
 }
-.local-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.settings-version {
+  color: var(--muted);
+  font-size: 11px;
 }
 .profile-button {
   display: flex;
@@ -650,17 +649,6 @@ code {
 }
 .library-page > .page-heading > .button {
   align-self: flex-start;
-}
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 9px;
-  color: var(--dim);
-  margin: 2px 28px 0;
-  padding: 20px 0 23px;
-  border-top: 1px solid var(--border);
-  gap: 20px;
 }
 .credits-link {
   color: inherit;
@@ -2689,10 +2677,6 @@ td .table-error {
   .topbar {
     padding: 0 25px;
   }
-  .footer {
-    margin-left: 25px;
-    margin-right: 25px;
-  }
   .calendar-layout {
     grid-template-columns: minmax(0, 1fr) 216px;
     gap: 18px;
@@ -2852,11 +2836,6 @@ td .table-error {
   .page-heading p {
     font-size: 11px;
     max-width: 340px;
-  }
-  .footer {
-    margin: 2px 20px 0;
-    font-size: 8px;
-    gap: 10px;
   }
   .public-warning {
     margin: 15px 20px 0;
@@ -3253,10 +3232,6 @@ td .table-error {
   }
   .agenda-episode .poster {
     display: none;
-  }
-  .footer {
-    font-size: 7px;
-    margin: 2px 15px 0;
   }
   .episode-hero .poster {
     width: 76px;

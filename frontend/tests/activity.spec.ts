@@ -140,25 +140,47 @@ test("login appearance persists on server, admin routes are private, and users c
   const { id } = await created.json();
   await page.request.post("/api/auth/logout", { headers });
   await page.goto("/login");
-  await page.getByRole("button", { name: "Light appearance" }).click();
+  await page.setViewportSize({ width: 320, height: 640 });
+  const appearance = page.getByRole("button", { name: "Appearance", exact: true });
+  const options = page.getByRole("group", { name: "Appearance" });
+  await expect(appearance).toHaveAttribute("aria-expanded", "false");
+  await expect(options).toHaveCount(0);
+  await appearance.focus();
+  await page.keyboard.press("Enter");
+  await expect(options.getByRole("button")).toHaveCount(3);
+  await expect(options).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(options.getByRole("button", { name: "System", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await expect(appearance).toBeFocused();
+
+  await appearance.click();
+  await options.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(options).toHaveCount(0);
+  await expect(appearance).toBeFocused();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
     (await (await page.request.get("/api/bootstrap")).json()).browser_theme,
   ).toBe("light");
-  await page.getByRole("button", { name: "System appearance" }).click();
-  await expect(
-    page.getByRole("button", { name: "System appearance" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Dark appearance" }).click();
+  await appearance.click();
+  await expect(options.getByRole("button", { name: "Light", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  await options.getByRole("button", { name: "System", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+  await appearance.click();
+  await expect(options.getByRole("button", { name: "System", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  await options.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(
-    page.getByRole("button", { name: "Dark appearance" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("button", { name: "Dark appearance" }),
-  ).toBeEnabled();
+  await appearance.click();
+  await expect(options.getByRole("button", { name: "Dark", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.mouse.click(5, 5);
+  await expect(options).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({
     path: "../docs/screenshots/login-appearance.png",
     fullPage: true,

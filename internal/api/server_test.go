@@ -62,6 +62,7 @@ func testServer(t testing.TB, mode string) (*Server, http.Handler, *fakeTV) {
 	t.Cleanup(func() { p.Close() })
 	tv := &fakeTV{}
 	hub := live.New()
+	p.OnStatisticsChange = func() { hub.Publish("", "statistics") }
 	locales, e := localization.New(dir, func() { hub.Publish("", "locales") })
 	if e != nil {
 		t.Fatal(e)

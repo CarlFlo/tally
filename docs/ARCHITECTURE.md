@@ -59,7 +59,7 @@ The same primary links appear in the sticky header on desktop and a fixed bottom
 
 Discovery, My Shows, show details and calendar lists use a shared loading surface for pending queries. The query owns readiness. Cached content remains visible during refresh, and Discovery detaches old results immediately when the search changes. Posters reserve their space and reveal independently of the data request. A CSS shimmer follows pending text and poster placeholders. Reduced motion skips both the shimmer and the fades.
 
-Personal pages live under `/account/*`, starting at `/account/preferences`. The administrator's Settings link opens Jobs at `/settings/operations/jobs`. The former Schedules route (`/settings/maintenance/schedules`) redirects there. Deployment pages follow `/settings/<group>/<page>`, with groups for operations, maintenance, integrations and administration. The route definitions in `settingsRoutes.tsx` supply the sidebar links, section headings and redirects from earlier account, profile, admin, settings and system URLs. Deployment routes and their redirects share the administrator guard.
+Personal pages live under `/account/*`, starting at `/account/preferences`. The version and Credits appear below the Settings heading, or under My profile for non-administrators. The administrator's Settings link opens Jobs at `/settings/operations/jobs`. The former Schedules route (`/settings/maintenance/schedules`) redirects there. Deployment pages follow `/settings/<group>/<page>`, with groups for operations, maintenance, integrations and administration. The route definitions in `settingsRoutes.tsx` supply the sidebar links, section headings and redirects from earlier account, profile, admin, settings and system URLs. Deployment routes and their redirects share the administrator guard.
 
 Account and Settings share a page layout with a persistent left sidebar and a section heading matching the selected link. At 1020 CSS pixels and below, a button beside the title opens the same navigation in a left drawer. Each section owns its drafts and requests only the data it displays. Feedback appears at the lower right, above mobile navigation and any visible save bar.
 
@@ -67,7 +67,7 @@ The parent route for Torrent search owns the page heading and section links. Sea
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 
-The header and Account → Interface (`/account/interface`) share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference. The header leaves unsaved profile edits intact. Profile, language, date and time settings are on `/account/preferences`.
+Login, the header and Account → Interface (`/account/interface`) share the appearance picker. The login dropdown saves the browser theme. The header and Interface save the active profile's theme immediately and reflect the confirmed preference. The header leaves unsaved profile edits intact. Profile, language, date and time settings are on `/account/preferences`.
 
 The shared logo uses the browser's local calendar and switches seasonal artwork at midnight. The seasonal registry supplies both the artwork and the date ranges shown in Diagnostics. Christmas runs from December 14 through 28 inclusive. Artwork stays outside the layout flow and ignores pointer events. Reduced motion keeps it static.
 
@@ -75,7 +75,7 @@ React Query owns server-read caching, deduplication, invalidation, and AbortSign
 
 Calendar uses the same period calculation for navigation and prefetching. A month spans the four to six whole weeks that cover its dates, using the profile's week start. Calendar converts air times to the profile's timezone and discards date padding before applying the watched filter. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
 
-The calendar fills the available viewport and grows with its contents. CSS size containment keeps the upcoming list from determining the board height. Desktop pinning and compact density are local browser choices keyed by profile. Storage failures leave the choices usable in memory. Narrow screens open upcoming releases in a temporary drawer without changing desktop pinning. The month grid opens the day's releases in a dialog from the overflow button or the episode count on phones.
+Calendar fits the viewport between navigation bars. Month divides the available height evenly among weeks. Week and Agenda scroll inside the board when needed. CSS size containment keeps the upcoming list from determining the board height. Desktop pinning and compact density are local browser choices keyed by profile. Storage failures leave the choices usable in memory. Narrow screens open upcoming releases in a temporary drawer without changing desktop pinning. The month grid opens the day's releases in a dialog from the overflow button or by tapping the titles on phones.
 
 The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
 
@@ -85,7 +85,9 @@ Calendar backdrops default to on. Account → Interface saves `calendar_backdrop
 
 Administrators configure TMDB and Fanart.tv independently under Integrations → Artwork. The revisioned `artwork` application setting holds both credentials. Reads return configured flags and empty fields. The signed-in bootstrap includes a nonzero artwork revision when a provider is configured, so changing providers updates poster URLs. Provider credentials travel only in request headers to fixed API origins. CDN downloads use separate unauthenticated requests.
 
-The artwork adapters match shows by TVDB ID, or IMDb ID when no TVDB ID is available. The coordinator caches public listings for seven days. Calendar combines TMDB and Fanart.tv backgrounds under one deadline and falls back to TVmaze if neither yields suitable artwork. If the preferred file fails, the browser can try one qualified alternate from the other provider. The proxy checks source, size and format, and streams originals to disk. The browser only reveals an original landscape background of at least 1920 × 1080 when its decoded dimensions match. The artwork stays centered in the visible main area, crops proportionally and fades into the page at the edges. Its original dimensions limit its size.
+The artwork adapters match shows by TVDB ID, or IMDb ID when no TVDB ID is available. The coordinator caches public listings for seven days. Calendar alternates TMDB and Fanart.tv on successive passes through the library. It stops at the first suitable listing and falls back to TVmaze if neither yields suitable artwork. TMDB needs separate ID and image listings. If the selected file fails or its dimensions differ, the browser can request the unused provider at the same rotation position once. The server checks follows and preferences again.
+
+The proxy checks source, size and format, and streams originals to disk. The browser only reveals an original landscape background of at least 1920 × 1080 when its decoded dimensions match. The artwork stays centered in the visible main area, crops proportionally and fades into the page at the edges. Its original dimensions limit its size.
 
 Posters resolve on demand through `/api/images/poster`. Library requests require a follow and use stored IDs. Discovery can supply exact external IDs before a show is followed. The endpoint tries TMDB, then Fanart.tv. The existing poster component retains the stored image as a final fallback. Listing shows never waits on these lookups.
 
@@ -95,7 +97,7 @@ Artwork credential checks are administrator-only, uncached requests through the 
 
 Image commits, artwork listing writes, maintenance and cache clearing publish an `artwork-cache` hint. The existing live stream batches invalidations and only an active cache panel requests updated totals. Reconnection revalidates the panel.
 
-The main content area owns the backdrop so navigation can proceed during the exit fade. Only the Calendar route requests backgrounds. Switching profiles removes the old layer immediately. Reduced motion skips both fades and the slow desktop zoom.
+The Calendar route owns the backdrop. Leaving Calendar or switching profiles removes the image immediately. Reduced motion skips the entrance fade and slow desktop zoom.
 
 Discovery checks follow status only for the TVmaze IDs in the response. While a new search term settles, the dialog releases the previous query and hides its actions. Pending library changes take precedence over cached search results.
 
@@ -133,11 +135,15 @@ All production external-provider requests use the coordinator. It centralizes ad
 
 The coordinator writes each provider event and its daily counters in one transaction. Statistics covers today and the preceding 29 UTC days. A conditional cache hit contacts the provider and reuses the saved body. The stored avoided count includes these revalidations for compatibility, so the API subtracts them when reporting local checks. A failed transfer counts as a failure even after a successful HTTP status.
 
+The coordinator publishes a `statistics` hint after committing request history and counters or saving provider state. Changes to follows and scan times also invalidate upcoming scans. The live stream carries only the hint. The active Statistics page batches updates and reloads the administrator-only snapshot with its current row limits.
+
+Statistics briefly highlights changed values and requests newer than the last displayed snapshot. The initial snapshot and older rows revealed by filters or row limits stay still. Reduced motion disables the highlights.
+
 Recent requests lists attempts separately, including retries, and explains local checks using their recorded reason. Tally resolves TVmaze show names from the local library after limiting the history. Artwork listings and downloads record the show title when the request has show context, including results in Discovery before they are followed. Context sent through a browser image request is verified against the library or signed by the server for that profile and artwork request. Older artwork requests without context display the operation alone. Provider operation names come from fixed labels to keep credentials, URLs and query strings out of history.
 
 Shared requests continue only while at least one caller still needs the result. When the last waiter leaves, downstream HTTP work and admission waits are cancelled. Queued work must be removable on cancellation, and every acquired concurrency slot must be released on all success/error paths.
 
-The Jobs page shows schedule controls and run history together. The jobs response includes previews for saved cron expressions. Only changed expressions need a separate preview request. A single draft holds the schedule and enabled state for one job, preserving its original revision across live updates. Running, cancelling and resuming jobs are immediate actions.
+The Jobs page shows schedule controls and run history together. The jobs response includes previews for saved cron expressions. Only changed expressions need a separate preview request. A single draft holds the cron expression for one job, preserving its original revision across live updates. The enabled switch immediately saves the persisted expression with the new state. Only a successful toggle of the same job advances the draft’s revision. Running, cancelling and resuming jobs are immediate actions.
 
 Background jobs are bounded and cancellable. Schedules are persisted, wake the scheduler when relevant state changes, and use deployment timezone for execution. Profile timezone affects presentation, not server execution semantics. Torrent automation is a normal scheduler job with a 15-minute cadence and is disabled by default while the feature is experimental. The persisted scheduler-job enabled state is the single server-wide automation master switch; there is no second automation-settings toggle.
 

@@ -20,6 +20,23 @@ func TestLiveChangesScopesAndTargetsResources(t *testing.T) {
 		want    []liveUpdate
 	}{
 		{
+			"unfollowing refreshes upcoming scans for administrators",
+			http.MethodDelete,
+			"/api/shows/abc",
+			"profile-member",
+			[]liveUpdate{
+				update("profile-member", "shows", "show", "calendar", "show-actions", "logs"),
+				update("", "logs", "statistics"),
+			},
+		},
+		{
+			"deleting a profile can remove the last follow",
+			http.MethodDelete,
+			"/api/profiles/member",
+			"profile-admin",
+			[]liveUpdate{update("", "bootstrap", "statistics")},
+		},
+		{
 			"episode state",
 			http.MethodPatch,
 			"/api/episodes/123",

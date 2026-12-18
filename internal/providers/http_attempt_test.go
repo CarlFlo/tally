@@ -41,6 +41,7 @@ func TestSizeLimitNoRedirectAndErrorsRedactSecrets(t *testing.T) {
 
 func TestTelemetryRollsBackWhenAggregationFails(t *testing.T) {
 	c := control(t)
+	c.OnStatisticsChange = func() { t.Error("rolled back telemetry published a change") }
 	if _, err := c.db.Exec(`CREATE TRIGGER reject_aggregate BEFORE INSERT ON provider_request_aggregates
 		BEGIN SELECT RAISE(ABORT, 'fixture failure'); END`); err != nil {
 		t.Fatal(err)
@@ -49,6 +50,26 @@ func TestTelemetryRollsBackWhenAggregationFails(t *testing.T) {
 	var count int
 	if err := c.db.QueryRow("SELECT COUNT(*) FROM provider_requests").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("partial request history: count=%d err=%v", count, err)
+	}
+}
+
+func TestStatisticsChangesFollowCommittedWrites(t *testing.T) {
+	c := control(t)
+	var changes int
+	c.OnStatisticsChange = func() {
+		changes++
+		var count int
+		if err := c.db.QueryRow("SELECT COUNT(*) FROM provider_requests").Scan(&count); err != nil || count != 1 {
+			t.Errorf("history at notification: count=%d err=%v", count, err)
+		}
+	}
+	c.Avoid("tvmaze", "user_add", "example", "shared metadata")
+	if changes != 1 {
+		t.Fatalf("local request published %d changes", changes)
+	}
+	c.failure("tvmaze", c.State("tvmaze"))
+	if changes != 2 {
+		t.Fatalf("missing provider state update, got %d changes", changes)
 	}
 }
 

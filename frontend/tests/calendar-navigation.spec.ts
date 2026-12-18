@@ -127,7 +127,10 @@ test("agenda excludes timezone padding and can recover from a filter with no mat
 });
 
 test("months include only the required whole weeks, including four and six row months", async ({ page }) => {
-  await page.route("**/api/calendar?*", (route) => route.fulfill({ json: [] }));
+  const releases = ["Frost", "Light", "Dawn", "Moon", "Sun"].map(name => ({
+    ...episode("2026-05-31"), id: name, show_id: name, show_name: name,
+  }));
+  await page.route("**/api/calendar?*", (route) => route.fulfill({ json: releases }));
   await openCalendar(page, "month", 0);
   const next = page.getByRole("button", { name: "Next period" });
   const cells = page.locator(".day-cell");
@@ -141,6 +144,21 @@ test("months include only the required whole weeks, including four and six row m
   await next.click();
   await expect(page.locator(".month-controls h1")).toHaveText("May 2026");
   await expect(cells).toHaveCount(42);
+  const busy = cells.filter({ hasText: "Frost" });
+  for (const [width, height] of [[1440, 900], [1024, 600], [375, 667], [320, 568], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect(cells.last()).toBeInViewport({ ratio: 1 });
+    await expect(busy.getByText("Frost", { exact: true })).toBeVisible();
+    if (width <= 600) {
+      await busy.locator(".day-summary").click();
+      await expect(page.locator(".day-releases .upcoming-card")).toHaveCount(5);
+      await page.keyboard.press("Escape");
+    }
+    await expect.poll(() => page.evaluate(() => {
+      const root = document.documentElement;
+      return [root.scrollWidth <= root.clientWidth, root.scrollHeight];
+    })).toEqual([true, height]);
+  }
   await expect(page.locator(".day-cell:not(.adjacent)")).toHaveCount(31);
 });
 
@@ -197,6 +215,7 @@ test("calendar distinguishes downloads, partial seasons and separate airings wit
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await expect(cards).toHaveCount(0);
+  await expect(page.locator(".today-cell .day-summary span")).toHaveText(["Winter Light", "Winter Light"]);
   await page.locator(".today-cell .day-summary").click();
   await expect(page.locator(".day-releases .upcoming-card")).toHaveCount(2);
   await page.keyboard.press("Escape");

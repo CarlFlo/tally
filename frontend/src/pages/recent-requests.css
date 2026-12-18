@@ -1,3 +1,7 @@
+.live-value {
+  border-radius: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
 .request-history {
   color: var(--muted);
   font-size: 12px;

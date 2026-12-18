@@ -34,5 +34,7 @@ func (c *Coordinator) persist(p string, s *state) {
 	_, e := c.db.Exec("INSERT INTO provider_state VALUES(?,?,?,?,?,?) ON CONFLICT(provider) DO UPDATE SET state=excluded.state,failures=excluded.failures,window_start=excluded.window_start,blocked_until=excluded.blocked_until,open_count=excluded.open_count", p, s.mode, s.failures, s.window.Unix(), s.blocked.Unix(), s.opens)
 	if e != nil {
 		slog.Error("persist provider state", "provider", p, "error", e)
+		return
 	}
+	c.statisticsChanged()
 }

@@ -47,14 +47,15 @@ test("Artwork saves private credentials independently and credits stay outside t
     expect(toast.y + toast.height).toBeGreaterThan(960);
     await expect(remove).toHaveCount(0);
     expect((await read()).secrets_configured).toEqual({ tmdb: false, fanart: true });
-    const footer = page.locator("footer");
-    await expect(footer).not.toContainText(/TVmaze/i);
-    await footer.getByRole("button", { name: "Credits" }).click();
+    await expect(page.locator("footer")).toHaveCount(0);
+    const version = page.locator(".page-heading .settings-version");
+    await expect(version).toContainText("Tally v");
+    await version.getByRole("button", { name: "Credits" }).click();
     const credits = page.getByRole("dialog", { name: "Credits" });
     await expect(credits).toContainText("This product uses the TMDB API");
     await expect.poll(() => credits.getByRole("img", { name: "TMDB" }).evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(credits.getByRole("link", { name: "Fanart.tv" })).toBeVisible();
-    await expect(footer.getByRole("link")).toHaveCount(0);
+    await expect(version.getByRole("link")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(credits).toHaveCount(0);
   } finally {

@@ -2,7 +2,8 @@ import { PanelLeft } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
-import { Busy, Dialog } from "../lib";
+import { Busy, Dialog, useApp } from "../lib";
+import { Credits } from "../Credits";
 import { PageHeader } from "../PageHeader";
 import type { SettingsGroup } from "../settingsRoutes";
 import { useBreakpoint } from "../useBreakpoint";
@@ -14,6 +15,7 @@ export function SettingsLayout({ groups, personal, label, children }: {
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const { boot } = useApp();
   const narrow = useBreakpoint("(max-width: 1020px)");
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -38,13 +40,15 @@ export function SettingsLayout({ groups, personal, label, children }: {
 
   return (
     <div className="page settings-page">
-      <PageHeader title={title} leading={narrow && (
-        <button type="button" className="icon-button settings-menu-button"
-          aria-label={t("accessibility.openNavigation")} aria-expanded={open}
-          aria-haspopup="dialog" onClick={() => setOpen(true)}>
-          <PanelLeft size={20} />
-        </button>
-      )} />
+      <PageHeader title={title}
+        description={(!personal || !boot.profile?.is_admin) && <Credits version={boot.version} />}
+        leading={narrow && (
+          <button type="button" className="icon-button settings-menu-button"
+            aria-label={t("accessibility.openNavigation")} aria-expanded={open}
+            aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            <PanelLeft size={20} />
+          </button>
+        )} />
       {narrow ? open && (
         <Dialog drawer className="settings-drawer" title={title} onClose={() => setOpen(false)}>
           {navigation}

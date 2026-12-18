@@ -85,7 +85,7 @@ func liveChanges(r *http.Request, session auth.Session) []liveUpdate {
 	case strings.HasSuffix(path, "/refresh") && strings.HasPrefix(path, "/api/shows/"):
 		return []liveUpdate{update("", "jobs")}
 	case path == "/api/shows" || (strings.HasPrefix(path, "/api/shows/") && r.Method == http.MethodDelete):
-		return profileAndAdmin(profile, []string{"shows", "show", "calendar", "show-actions", "logs"}, "logs")
+		return profileAndAdmin(profile, []string{"shows", "show", "calendar", "show-actions", "logs"}, "logs", "statistics")
 	case strings.HasPrefix(path, "/api/episodes/"):
 		return []liveUpdate{update(profile, "shows", "show", "calendar")}
 	case strings.HasPrefix(path, "/api/inbox"):
@@ -96,6 +96,8 @@ func liveChanges(r *http.Request, session auth.Session) []liveUpdate {
 		return []liveUpdate{update(profile, "sessions")}
 	case strings.HasPrefix(path, "/api/auth/sessions/") || path == "/api/auth/password":
 		return []liveUpdate{update(profile, "bootstrap", "sessions")}
+	case strings.HasPrefix(path, "/api/profiles/") && r.Method == http.MethodDelete:
+		return []liveUpdate{update("", "bootstrap", "statistics")}
 	case path == "/api/profiles" || strings.HasPrefix(path, "/api/profiles/"):
 		return []liveUpdate{update("", "bootstrap")}
 	case path == "/api/torrents/search":

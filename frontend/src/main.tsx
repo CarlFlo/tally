@@ -30,7 +30,6 @@ import { LiveUpdates } from "./LiveUpdates";
 import { Notice, type Toast } from "./Notice";
 import { CalendarPage } from "./pages/Calendar";
 import { CalendarBackdrop } from "./pages/CalendarBackdrop";
-import { Credits } from "./Credits";
 import { AddShow, ShowPage, ShowsPage } from "./pages/Shows";
 import { PasswordGate } from "./PasswordGate";
 import { HeaderAppearance } from "./ProfileAppearance";
@@ -252,14 +251,16 @@ function App() {
               )}
               <LocaleFallbackNotice />
               <main id="main">
-                {boot.preferences.calendar_backdrop && (
-                  <CalendarBackdrop key={boot.profile.id} profile={boot.profile.id} />
-                )}
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     <Route
                       path="/calendar"
-                      element={<CalendarPage onAdd={() => setAdd(true)} />}
+                      element={<>
+                        {boot.preferences.calendar_backdrop && (
+                          <CalendarBackdrop key={boot.profile.id} profile={boot.profile.id} />
+                        )}
+                        <CalendarPage onAdd={() => setAdd(true)} />
+                      </>}
                     />
                     <Route
                       path="/shows"
@@ -320,7 +321,6 @@ function App() {
                   </Routes>
                 </Suspense>
               </main>
-              <Credits version={boot.version} />
             </div>
           </div>
         )}

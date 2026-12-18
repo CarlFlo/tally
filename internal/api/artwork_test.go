@@ -108,7 +108,7 @@ func TestArtworkCredentialChecksAreFreshAndPrivate(t *testing.T) {
 	}
 }
 
-func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
+func TestArtworkProvidersRotateAndFallBackOnDemand(t *testing.T) {
 	s, h, _ := testServer(t, "disabled")
 	_, err := s.DB.Exec(`
 		INSERT INTO shows(id,name) VALUES('one','First');
@@ -124,8 +124,10 @@ func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
 	const fanPoster = "https://assets.fanart.tv/fanart/tv/81189/tvposter/test.jpg"
 	const tmdbPoster = "https://image.tmdb.org/t/p/w500/title.jpg"
 	var offline string
+	var calls []string
 	wantEntity := artworkEntity("First")
 	s.Metadata.Artwork.Control = artworkRequester(func(ctx context.Context, req providers.Request) (providers.Response, error) {
+		calls = append(calls, req.Provider)
 		if _, ok := ctx.Deadline(); !ok || req.TTL < 24*time.Hour || req.Trigger != "image_cache" || !req.NoRetry || req.MaxBytes == 0 {
 			t.Error("unbounded artwork request")
 		}
@@ -164,19 +166,38 @@ func TestArtworkProvidersCombineAndFallBack(t *testing.T) {
 		{"", "0", "landscape.jpg"}, {"", "1", "second.jpg"}, {"tmdb", "0", "second.jpg"}, {"fanart", "0", "landscape.jpg"}, {"both", "0", "last.jpg"},
 	} {
 		offline = tc.offline
+		calls = nil
 		w := request(t, h, "GET", backdropPath+"?start="+tc.start, nil)
 		expect(t, w, 200)
 		var result backdropResult
 		if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil || result.Artwork == nil || !strings.HasSuffix(result.Artwork.URL, tc.want) {
 			t.Fatalf("offline %q, want %s, got %s", offline, tc.want, w.Body)
 		}
-		if offline == "" && (result.Alternate == nil || imageProvider(result.Artwork.URL) == imageProvider(result.Alternate.URL)) {
-			t.Fatal("expected an alternate from the other provider")
-		}
-		for _, image := range []*backdropImage{result.Artwork, result.Alternate} {
-			if image != nil && s.artworkTitle("profile-admin", "image "+image.URL, image.Context) != "First" {
-				t.Fatal("backdrop lost its show title")
+		if offline == "" {
+			wantCalls, fallback := "tmdb,tmdb", "fanart"
+			if tc.start == "1" {
+				wantCalls, fallback = "fanart", "tmdb"
 			}
+			if strings.Join(calls, ",") != wantCalls || result.Fallback != fallback {
+				t.Fatalf("unexpected lookups %v or fallback %q", calls, result.Fallback)
+			}
+			calls = nil
+			w = request(t, h, "GET", backdropPath+"?start="+tc.start+"&fallback="+fallback, nil)
+			expect(t, w, 200)
+			var retry backdropResult
+			if err := json.Unmarshal(w.Body.Bytes(), &retry); err != nil || retry.Artwork == nil || retry.Fallback != "" ||
+				retry.Next != result.Next || imageProvider(result.Artwork.URL) == imageProvider(retry.Artwork.URL) ||
+				s.artworkTitle("profile-admin", "image "+retry.Artwork.URL, retry.Artwork.Context) != "First" {
+				t.Fatalf("incorrect alternate: %s", w.Body)
+			}
+			for _, provider := range calls {
+				if provider != fallback {
+					t.Fatalf("retried failed provider: %v", calls)
+				}
+			}
+		}
+		if s.artworkTitle("profile-admin", "image "+result.Artwork.URL, result.Artwork.Context) != "First" {
+			t.Fatal("backdrop lost its show title")
 		}
 	}
 	if mazeCalls != 1 {

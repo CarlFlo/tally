@@ -1,6 +1,31 @@
 import { expect, test } from "@playwright/test";
 import { selectProfileByName } from "./navigation";
 
+test("statistics update when a separate download check records a request", async ({ page }) => {
+  await selectProfileByName(page, "My profile");
+  await page.goto("/settings/operations/statistics");
+  const total = page.locator(".stat-card strong").first();
+  await expect(total).toBeVisible();
+  const highlights = () => page.locator(".live-value, .request-history li").evaluateAll(
+    nodes => nodes.filter(node => node.getAnimations().length).map(node => node.tagName),
+  );
+  expect(await highlights()).toEqual([]);
+  const before = Number(await total.innerText());
+
+  const response = await page.request.get("/api/torrents/downloads");
+  expect(response.ok()).toBeTruthy();
+  await expect(total).toHaveText(String(before + 1));
+  const latest = page.locator(".request-history li").first();
+  await expect(latest).toContainText("Check download progress");
+  await expect(latest).toContainText("qBittorrent");
+  expect(await highlights()).toEqual(expect.arrayContaining(["SPAN", "LI"]));
+  await expect.poll(highlights).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect((await page.request.get("/api/torrents/downloads")).ok()).toBeTruthy();
+  await expect(total).toHaveText(String(before + 2));
+  expect(await highlights()).toEqual([]);
+});
+
 test("recent requests explain provider work, retries, local results and failures", async ({ page }) => {
   await selectProfileByName(page, "My profile");
   const now = Math.floor(Date.now() / 1000);

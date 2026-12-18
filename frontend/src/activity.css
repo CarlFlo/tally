@@ -193,20 +193,16 @@
 .login-appearance {
   position: absolute;
   top: 22px;
-  right: 24px;
+  inset-inline-end: 24px;
   z-index: 5;
 }
-.login-appearance [role="group"] {
-  display: flex;
-  gap: 3px;
-  padding: 4px;
+.login-appearance .appearance-trigger {
+  margin-inline-start: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
 }
-.login-appearance [aria-pressed="true"] {
+.login-appearance .appearance-trigger[aria-expanded="true"] {
   background: var(--accent-bg);
-  color: var(--accent);
 }
 .login-appearance small {
   display: block;

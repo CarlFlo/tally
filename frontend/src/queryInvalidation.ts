@@ -154,12 +154,15 @@ export function invalidateResources(
   );
 }
 
-export async function revalidateActiveServerData(client: QueryClient) {
+export async function revalidateActiveServerData(client: QueryClient, initialConnection: boolean) {
   await client.invalidateQueries(
     {
       type: "active",
       refetchType: "active",
       predicate: (query) =>
+        // The decorative image is already selected for this visit. Opening
+        // the stream must not repeat its provider lookups on page load.
+        !(initialConnection && query.queryKey[0] === "shows" && query.queryKey[1] === "calendar-backdrop") &&
         !["schedule-preview", "show-search", "show-suggestions"].includes(
           String(query.queryKey[0]),
         ),

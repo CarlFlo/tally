@@ -1,3 +1,6 @@
+.page:has(.has-unsaved-changes) {
+  padding-bottom: 100px;
+}
 .unsaved-changes-bar {
   position: fixed;
   left: 50%;
@@ -39,6 +42,7 @@
 @keyframes unsaved-changes-bar-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .unsaved-changes-bar { animation: none; transition: none; } }
 @media (max-width: 620px) {
+  .page:has(.has-unsaved-changes) { padding-bottom: 132px; }
   .unsaved-changes-bar { bottom: calc(8px + var(--bottom-nav, 0px)); width: calc(100vw - 32px); min-width: 0; max-width: 100%; gap: 7px; flex-wrap: wrap; }
   .unsaved-changes-bar.has-unsaved-changes { max-height: 112px; }
   .unsaved-changes-status { flex-basis: 100%; margin-bottom: 1px; }

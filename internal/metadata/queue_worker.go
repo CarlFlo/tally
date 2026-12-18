@@ -35,7 +35,7 @@ func (s *Service) ProcessNext(ctx context.Context) (processed bool, resultErr er
 	}
 	defer func() {
 		s.changedProfile(profile, "show-actions", "shows", "calendar", "logs")
-		s.changedProfile("", "logs")
+		s.changed("logs", "statistics")
 	}()
 	// A failed commit must not strand the action in 'running' until restart.
 	// Later transaction rollbacks run before this cleanup.

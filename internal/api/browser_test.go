@@ -162,6 +162,8 @@ func TestBrowserServer(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/api/v2/torrents/info":
+			w.Write([]byte("[]"))
 		case "/api/v2/torrents/categories":
 			w.Write([]byte(`{"tally":{"name":"tally","savePath":""}}`))
 		case "/api/v2/torrents/add":

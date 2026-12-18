@@ -9,11 +9,8 @@
   pointer-events: none;
   overflow: clip;
 }
-/* Keep the focal point in view even when the agenda is many screens tall. */
 .calendar-scenery-viewport {
-  position: sticky;
-  top: var(--topbar-height);
-  height: min(100%, 100dvh - var(--topbar-height));
+  height: 100%;
   display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);
@@ -53,10 +50,6 @@
   .calendar-backdrop.ready {
     opacity: 0;
   }
-}
-.calendar-backdrop[data-leaving] {
-  opacity: 0;
-  transition-duration: 280ms;
 }
 @media (max-width: 760px) {
   .calendar-backdrop {
@@ -335,11 +328,17 @@
   color: var(--muted);
 }
 
-/* Let the board take the remaining viewport, growing for busy dates. */
+.app-shell:has(.calendar-page) {
+  height: 100dvh;
+  min-height: 0;
+}
+#main:has(.calendar-page), .calendar-layout, .calendar-section {
+  min-height: 0;
+}
 .page.calendar-page {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--topbar-height) - var(--bottom-nav, 0px));
+  height: 100%;
   padding-block: 18px 12px;
 }
 .calendar-layout {
@@ -368,7 +367,10 @@
   flex: 1;
 }
 .view-month .day-cell {
-  min-height: 90px;
+  position: relative;
+  min-height: 0;
+  container: day / size;
+  padding-block: 4px;
 }
 .calendar-legend .legend {
   flex-wrap: wrap;
@@ -412,7 +414,6 @@
 }
 .compact .day-cell {
   padding: 4px;
-  min-height: 72px;
 }
 .compact .date-line {
   margin-bottom: 3px;
@@ -498,9 +499,7 @@
     gap: 4px;
   }
   .view-month .day-cell {
-    position: relative;
-    min-height: 60px;
-    padding: 6px 2px;
+    padding: 3px 2px;
   }
   .view-month .date-line {
     justify-content: center;
@@ -510,17 +509,103 @@
     width: 23px;
     height: 23px;
   }
-  .day-summary {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    padding-top: 24px;
-    font-size: 12px;
-    font-weight: 650;
-    color: color-mix(in srgb, var(--release-color, var(--accent)) 70%, var(--text));
-    background: linear-gradient(transparent 25%, color-mix(in srgb, var(--release-color, var(--accent)) 13%, transparent));
+}
+.calendar-board > :is(.month-grid, .agenda) {
+  min-height: 0;
+}
+.view-agenda .agenda, .view-week .month-grid {
+  overflow-y: auto;
+}
+.view-month .month-grid {
+  grid-auto-rows: minmax(0, 1fr);
+}
+.view-month .date-line {
+  margin-bottom: 2px;
+}
+.view-month .more-episodes {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  padding: 4px 2px;
+}
+.view-month .day-entries {
+  container-type: normal;
+  gap: 2px;
+}
+.view-month .day-cell:has(.more-episodes) .date-line small {
+  display: none;
+}
+@container day (height < 170px) {
+  .view-month .calendar-episode {
+    padding: 2px 4px;
   }
-  .day-summary:focus-visible {
-    outline-offset: -3px;
+  .view-month .release-body {
+    gap: 0 4px;
   }
+}
+@container day (height < 80px) {
+  .view-month .calendar-episode small {
+    display: none;
+  }
+}
+@container day (height < 136px) {
+  .view-month .day-entries:has(.calendar-episode:nth-child(2)) small {
+    display: none;
+  }
+}
+@container day (height < 190px) {
+  .view-month .day-entries:has(.calendar-episode:nth-child(3)) small {
+    display: none;
+  }
+}
+.day-summary {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 28px 1px 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.day-summary span {
+  padding: 1px 2px;
+  border-radius: 3px;
+  color: color-mix(in srgb, var(--release-color, var(--accent)) 70%, var(--text));
+  background: color-mix(in srgb, var(--release-color, var(--accent)) 15%, transparent);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.view-month .day-cell:has(.day-summary small) .date-line {
+  justify-content: flex-start;
+}
+.day-summary small {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  color: var(--accent);
+}
+.day-summary:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-height: 600px) {
+  .page.calendar-page { padding-block: 4px; }
+  .calendar-toolbar { gap: 4px; margin-bottom: 4px; }
+  .calendar-legend { display: none; }
+  .view-month .day-cell { padding-block: 0; }
+  .calendar-onboarding { margin-top: 4px; padding-block: 4px; }
+  .day-summary { padding-top: 24px; }
+}
+@container day (height < 44px) {
+  .view-month .date-line { justify-content: flex-start; }
+  .view-month .date-line small { display: none; }
+  .day-summary { padding: 2px 1px 0 24px; }
+  .day-summary small { top: 2px; }
+  .day-summary:has(small) { padding-right: 20px; }
 }

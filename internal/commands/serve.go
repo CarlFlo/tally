@@ -48,6 +48,7 @@ func serve(ctx context.Context, c config.Config, db *database.Store, b *backup.S
 	a := auth.New(db, c)
 	hub := live.New()
 	p.OnArtworkChange = func() { hub.Publish("", "artwork-cache") }
+	p.OnStatisticsChange = func() { hub.Publish("", "statistics") }
 	archiveWatcher, watchErr := backup.WatchArchives(b.Path, func() { hub.Publish("", "backups") })
 	if watchErr != nil {
 		slog.Warn("Backup archive watcher unavailable; archive changes require a page reload", "error", watchErr)

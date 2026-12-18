@@ -6,6 +6,12 @@ import (
 	"time"
 )
 
+func (c *Coordinator) statisticsChanged() {
+	if c.OnStatisticsChange != nil {
+		c.OnStatisticsChange()
+	}
+}
+
 func (c *Coordinator) Avoid(provider, trigger, entity, reason string) {
 	c.record(Request{Provider: provider, Trigger: trigger, Entity: entity}, 0, reason, 0, 0)
 }
@@ -59,5 +65,6 @@ func (c *Coordinator) record(r Request, status int, reason string, retry int, d 
 		slog.Error("commit request telemetry", "error", e)
 		return
 	}
+	c.statisticsChanged()
 	slog.Debug("provider request", "provider", r.Provider, "trigger", r.Trigger, "entity", r.Entity, "job_id", r.JobID, "status_code", status, "reason", reason, "retry_count", retry, "duration_ms", d.Milliseconds())
 }

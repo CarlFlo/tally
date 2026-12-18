@@ -341,47 +341,6 @@
 .backup-row > a {
   flex-shrink: 0;
 }
-.login-appearance [role="group"] {
-  position: relative;
-  gap: 0;
-  padding: 4px;
-  border-radius: 24px;
-  isolation: isolate;
-}
-.login-appearance .icon-button {
-  position: relative;
-  width: 36px;
-  height: 32px;
-  border-radius: 20px;
-  z-index: 1;
-}
-.login-appearance [aria-pressed="true"] {
-  background: transparent;
-}
-.appearance-thumb {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 36px;
-  height: 32px;
-  border-radius: 20px;
-  background: var(--accent-bg);
-  transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
-}
-.login-appearance [data-selection="dark"] .appearance-thumb {
-  transform: translateX(36px);
-}
-.login-appearance [data-selection="system"] .appearance-thumb {
-  transform: translateX(72px);
-}
-.login-appearance svg {
-  transition:
-    transform 0.35s ease,
-    color 0.2s;
-}
-.login-appearance [aria-pressed="true"] svg {
-  transform: rotate(-12deg) scale(1.15);
-}
 .add-profile-tile {
   display: flex;
   align-items: center;
@@ -514,8 +473,6 @@
   .inbox-bell svg {
     animation: none !important;
   }
-  .appearance-thumb,
-  .login-appearance svg,
   .add-profile-icon {
     transition: none;
   }
@@ -762,13 +719,6 @@ html:has(.main-shell) {
     font-size: 10px;
     gap: 4px;
     line-height: 1.15;
-  }
-  .footer {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .local-status {
-    margin-inline-end: 0;
   }
 }
 

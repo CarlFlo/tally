@@ -34,6 +34,8 @@ A completed mutation should have one authoritative path that publishes or invali
 
 Publish state changes after the authoritative operation has actually completed. For asynchronous jobs, completion is the meaningful invalidation point, not merely the button click that started the work.
 
+An initial live connection can repeat a fast read that finished just before the stream opened. Count both listing requests and file downloads in browser tests. For decorative content selected once per visit, keep that selection through startup while preserving explicit invalidation and reconnect recovery.
+
 ### Template shared behavior instead of duplicating it
 
 When multiple pages need the same interaction or visual treatment, implement it in one reusable component or shared style and let each page provide only its content and layout-specific options. Do not copy a polished header, toggle, save bar, or navigation guard into individual routes; duplicated implementations drift in dimensions, accessibility, animation, and bug fixes. Before adding a second implementation, search for the existing template and extend it with explicit slots or props. Add coverage that exercises the shared behavior so one change protects every consumer.
@@ -48,7 +50,7 @@ A form value is not saved merely because the UI displays it. Staged forms should
 
 All editable controls and their labels must render from the draft, while persistence and validation compare against the saved snapshot. Binding a staged toggle's `checked`, styling, or on/off text to the saved value makes the control appear unresponsive until Save, even though the draft changed. Regression tests should change the control, verify its visual state immediately, verify the unsaved bar appears, then reload or save to confirm the authoritative state separately.
 
-This avoids the common UX failure where a setting appears active and later reverts when the user navigates away.
+When an immediate control shares a revision with a staged field, submit the saved field value with the switch. Advance the draft’s revision only for that successful write. Test a toggle during an unfinished edit, then save or revert the draft and verify both persisted values.
 
 ### Derived feedback must follow the new state
 

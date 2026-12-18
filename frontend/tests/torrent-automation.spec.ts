@@ -459,9 +459,7 @@ test("experimental torrent automation requires confirmation and saving on Jobs",
       })
       .click();
     await expect(jobsToggle).toBeChecked();
-    const staged = await (await page.request.get("/api/settings/scheduling")).json();
-    expect(!!staged.find((row: any) => row.key === "torrent_automation").enabled).toBe(false);
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
     await expect(page.getByRole("status")).toContainText("Torrent automation enabled");
 
     await page.goto("/settings/maintenance/schedules");
@@ -474,7 +472,7 @@ test("experimental torrent automation requires confirmation and saving on Jobs",
     await expect(linkedSettingsToggle).toBeChecked();
     await linkedSettingsToggle.uncheck();
     await expect(linkedSettingsToggle).not.toBeChecked();
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
     await expect(page.getByRole("status")).toContainText("Torrent automation disabled");
 
     await page.goto("/settings/operations/jobs");

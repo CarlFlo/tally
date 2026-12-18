@@ -17,7 +17,7 @@ const jobs = [
   { key: "backup", Icon: Archive, color: "mint" },
 ];
 
-type Draft = { original: Schedule; schedule: string; enabled: boolean };
+type Draft = { original: Schedule; schedule: string };
 
 export function JobSchedules({ schedules, preview }: { schedules: Schedule[]; preview: string }) {
   const { t } = useTranslation();
@@ -27,32 +27,44 @@ export function JobSchedules({ schedules, preview }: { schedules: Schedule[]; pr
   const [draft, setDraft] = useState<Draft>();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState<Error>();
-  const [confirmation, setConfirmation] = useState<Draft>();
+  const [confirmation, setConfirmation] = useState<Schedule>();
+  const [pendingToggle, setPendingToggle] = useState<{ key: string; enabled: boolean }>();
   const timezone = schedules.find(job => job.preview)?.preview?.timezone;
   useUnsavedChangesWarning(!!draft, busy === "save", t("common.unsavedNavigation"));
 
   function edit(next?: Draft) {
     setError(undefined);
-    setDraft(next && (next.schedule !== next.original.schedule || next.enabled !== !!next.original.enabled)
+    setDraft(next && next.schedule !== next.original.schedule
       ? next : undefined);
   }
 
-  async function save({ original, schedule, enabled }: Draft) {
-    setBusy("save");
+  async function save(original: Schedule, change: { schedule: string } | { enabled: boolean }) {
+    const schedule = "schedule" in change ? change.schedule : original.schedule;
+    const toggle = "enabled" in change ? change.enabled : undefined;
+    const enabled = toggle ?? !!original.enabled;
+    setBusy(toggle === undefined ? "save" : "toggle");
+    if (toggle !== undefined) setPendingToggle({ key: original.key, enabled });
     setError(undefined);
     try {
-      await api("/settings/scheduling", "PUT", {
+      const saved = await api<{ revision: number }>("/settings/scheduling", "PUT", {
         key: original.key, schedule, enabled, revision: original.revision,
       });
       await invalidateResources(cache, ["jobs", "schedules"]);
-      edit();
-      notify(enabled !== !!original.enabled
+      if (toggle === undefined) {
+        edit();
+      } else if (draft?.original.key === original.key && saved.revision === original.revision + 1) {
+        // Only advance the draft past our own write, never a concurrent edit.
+        setDraft({ ...draft, original: { ...original, enabled, revision: saved.revision } });
+      }
+      notify(toggle !== undefined
         ? t(enabled ? "schedule.enabled" : "schedule.disabled", { name: jobName(original.key) })
         : t("schedule.saved"));
     } catch (e) {
-      setError(e as Error);
+      if (toggle === undefined) setError(e as Error);
+      else notify((e as Error).message, true);
       await invalidateResources(cache, ["jobs"]);
     } finally {
+      setPendingToggle(undefined);
       setBusy("");
     }
   }
@@ -79,10 +91,11 @@ export function JobSchedules({ schedules, preview }: { schedules: Schedule[]; pr
           if (!job) return null;
           const name = jobName(key);
           const editing = draft?.original.key === key;
-          const values = editing ? draft : { original: job, schedule: job.schedule, enabled: !!job.enabled };
+          const values = editing ? draft : { original: job, schedule: job.schedule };
           const open = expanded === key;
           const simulated = key === "metadata" && preview !== "normal" && !editing;
-          const enabled = simulated ? preview !== "disabled" : values.enabled;
+          const enabled = simulated ? preview !== "disabled" :
+            pendingToggle?.key === key ? pendingToggle.enabled : !!job.enabled;
           const paused = simulated ? preview === "paused" : !!job.paused;
           const failed = simulated ? preview === "failed" : job.last_status === "failed";
           const locked = !!busy || simulated || (!!draft && !editing);
@@ -107,14 +120,14 @@ export function JobSchedules({ schedules, preview }: { schedules: Schedule[]; pr
                   )}</small>
                 </div>
                 <label className={`job-schedule-toggle${enabled ? " is-scheduled" : ""}`}>
-                  <input type="checkbox" checked={enabled} disabled={locked}
+                  <input type="checkbox" checked={enabled} disabled={!!busy || simulated}
                     aria-label={t("jobs.toggleSchedule", { name })}
                     onChange={event => {
-                      const next = { ...values, enabled: event.target.checked };
-                      if (next.enabled && !values.original.enabled && isExperimentalJob(key)) {
-                        setConfirmation(next);
+                      const checked = event.target.checked;
+                      if (checked && isExperimentalJob(key)) {
+                        setConfirmation(values.original);
                       } else {
-                        edit(next);
+                        void save(values.original, { enabled: checked });
                       }
                     }} />
                   <span>{enabled ? t("jobs.scheduled") : t("jobs.off")}</span>
@@ -145,15 +158,15 @@ export function JobSchedules({ schedules, preview }: { schedules: Schedule[]; pr
         })}
       </div>
       {confirmation && <ExperimentalJobConfirmation
-        jobKey={confirmation.original.key}
+        jobKey={confirmation.key}
         onClose={() => setConfirmation(undefined)}
-        onConfirm={async () => { edit(confirmation); }}
+        onConfirm={() => save(confirmation, { enabled: true })}
       />}
       <UnsavedChangesBar
         hasChanges={!!draft}
         busy={!!busy}
         onRevert={() => edit()}
-        onSave={() => draft && void save(draft)}
+        onSave={() => draft && void save(draft.original, { schedule: draft.schedule })}
         statusLabel={t("common.unsavedChanges")}
         revertLabel={t("common.revertChanges")}
         saveLabel={t("common.saveChanges")}

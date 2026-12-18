@@ -35,7 +35,9 @@ func (s *Service) runMetadata(ctx context.Context, trigger, show string) (result
 		if e != nil {
 			result.Skipped++
 			err = e
-			_, _ = s.DB.ExecContext(ctx, "UPDATE shows SET next_check_at=? WHERE id=?", time.Now().Add(time.Hour).Unix(), row["id"])
+			if _, updateErr := s.DB.ExecContext(ctx, "UPDATE shows SET next_check_at=? WHERE id=?", time.Now().Add(time.Hour).Unix(), row["id"]); updateErr == nil {
+				s.changed("statistics")
+			}
 			continue
 		}
 		result.Processed++

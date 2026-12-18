@@ -18,6 +18,19 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("a failed Jobs switch restores the saved value without creating a draft", async ({ page }) => {
+  await page.goto("/settings/operations/jobs");
+  const toggle = page.getByLabel("Run Maintenance automatically");
+  const enabled = await toggle.isChecked();
+  await page.route("**/api/settings/scheduling", route =>
+    route.fulfill({ status: 409, json: { error: "Schedule changed elsewhere" } }));
+  await toggle.click();
+  await expect(page.locator(".toast")).toContainText("Schedule changed elsewhere");
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toBeChecked({ checked: enabled });
+  await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
+});
+
 test("mobile navigation stays reachable across views and preserves the header", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/calendar");
@@ -31,8 +44,11 @@ test("mobile navigation stays reachable across views and preserves the header", 
     const box = (await nav.boundingBox())!;
     expect(box.y + box.height).toBe(844);
     await expect(page.locator(".topbar-right")).toBeInViewport();
-    await expect(page.locator(".credits-link")).toBeInViewport({ ratio: 1 });
-    expect((await page.locator(".credits-link").boundingBox())!.y).toBeLessThan(box.y);
+    await expect(page.locator("footer")).toHaveCount(0);
+    if (name === "Calendar") {
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.locator(".calendar-board")).toBeInViewport({ ratio: 1 });
+    }
   }
   await page.setViewportSize({ width: 1400, height: 844 });
   expect((await nav.boundingBox())!.y).toBeLessThan(64);
@@ -165,9 +181,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   ).profiles.some((profile: any) => profile.id === profileFixture.id);
   expect(profileStillExists).toBe(false);
   await expect(page.locator(".topbar").getByRole("link")).toHaveCount(5);
-  await expect(page.locator(".footer")).toContainText(
-    /Tally v/,
-  );
+  await expect(page.locator("footer")).toHaveCount(0);
   await expect(
     page
       .locator(".topbar")
@@ -211,10 +225,13 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   ).find((job: any) => job.key === "metadata");
   await editor.getByLabel("Cron expression").fill("20 * * * *");
   await editor.getByLabel("Run Metadata sync automatically").setChecked(!stored.enabled);
+  await expect(page.getByRole("status")).toContainText(
+    stored.enabled ? "Metadata sync disabled" : "Metadata sync enabled",
+  );
   const stagedSchedule = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
-  expect(!!stagedSchedule.enabled).toBe(!!stored.enabled);
+  expect(!!stagedSchedule.enabled).toBe(!stored.enabled);
   expect(stagedSchedule.schedule).toBe(stored.schedule);
   await expect(
     page.getByRole("button", { name: "Save changes", exact: true }),
@@ -264,9 +281,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     .locator(".unsaved-changes-bar.has-unsaved-changes")
     .getByRole("button", { name: "Save changes", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    stored.enabled ? "Metadata sync disabled" : "Metadata sync enabled",
-  );
+  await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
   await page.reload();
   await editor.getByRole("button", { name: "Edit schedule" }).click();
   await expect(editor.getByLabel("Cron expression")).toHaveValue("20 * * * *");

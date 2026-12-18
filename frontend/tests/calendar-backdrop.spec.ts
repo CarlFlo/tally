@@ -110,7 +110,7 @@ test("calendar artwork saves independently and covers the main area without dist
     await page.getByRole("button", { name: "Previous period" }).click();
     await page.setViewportSize({ width: 1100, height: 500 });
     await page.evaluate(() => window.scrollTo({ top: 160, behavior: "instant" }));
-    expect(await page.evaluate(() => window.scrollY)).toBe(160);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const header = (await page.locator(".topbar").boundingBox())!;
     const scrolled = (await image.boundingBox())!;
     expect(scrolled.y).toBe(header.height);
@@ -164,8 +164,8 @@ test("artwork rotates on reload and return to Calendar, staying put between peri
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-last-fade", "0.18");
   await openProfile(page);
-  await expect(root).toHaveAttribute("data-last-fade", "0");
-  await expect(image).toHaveCount(0);
+  expect(await image.count()).toBe(0);
+  await expect(root).toHaveAttribute("data-last-fade", "0.18");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator('#main-navigation a[href="/calendar"]').click();
   await expect(image).toHaveAttribute("src", /3\.jpg$/);
@@ -201,8 +201,14 @@ test("a missing primary background tries one validated alternate from the other 
   const png = await landscape(page);
   const primary = { ...artwork, url: "https://image.tmdb.org/t/p/original/one.jpg", context: "primary-context" };
   const alternate = { ...artwork, url: "https://assets.fanart.tv/fanart/tv/1/showbackground/two.jpg", context: "alternate-context" };
-  await page.route("**/api/calendar/backdrop*", route =>
-    route.fulfill({ json: { artwork: primary, alternate, next: 1 } }));
+  const lookups: string[] = [];
+  await page.route("**/api/calendar/backdrop*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    lookups.push(params.toString());
+    return route.fulfill({ json: params.has("fallback")
+      ? { artwork: alternate, next: 3 }
+      : { artwork: primary, fallback: "fanart", next: 3 } });
+  });
   const requests: { url: string; context: string | null }[] = [];
   await page.route("**/api/images?*", route => {
     const params = new URL(route.request().url()).searchParams;
@@ -216,6 +222,7 @@ test("a missing primary background tries one validated alternate from the other 
   await page.goto("/calendar");
   await expect(page.locator(".calendar-backdrop.ready")).toHaveAttribute("src", /two\.jpg&artwork_context=alternate-context$/);
   expect(requests).toEqual([primary, alternate].map(({ url, context }) => ({ url, context })));
+  expect(lookups).toEqual(["start=0", "start=2&fallback=fanart"]);
 });
 
 test("missing, broken or substituted artwork leaves the calendar unchanged", async ({ page }) => {

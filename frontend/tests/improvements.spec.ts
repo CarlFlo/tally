@@ -630,13 +630,14 @@ test("settings categories persist connections, schedules, debug previews and sta
   await schedule
     .getByRole("checkbox", { name: "Run Maintenance automatically" })
     .setChecked(!Boolean(maintenanceStored.enabled));
+  await expect(page.getByRole("status")).toContainText(
+    maintenanceStored.enabled ? "Maintenance disabled" : "Maintenance enabled",
+  );
   await page
     .locator(".unsaved-changes-bar.has-unsaved-changes")
     .getByRole("button", { name: "Save changes", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    maintenanceStored.enabled ? "Maintenance disabled" : "Maintenance enabled",
-  );
+  await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
   await page.reload();
   await schedule.getByRole("button", { name: "Edit schedule" }).click();
   await expect(

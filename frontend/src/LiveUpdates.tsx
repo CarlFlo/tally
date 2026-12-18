@@ -23,6 +23,7 @@ export function LiveUpdates({ enabled }: { enabled: boolean }) {
     // Revalidate once the initial stream is established as well as after
     // reconnects, so changes made while the connection was opening cannot be lost.
     let needsRecovery = true;
+    let initialConnection = true;
     let hiddenAt = 0;
 
     const apply = (changes: Change[]) => {
@@ -40,6 +41,7 @@ export function LiveUpdates({ enabled }: { enabled: boolean }) {
 
     const stream = new EventSource("/api/events");
     stream.onerror = () => {
+      initialConnection = false;
       needsRecovery = true;
     };
     stream.onmessage = (event) => {
@@ -58,7 +60,8 @@ export function LiveUpdates({ enabled }: { enabled: boolean }) {
       const missed = [...hiddenChanges.current.values()];
       hiddenChanges.current.clear();
       if (missed.length) void invalidateChanges(cache, missed);
-      if (needsRecovery) void revalidateActiveServerData(cache);
+      if (needsRecovery) void revalidateActiveServerData(cache, initialConnection);
+      initialConnection = false;
       needsRecovery = false;
     };
     stream.onopen = recover;

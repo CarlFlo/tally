@@ -7,10 +7,10 @@ export function Credits({ version }: { version: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <footer className="footer">
-        <span className="local-status"><span className="status-dot" />Tally v{version}</span>
+      <small className="settings-version">
+        Tally v{version}
         <button className="credits-link" onClick={() => setOpen(true)}>{t("footer.credits")}</button>
-      </footer>
+      </small>
       {open && (
         <Dialog title={t("footer.credits")} onClose={() => setOpen(false)} className="credits">
           <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">

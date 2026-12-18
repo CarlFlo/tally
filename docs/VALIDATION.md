@@ -40,9 +40,11 @@ External-service protocol tests use local fixtures or in-memory requesters. Vali
 
 Run the production frontend build and the focused browser tests. Run the full Playwright suite before finalizing a branch that changes shared navigation, dialogs, state management, localization, live updates, settings, or reusable components.
 
-For appearance changes, verify that the header and Account agree after a save, preserve profile drafts and leave the login theme alone. Check persistence after reload, failed saves, keyboard dismissal and the bounds of all three header menus on narrow screens.
+For appearance changes, verify that the header and Account agree after a save, preserve profile drafts and leave the login theme alone. Check persistence after reload, failed saves, keyboard dismissal and the bounds of all three header menus on narrow screens. On login, check that the options start closed, fit on a narrow phone, dismiss with Escape or an outside click, and show the saved browser theme after reload.
 
-For Statistics, check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
+For Statistics, keep the page open while another request contacts a provider. Verify that the total and recent history update together without a reload. Check that highlights fade and stay off on initial load and with reduced motion.
+
+Check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
 
 For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation. In the details overlay, verify that the action stays clear of genre tags and keeps its position when toggled on desktop and phone layouts.
 
@@ -52,11 +54,11 @@ For loading changes, delay results and artwork independently. Check the search f
 
 For Calendar, verify four-, five- and six-week months, custom week starts and reuse of the prefetched range. Empty periods should check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
 
-Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, daily release dialogs, upcoming groups, keyboard and pointer previews, and mobile and tablet widths. Check board bounds with and without the upcoming panel, compact mode persistence, drawer dismissal and focus return. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
+Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, daily release dialogs, upcoming groups, keyboard and pointer previews, and mobile and tablet widths. Check that phone Month shows titles, busy dates open fully and the page cannot scroll in either direction. Check board bounds with and without the upcoming panel, compact mode persistence, drawer dismissal and focus return. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
 
-For Calendar artwork, verify the default-on setting, saved opt-out under Account → Interface, profile isolation, bounded provider lookups and no artwork requests while disabled. Use local fixtures for failed downloads, mismatched dimensions, missing art, theme contrast and rotation on reload and return visits. Period changes must keep the same image.
+For Calendar artwork, verify the default-on setting, saved opt-out under Account → Interface, profile isolation, bounded provider lookups and no artwork requests while disabled. Verify that a successful first choice skips the other catalogue and that a failed file tries the other source once at the same position. Use local fixtures for failed downloads, mismatched dimensions, missing art, theme contrast and rotation on reload and return visits. Period changes must keep the same image.
 
-Check that artwork fades in and out, respects reduced motion, stays centered while scrolling and blends into wide margins without upscaling. Verify navigation to Interface with a dirty profile form and confirm the tab and header reflect the same saved theme.
+Check that artwork fades in, disappears immediately on navigation, respects reduced motion, stays centered and blends into wide margins without upscaling. Verify navigation to Interface with a dirty profile form and confirm the tab and header reflect the same saved theme.
 
 Use local artwork fixtures to check exact TVDB and IMDb matching, provider-specific headers, mixed results, partial outages, CDN restrictions, a failed primary file and the final poster fallback. Verify that only administrators can configure sources. Check secret preservation, redaction, explicit removal, stale revisions and the Credits dialog.
 
@@ -68,7 +70,7 @@ When the bug depends on navigation or lifecycle, keep the same browser document 
 
 Check the single Settings entry in the administrator's profile menu. Open every account and settings route directly and check that its section heading matches the active link. Verify legacy redirects, the desktop sidebar, drawer dismissal, focus return, resize and navigation with a dirty form. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft. Check that artwork resets are independent and reversible until saved, and that toasts clear the mobile navigation and save bar.
 
-On Jobs, verify the old Schedules links redirect, the initial view reuses saved previews, and a preset or custom cron draft can be reverted or saved with its enabled state. Check server and profile time zones, manual runs, history filters, and the experimental confirmation.
+On Jobs, verify the old Schedules links redirect, the initial view reuses saved previews, and a preset or custom cron draft can be reverted or saved independently. Check that switches save immediately without opening the save bar or committing a cron draft, including after experimental confirmation. Verify the saved switch after reload and rollback on failure. Check server and profile time zones, manual runs, history filters, and the experimental confirmation.
 
 ### Backend behavior
 

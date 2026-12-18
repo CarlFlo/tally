@@ -25,7 +25,7 @@ Use the header on desktop or the bottom bar on mobile to move between Calendar, 
 
 In **Profile** and **Settings**, choose a section on the left. On smaller screens, open the sidebar with the button beside the page title.
 
-In Calendar, toggle **On the horizon** to give the grid more room or see upcoming episodes. **Compact calendar** reduces spacing in Month and Week. The browser remembers these desktop choices for each profile. On phones, tap an episode count in Month to see the day's releases.
+In Calendar, toggle **On the horizon** to give the grid more room or see upcoming episodes. **Compact calendar** reduces spacing in Month and Week. The browser remembers these desktop choices for each profile. Month fits the screen. On phones, tap a day’s show titles to see all its releases.
 
 In My shows, switch between the poster grid and a list, or sort by title or premiere date. Downloads can be filtered by status and sorted by date or progress.
 
@@ -72,7 +72,7 @@ To remove a saved credential, select **Reset** next to that provider's **Test co
 - Use the **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 - Use a **project API key** from [Fanart.tv](https://fanart.tv/get-an-api-key/).
 
-Tally combines matching backgrounds from both services. Posters use TMDB first, then Fanart.tv. TVmaze provides fallback artwork when no preferred source is available. You can use Tally without adding keys. These credentials apply to every profile and are included in database backups. Leave a saved field blank to keep it or use its clear checkbox to remove it.
+Calendar alternates between configured artwork services on successive passes through your shows. It checks the second service only if the first has no suitable background or the image fails to load. Posters use TMDB first, then Fanart.tv. TVmaze provides fallback artwork when no preferred source is available. You can use Tally without adding keys. These credentials apply to every profile and are included in database backups. Leave a saved field blank to keep it or use its clear checkbox to remove it.
 
 Select **Test credentials** beside either field to check it without saving. Leave the field blank to test its saved value. A failed connection may prevent verification even when the credential is valid.
 
@@ -88,7 +88,7 @@ Tally works without torrent integrations. When wanted, configure them under **Se
 
 ### Background jobs
 
-Open **Settings → Operations → Jobs** to change a schedule, run a job or review recent runs. Choose a preset or enter a five-field cron expression, then select **Save changes**. Schedules use server time. Previews show your local time.
+Open **Settings → Operations → Jobs** to change a schedule, run a job or review recent runs. Switching a job on or off saves immediately. To change its timing, choose a preset or enter a five-field cron expression, then select **Save changes**. Schedules use server time. Previews show your local time.
 
 | Job | Default | What runs |
 | --- | --- | --- |

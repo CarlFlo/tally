@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { displayLocale } from "../dateFormatting";
 import { dateLabel, Empty } from "../lib";
@@ -78,6 +78,24 @@ function requestOutcome(row: ProviderRequest) {
 export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
   const { t, i18n } = useTranslation();
   const [issuesOnly, setIssuesOnly] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const newest = requests[0]?.id ?? 0;
+  const previous = useRef(newest);
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = newest;
+    if (!list.current || newest <= last || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // History is newest first. Expanding the limit or changing the filter
+    // should never draw attention to old entries.
+    for (const row of list.current.children) {
+      if (Number(row.getAttribute("data-request-id")) <= last) break;
+      row.animate([
+        { backgroundColor: "color-mix(in srgb, var(--accent) 15%, transparent)",
+          boxShadow: "inset 3px 0 var(--accent)", offset: 0.15 },
+        { backgroundColor: "transparent", boxShadow: "inset 3px 0 transparent" },
+      ], { duration: 1600, easing: "ease-out" });
+    }
+  }, [newest]);
   if (!requests.length) {
     return (
       <div className="panel">
@@ -109,7 +127,7 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
       outcome.local && t("statistics.local"),
     ].filter(Boolean).join(" · ");
     return (
-      <li key={row.id}>
+      <li key={row.id} data-request-id={row.id}>
         <div>
           <strong>{showFirst ? show : action}</strong>
           <span>{providerName(row.provider, t)}{subtitle && ` · ${subtitle}`}</span>
@@ -133,7 +151,7 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
           {t("statistics.issuesOnly")}
         </label>
       </div>
-      {rows.some(Boolean) ? <ul>{rows}</ul> : <p role="status">{t("statistics.noIssues")}</p>}
+      {rows.some(Boolean) ? <ul ref={list}>{rows}</ul> : <p role="status">{t("statistics.noIssues")}</p>}
     </section>
   );
 }
