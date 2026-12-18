@@ -1,4 +1,3 @@
-import { PageHeader } from "../PageHeader";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,7 +31,6 @@ import {
   TorrentResultInspection,
   type TorrentInspectionResult,
 } from "../TorrentResultInspection";
-import { TorrentTabs } from "./TorrentTabs";
 import "../torrent-selection.css";
 
 type Result = TorrentInspectionResult & {
@@ -336,13 +334,7 @@ export function SearchPage() {
     }
   }
   return (
-    <div className="page">
-      <PageHeader
-        title={t("search.title")}
-        eyebrow={t("search.eyebrow")}
-        description={t("search.description")}
-      />
-      <TorrentTabs />
+    <>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -707,6 +699,6 @@ export function SearchPage() {
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

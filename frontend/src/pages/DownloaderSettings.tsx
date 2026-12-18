@@ -1,8 +1,9 @@
+import { ConnectionActions } from "./ConnectionActions";
 import { ConnectionInput } from "../ConnectionInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLatestRequest } from "../useLatestRequest";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Plug, Trash2 } from "lucide-react";
+import { CheckCircle2, Plug } from "lucide-react";
 import { api, Busy, ErrorState, useApp, useLocal, type Boot } from "../lib";
 import { invalidateResources } from "../queryInvalidation";
 import { useTranslation } from "react-i18next";
@@ -90,12 +91,7 @@ export function DownloaderSettings() {
   const featureEnabled = enabled ?? feature.data.data.enabled;
 
   return (
-    <div className="integration-settings">
-      <div className="section-heading settings-group-heading">
-        <div>
-          <h2>{t("settings.torrentClient")}</h2>
-        </div>
-      </div>
+    <div className="settings-card-list">
       <section className="panel settings-card feature-toggle-setting">
         <label className="toggle-setting">
           <input
@@ -111,7 +107,7 @@ export function DownloaderSettings() {
       <section className="panel settings-card client-settings">
         <h3>
           <Plug size={19} />
-          {t("downloader.title")}
+          {t("downloader.connection")}
         </h3>
         <p className="muted">
           {t("downloader.description")}
@@ -298,38 +294,21 @@ function ClientForm({
 {t("downloader.noClientHelp")}
           </p>
         )}
-        <div className="client-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={!adapter}
-            onClick={() => run("test")}
-          >
-            {busy === "test" ? <Busy /> : <Plug size={17} />}{t("connection.test")}
-          </button>
-          {definition?.fields.some(
-            (field) =>
-              field.secret &&
-              adapter === savedSettings.adapter &&
-              savedSettings.secrets_configured[field.key],
-          ) && (
-            <button
-              type="button"
-              className="button danger"
-              onClick={() => {
-                setChanged(true);
-                setAdapter("");
-                setFields({});
-                setTouched({});
-                setCleared({});
-                setFeedback(null);
-              }}
-            >
-              <Trash2 size={17} />
-              {t("common.reset")}
-            </button>
-          )}
-        </div>
+        <ConnectionActions
+          testing={busy === "test"}
+          disabled={!adapter}
+          onTest={() => run("test")}
+          onReset={adapter === savedSettings.adapter && definition?.fields.some(
+            field => field.secret && savedSettings.secrets_configured[field.key],
+          ) ? () => {
+            setChanged(true);
+            setAdapter("");
+            setFields({});
+            setTouched({});
+            setCleared({});
+            setFeedback(null);
+          } : undefined}
+        />
       </fieldset>
       {feedback && (
         <div

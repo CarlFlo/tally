@@ -3,7 +3,6 @@ import { Activity, Database, Globe, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { displayLocale } from "../dateFormatting";
 import { api, Busy, dateLabel, Empty, ErrorState, useApp } from "../lib";
-import { PageHeader } from "../PageHeader";
 import { queryKeys } from "../queryKeys";
 import { useProfilePreference } from "../useProfilePreference";
 import { providerName, RecentRequests, type ProviderRequest } from "./RecentRequests";
@@ -79,9 +78,8 @@ export function StatisticsPage() {
   }
 
   const { data } = stats;
-  const heading = <PageHeader as="h2" title={t("statistics.title")} />;
   const error = stats.error && <ErrorState error={stats.error} retry={() => void stats.refetch()} />;
-  if (!data) return <>{heading}{error || <Busy />}</>;
+  if (!data) return error || <Busy />;
 
   const totals = { requests: 0, avoided: 0, cacheHits: 0, failures: 0 };
   for (const provider of data.summary) {
@@ -94,7 +92,6 @@ export function StatisticsPage() {
   const max = Math.max(1, ...days.map((d) => d.requests + d.avoided));
   return (
     <>
-      {heading}
       {error}
       <div className="stats-grid">
         {[
@@ -172,7 +169,7 @@ export function StatisticsPage() {
         </div>
       </section>
       <div className="section-heading run-heading">
-        <h2>{t("statistics.providers")}</h2>
+        <h3>{t("statistics.providers")}</h3>
         <span className="muted small-text">{t("statistics.shared")}</span>
       </div>
       <div className="panel table-scroll">
@@ -229,7 +226,7 @@ export function StatisticsPage() {
         )}
       </div>
       <div className="section-heading run-heading">
-        <h2>{t("statistics.recent")}</h2>
+        <h3>{t("statistics.recent")}</h3>
         {limitControl("request_limit", t("statistics.recentRows"), requestLimit)}
       </div>
       <RecentRequests requests={data.requests} />

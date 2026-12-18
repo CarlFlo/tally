@@ -9,7 +9,17 @@ import (
 	"github.com/CarlFlo/tally/internal/config"
 )
 
+type jobIDKey struct{}
+
+// WithJobID links provider telemetry to a job across provider adapters.
+func WithJobID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, jobIDKey{}, id)
+}
+
 func (c *Coordinator) Do(ctx context.Context, r Request) (Response, error) {
+	if r.JobID == "" {
+		r.JobID, _ = ctx.Value(jobIDKey{}).(string)
+	}
 	if !c.begin() {
 		return Response{}, context.Canceled
 	}

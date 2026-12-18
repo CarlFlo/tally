@@ -68,7 +68,6 @@ export function ProfilePreferences() {
           {t("settings.yourProfile")}
           {!!boot.profile!.is_admin && <> · {t("settings.adminAccount")}</>}
         </h3>
-        <p className="muted">{t("settings.profileHelp")}</p>
         <form onSubmit={saveProfile}>
           <div className="profile-editor">
             <Avatar
@@ -202,7 +201,6 @@ export function ProfilePreferences() {
       </section>
       <section className="panel settings-card">
         <h3>{t("settings.comfort")}</h3>
-        <p className="muted">{t("settings.comfortHelp")}</p>
         <label>
           {t("settings.timezone")}
           <input

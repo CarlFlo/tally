@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openProfileMenu, selectProfileByName } from "./navigation";
+import { openJobs, openProfileMenu, selectProfileByName } from "./navigation";
 const headers = { "X-Tally-CSRF": "1" };
 
 test.beforeEach(async ({ page }) => {
@@ -18,46 +18,25 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("mobile navigation toggles above the header without crowding the breadcrumb", async ({
-  page,
-}) => {
+test("mobile navigation stays reachable across views and preserves the header", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/calendar");
-
-  const sidebar = page.locator(".sidebar");
-  const topbar = page.locator(".topbar");
-  const breadcrumb = page.locator(".topbar-breadcrumb");
-  const openNavigation = page.getByRole("button", { name: "Open navigation" });
-
-  await expect(openNavigation).toBeVisible();
-  await expect(openNavigation).toHaveAttribute("aria-expanded", "false");
-  await expect(sidebar).toBeHidden();
-
-  const buttonBox = await openNavigation.boundingBox();
-  const breadcrumbBox = await breadcrumb.boundingBox();
-  expect(buttonBox).not.toBeNull();
-  expect(breadcrumbBox).not.toBeNull();
-  expect(breadcrumbBox!.x).toBeGreaterThan(buttonBox!.x + buttonBox!.width);
-
-  await openNavigation.click();
-
-  const closeNavigation = page.getByRole("button", { name: "Close navigation" });
-  await expect(closeNavigation).toHaveAttribute("aria-expanded", "true");
-  await expect(sidebar).toBeVisible();
-  const stacking = await Promise.all([
-    sidebar.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-    topbar.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-    closeNavigation.evaluate((element) => Number(getComputedStyle(element).zIndex)),
-  ]);
-  expect(stacking[0]).toBeGreaterThan(stacking[1]);
-  expect(stacking[2]).toBeGreaterThan(stacking[0]);
-
-  await closeNavigation.click();
-  await expect(page.getByRole("button", { name: "Open navigation" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
-  await expect(sidebar).toBeHidden();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  for (const name of ["My shows", "Calendar"]) {
+    const link = nav.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const box = (await nav.boundingBox())!;
+    expect(box.y + box.height).toBe(844);
+    await expect(page.locator(".topbar-right")).toBeInViewport();
+    await expect(page.locator(".credits-link")).toBeInViewport({ ratio: 1 });
+    expect((await page.locator(".credits-link").boundingBox())!.y).toBeLessThan(box.y);
+  }
+  await page.setViewportSize({ width: 1400, height: 844 });
+  expect((await nav.boundingBox())!.y).toBeLessThan(64);
+  await expect(nav.locator('a[aria-current="page"]')).toBeVisible();
 });
 
 test("header appearance and Account share the saved theme without saving profile drafts", async ({ page }) => {
@@ -68,7 +47,7 @@ test("header appearance and Account share the saved theme without saving profile
   const account = page.getByRole("main").getByRole("group", { name: "Appearance" });
   const root = page.locator("html");
   try {
-    await page.goto("/account");
+    await page.goto("/account/preferences");
     const name = page.getByRole("textbox", { name: "Display name" });
     await name.fill("Uncommitted draft");
     await trigger.press("Enter");
@@ -154,7 +133,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   });
   expect(profileResponse.ok()).toBe(true);
   const profileFixture = await profileResponse.json();
-  await page.goto("/admin/access/profiles");
+  await page.goto("/settings/administration/profiles");
   const profileDelete = page.getByRole("button", {
     name: "Delete Delete style fixture",
     exact: true,
@@ -170,7 +149,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     page.getByRole("dialog", { name: "Delete Delete style fixture?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/access\/profiles$/);
+  await expect(page).toHaveURL(/\/settings\/administration\/profiles$/);
   await expect(page.locator(".profile-settings-list")).not.toContainText(
     "Delete style fixture",
   );
@@ -185,25 +164,23 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     await (await page.request.get("/api/bootstrap")).json()
   ).profiles.some((profile: any) => profile.id === profileFixture.id);
   expect(profileStillExists).toBe(false);
-  await expect(page.locator(".sidebar").getByRole("link")).toHaveCount(5);
+  await expect(page.locator(".topbar").getByRole("link")).toHaveCount(5);
   await expect(page.locator(".footer")).toContainText(
-    "Tally · Your little TV universe",
+    /Tally v/,
   );
   await expect(
     page
       .locator(".topbar")
       .getByRole("button", { name: "Add show", exact: true }),
   ).toHaveCount(0);
-  await openProfileMenu(page);
-  await page.getByRole("link", { name: "System", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await openJobs(page);
   await expect(
-    page.getByRole("navigation", { name: "Operations sections" }),
+    page.getByRole("navigation", { name: "Deployment settings" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/statistics$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/statistics$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/admin\/operations\/jobs$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/jobs$/);
   await openProfileMenu(page);
   await page.keyboard.press("Escape");
   await expect(
@@ -215,22 +192,25 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     headers,
     data: { timezone: "America/New_York", time_format: "24h" },
   });
-  await page.goto("/admin/configuration/schedules");
+  await page.goto("/settings/maintenance/schedules");
   const editor = page
-    .locator(".schedule-editor")
+    .locator(".job-card")
     .filter({
       has: page.getByRole("heading", { name: "Metadata sync", exact: true }),
     });
+  await expect(page).toHaveURL("/settings/operations/jobs");
+  await expect(editor).toContainText("TVmaze");
+  await editor.getByRole("button", { name: "Edit schedule" }).click();
   const deploymentSettings = await (await page.request.get("/api/settings")).json();
   await expect(page.getByText(
-    `Cron schedules use the server timezone: ${deploymentSettings.timezone}.`,
+    `Schedules use server time (${deploymentSettings.timezone}). Run times appear in your time zone.`,
     { exact: true },
   )).toBeVisible();
   const stored = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
   await editor.getByLabel("Cron expression").fill("20 * * * *");
-  await editor.getByLabel("Run automatically").setChecked(!stored.enabled);
+  await editor.getByLabel("Run Metadata sync automatically").setChecked(!stored.enabled);
   const stagedSchedule = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
@@ -254,7 +234,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(previewPanel.getByText("Cron expression", { exact: true })).toHaveCount(0);
   await expect(previewPanel.getByText("Timezone", { exact: true })).toHaveCount(0);
   await expect(previewPanel).toContainText("Description");
-  await expect(previewPanel.getByText("Next 3 runs", { exact: true })).toBeVisible();
+  await expect(previewPanel.getByText("Next 3 times", { exact: true })).toBeVisible();
   await expect(previewPanel).not.toContainText("UTC");
   const previewResponse = await page.request.post("/api/settings/scheduling/preview", {
     headers,
@@ -288,8 +268,9 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     stored.enabled ? "Metadata sync disabled" : "Metadata sync enabled",
   );
   await page.reload();
+  await editor.getByRole("button", { name: "Edit schedule" }).click();
   await expect(editor.getByLabel("Cron expression")).toHaveValue("20 * * * *");
-  await expect(editor.getByLabel("Run automatically")).toBeChecked({
+  await expect(editor.getByLabel("Run Metadata sync automatically")).toBeChecked({
     checked: !Boolean(stored.enabled),
   });
   await page.screenshot({
@@ -328,7 +309,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     )
     .toContain("backup_successes");
 
-  await page.goto("/admin/configuration/backups");
+  await page.goto("/settings/maintenance/backups");
   await expect(
     page.getByRole("link", { name: "Backups", exact: true }),
   ).toBeVisible();
@@ -382,11 +363,11 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     fullPage: true,
   });
 
-  await page.goto("/admin/operations/jobs");
+  await page.goto("/settings/operations/jobs");
   const backupJob = page
     .locator(".job-card")
     .filter({ has: page.getByRole("heading", { name: "Automatic backup", exact: true }) });
-  await expect(backupJob).toContainText("Create backups of application data and saved settings.");
+  await expect(backupJob).toContainText("Creates and verifies a local backup of Tally data and settings.");
   await expect(backupJob.getByText(/Schedule ·/)).toHaveCount(0);
   await backupJob.getByRole("button", { name: "Run now", exact: true }).click();
   await expect
@@ -395,7 +376,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
       return data.records.some((record: any) => record.kind === "auto");
     }, { timeout: 15_000 })
     .toBe(true);
-  await page.goto("/admin/configuration/backups");
+  await page.goto("/settings/maintenance/backups");
   await expect(page.locator(".backup-row").filter({ hasText: "Automatic" }).first()).toBeVisible();
 
   const bell = page.getByRole("button", { name: /^Notifications/ });
@@ -436,7 +417,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   });
   await expect(inbox).toContainText("You're all caught up.");
   await inbox.getByRole("link", { name: "View all logs" }).click();
-  await expect(page).toHaveURL(/\/admin\/operations\/logs$/);
+  await expect(page).toHaveURL(/\/settings\/operations\/logs$/);
   await page
     .getByRole("textbox", { name: "Search logs" })
     .fill("metadata schedule");
@@ -498,11 +479,12 @@ test("calendar combines season releases, groups horizon dates, and expands every
     .getByRole("button", { name: "Close dialog", exact: true })
     .click();
   await today.getByRole("button", { name: /more$/ }).click();
-  await expect(today.locator(".calendar-episode")).toHaveCount(6);
-  await today.getByRole("button", { name: "Show less" }).click();
+  const dayDialog = page.locator(".day-releases");
+  await expect(dayDialog.locator(".upcoming-card")).toHaveCount(6);
   await expect(today.locator(".calendar-episode")).toHaveCount(3);
-  await expect(today.locator(".more-episodes")).toHaveAttribute("aria-expanded", "false");
-  await today.getByRole("button", { name: /more$/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(dayDialog).toHaveCount(0);
+  await expect(today.locator(".more-episodes")).toBeFocused();
   await expect(page.locator(".horizon-day")).toHaveCount(1);
   await expect(page.locator(".upcoming-card")).toHaveCount(6);
   await expect(page.locator(".horizon-day h4")).toContainText("14 episodes");
@@ -526,10 +508,12 @@ test("calendar combines season releases, groups horizon dates, and expands every
     "11px",
   );
   const horizonScroll = page.locator(".horizon-scroll");
-  const idleScrollbarColor = await horizonScroll.evaluate(
-    (element) => getComputedStyle(element).scrollbarColor,
-  );
-  expect(idleScrollbarColor).toMatch(/rgba\(0, 0, 0, 0\)/);
+  // Closing the dialog returns focus to the rail, which also reveals the thumb.
+  await expect(season).toBeFocused();
+  await today.locator(".more-episodes").focus();
+  await page.mouse.move(0, 0);
+  const idleScrollbarColor = "rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)";
+  await expect(horizonScroll).toHaveCSS("scrollbar-color", idleScrollbarColor);
   const scrollbarTransition = await horizonScroll.evaluate(
     (element) => getComputedStyle(element).transitionProperty,
   );
@@ -558,9 +542,9 @@ test("calendar combines season releases, groups horizon dates, and expands every
 
   // Cached calendar data is available immediately on SPA navigation. The rail
   // must not stretch the grid before the calendar section is measured.
-  await page.locator('.sidebar a[href="/shows"]').click();
+  await page.locator('#main-navigation a[href="/shows"]').click();
   await expect(page).toHaveURL(/\/shows$/);
-  await page.locator('.sidebar nav a[href="/calendar"]').click();
+  await page.locator('#main-navigation a[href="/calendar"]').click();
   await expect(page).toHaveURL(/\/calendar$/);
   const navigatedCalendarBox = await page.locator(".calendar-section").boundingBox();
   const navigatedRailBox = await page.locator(".calendar-rail").boundingBox();
@@ -575,11 +559,11 @@ test("calendar combines season releases, groups horizon dates, and expands every
   expect(navigatedHorizonOverflow).toBe(true);
 
   await page.locator(".today-cell").getByRole("button", { name: /more$/ }).click();
-  await expect(today.locator(".calendar-episode")).toHaveCount(1005);
+  await expect(dayDialog.locator(".upcoming-card")).toHaveCount(1005);
 });
 
 test("logs refresh in place without replacing an active filter", async ({ page }) => {
-  await page.goto("/admin/operations/logs");
+  await page.goto("/settings/operations/logs");
   const search = page.getByRole("textbox", { name: "Search logs" });
   await search.fill("updated backups settings");
   const saved = await (await page.request.get("/api/settings/backups")).json();

@@ -54,19 +54,10 @@ func (s *AutomationService) Run(ctx context.Context) (int, error) {
 	}
 	processed := 0
 	if caps.Downloads.Enabled {
-		marked, markErr := s.processCompletedDownloads(ctx, caps.Automation.CompletionPercent)
-		if markErr != nil {
-			return processed, markErr
+		processed, err = s.checkDownloads(ctx, caps.Automation)
+		if err != nil {
+			return processed, err
 		}
-		processed += marked
-		if marked > 0 {
-			s.publishChange()
-		}
-		verified, verifyErr := s.processPendingMagnetVerifications(ctx, caps.Automation)
-		if verifyErr != nil {
-			return processed, verifyErr
-		}
-		processed += verified
 	}
 	if !caps.Search.Enabled || !caps.Search.Configured() || !caps.Downloads.Enabled {
 		return processed, nil
@@ -92,38 +83,54 @@ func (s *AutomationService) Run(ctx context.Context) (int, error) {
 	return processed, nil
 }
 
-func (s *AutomationService) processCompletedDownloads(ctx context.Context, completionPercent int) (int, error) {
+// Completion and magnet checks share one snapshot. Reconciliation after a
+// submission still needs a fresh listing, since that changes the client state.
+func (s *AutomationService) checkDownloads(ctx context.Context, config settings.TorrentAutomation) (int, error) {
+	// Validate the local client configuration before spending the search budget.
 	client, err := s.Clients.Current(ctx)
 	if err != nil {
 		return 0, err
+	}
+	store := AutomationStore{DB: s.DB}
+	pending, err := store.PendingMagnetVerifications(ctx, 50)
+	if err != nil {
+		return 0, err
+	}
+	downloads := EpisodeDownloadStore{DB: s.DB}
+	if len(pending) == 0 {
+		due, err := downloads.HasPending(ctx)
+		if err != nil || !due {
+			return 0, err
+		}
 	}
 	snapshot, err := client.Downloads(ctx, TallyCategory)
 	if err != nil {
 		return 0, err
 	}
-	return (EpisodeDownloadStore{DB: s.DB}).MarkCompleted(ctx, snapshot.Torrents, completionPercent)
+	marked, err := downloads.MarkCompleted(ctx, snapshot.Torrents, config.CompletionPercent)
+	if err != nil {
+		return 0, err
+	}
+	if marked > 0 {
+		s.publishChange()
+	}
+	if len(pending) == 0 {
+		return marked, nil
+	}
+	verified, err := s.processPendingMagnetVerifications(ctx, config, pending, client, snapshot)
+	return marked + verified, err
 }
 
 const pendingMagnetVerificationMaxAge = 24 * time.Hour
 
-func (s *AutomationService) processPendingMagnetVerifications(ctx context.Context, config settings.TorrentAutomation) (int, error) {
+func (s *AutomationService) processPendingMagnetVerifications(ctx context.Context, config settings.TorrentAutomation,
+	pending []PendingMagnetVerification, client DownloadClient, snapshot DownloadSnapshot) (int, error) {
 	store := AutomationStore{DB: s.DB}
-	pending, err := store.PendingMagnetVerifications(ctx, 50)
-	if err != nil || len(pending) == 0 {
-		return 0, err
-	}
-	client, err := s.Clients.Current(ctx)
-	if err != nil {
-		return 0, err
-	}
 	inspector, ok := client.(ResolvedFileClient)
 	if !ok {
 		return 0, fmt.Errorf("the configured torrent client cannot inspect magnet file metadata")
 	}
-	snapshot, err := client.Downloads(ctx, TallyCategory)
-	if err != nil {
-		return 0, err
-	}
+	var err error
 	existing := make(map[string]Download, len(snapshot.Torrents))
 	for _, item := range snapshot.Torrents {
 		existing[strings.ToLower(item.Hash)] = item

@@ -1,59 +1,11 @@
-import { PageHeader } from "../PageHeader";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Archive,
-  Activity,
-  Download,
-  Play,
-  RefreshCw,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
-import {
-  api,
-  Busy,
-  dateLabel,
-  Empty,
-  ErrorState,
-  useApp,
-  useLocal,
-} from "../lib";
-import { isExperimentalJob, jobName } from "../schedules";
+import { Activity, X } from "lucide-react";
+import { api, Busy, dateLabel, Empty, ErrorState, useApp } from "../lib";
+import { jobName } from "../schedules";
 import { queryKeys } from "../queryKeys";
 import { invalidateResources } from "../queryInvalidation";
-import { ExperimentalJobConfirmation } from "../ExperimentalJobConfirmation";
-
-function JobScheduleToggle({
-  job,
-  operator,
-  busy,
-  onToggle,
-}: {
-  job: any;
-  operator: boolean;
-  busy: string;
-  onToggle: (enabled: boolean) => void;
-}) {
-  const { t } = useTranslation();
-  const enabled = !!job.enabled;
-  return (
-    <label className={`job-schedule-toggle${enabled ? " is-scheduled" : ""}`}>
-      <input
-        type="checkbox"
-        checked={enabled}
-        disabled={!operator || busy === job.key || busy === `toggle:${job.key}`}
-        aria-label={t("jobs.toggleSchedule", {
-          defaultValue: "Toggle automatic schedule for {{name}}",
-          name: jobName(job.key),
-        })}
-        onChange={(event) => onToggle(event.target.checked)}
-      />
-      <span>{enabled ? t("jobs.scheduled") : t("jobs.off")}</span>
-    </label>
-  );
-}
+import { JobSchedules } from "./JobSchedules";
 
 export function JobsPage() {
   const { t } = useTranslation();
@@ -74,10 +26,6 @@ export function JobsPage() {
       ),
     placeholderData: keepPreviousData,
   });
-  const settings = useLocal<any>("settings", "/settings");
-  const operator = settings.data?.operator;
-  const [busy, setBusy] = useState("");
-  const [experimentalEnable, setExperimentalEnable] = useState<any | null>(null);
   async function preference(key: string, value: string | boolean) {
     try {
       await api("/preferences", "PATCH", { [key]: value });
@@ -86,63 +34,16 @@ export function JobsPage() {
       notify((e as Error).message, true);
     }
   }
-  async function action(key: string, resume = false) {
-    setBusy(key);
-    try {
-      await api(`/jobs/${key}${resume ? "/resume" : ""}`, "POST", {});
-      notify(resume ? t("jobs.scheduleResumed") : t("jobs.startedNotice"));
-      await invalidateResources(cache, ["jobs", "schedules"]);
-    } catch (e) {
-      notify((e as Error).message, true);
-    } finally {
-      setBusy("");
-    }
-  }
-  async function toggleSchedule(job: any, enabled: boolean) {
-    setBusy(`toggle:${job.key}`);
-    try {
-      await api("/settings/scheduling", "PUT", {
-        key: job.key,
-        schedule: job.schedule,
-        enabled,
-        revision: job.revision,
-      });
-      notify(
-        t(enabled ? "schedule.enabled" : "schedule.disabled", {
-          name: jobName(job.key),
-        }),
-      );
-      await invalidateResources(cache, ["jobs", "schedules"]);
-      return true;
-    } catch (e) {
-      notify((e as Error).message, true);
-      await invalidateResources(cache, ["jobs", "schedules"]);
-      return false;
-    } finally {
-      setBusy("");
-    }
-  }
-
-  function requestScheduleToggle(job: any, enabled: boolean) {
-    if (enabled && !job.enabled && isExperimentalJob(job.key)) {
-      setExperimentalEnable(job);
-      return;
-    }
-    void toggleSchedule(job, enabled);
-  }
   const preview = prefs.debug_mode
     ? prefs.debug_job_state || "normal"
     : "normal";
   return (
     <>
-      <PageHeader as="h2" title={t("jobs.title")} />
-      {jobs.error && <ErrorState error={jobs.error} />}
+      {jobs.error && <ErrorState error={jobs.error} retry={() => jobs.refetch()} />}
       {prefs.debug_mode && (
         <div className="panel debug-panel">
           <strong>{t("jobs.appearancePreview")}</strong>
-          <span className="muted small-text">
-{t("jobs.previewHelp")}
-          </span>
+          <span className="muted small-text">{t("jobs.previewHelp")}</span>
           <div className="debug-actions">
             {["failed", "paused", "disabled", "normal"].map((state) => (
               <button
@@ -158,131 +59,10 @@ export function JobsPage() {
           </div>
         </div>
       )}
-      <div className="job-cards">
-        {jobs.data?.schedules.map((real: any) => {
-          const job =
-            real.key === "metadata" && preview !== "normal"
-              ? {
-                  ...real,
-                  enabled: preview === "disabled" ? 0 : 1,
-                  paused: preview === "paused" ? 1 : 0,
-                  failures: preview === "paused" ? 3 : 1,
-                  last_status: preview === "disabled" ? "idle" : "failed",
-                }
-              : real;
-          return (
-            <section
-              className={`panel job-card ${!job.enabled ? "is-disabled" : ""} ${job.last_status === "failed" || job.paused ? "has-failed" : ""}`}
-              key={job.key}
-            >
-              <div className="job-card-head">
-                <span
-                  className={
-                    "metric-icon " +
-                    (job.key === "metadata"
-                      ? "purple"
-                      : job.key === "backup"
-                        ? "mint"
-                        : job.key === "torrent_automation"
-                          ? "purple"
-                          : "amber")
-                  }
-                >
-                  {job.key === "metadata" ? (
-                    <RefreshCw size={21} />
-                  ) : job.key === "backup" ? (
-                    <Archive size={21} />
-                  ) : job.key === "torrent_automation" ? (
-                    <Download size={21} />
-                  ) : (
-                    <SlidersHorizontal size={21} />
-                  )}
-                </span>
-                <JobScheduleToggle
-                  job={job}
-                  operator={!!operator}
-                  busy={busy}
-                  onToggle={(enabled) => requestScheduleToggle(real, enabled)}
-                />
-              </div>
-              <h3>{jobName(job.key)}</h3>
-              <p>
-                {job.key === "metadata"
-                  ? t("jobs.metadataCardHelp")
-                  : job.key === "backup"
-                    ? t("jobs.backupCardHelp")
-                    : job.key === "torrent_automation"
-                      ? t("jobs.torrentAutomationCardHelp", {
-                          defaultValue:
-                            "Check released episodes for verified torrent candidates using your global automation settings.",
-                        })
-                      : t("jobs.maintenanceCardHelp")}
-              </p>
-              <dl>
-                <div>
-                  <dt>{t("jobs.schedule")}</dt>
-                  <dd title={job.schedule}>
-                    {job.description || job.schedule}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("jobs.nextRun")}</dt>
-                  <dd>
-                    {!job.enabled
-                      ? t("jobs.turnedOff")
-                      : job.paused
-                        ? t("jobs.paused")
-                        : dateLabel(job.next_run)}
-                  </dd>
-                </div>
-              </dl>
-              <p className="job-mini-stats">
-{t("jobs.last7", {
-                  successes: real.successes_7d,
-                  failures: real.failures_7d,
-                })}
-              </p>
-              {!!job.paused && (
-                <p className="job-pause-notice">
-                  {t("jobs.pausedFailures", { count: job.failures })}
-                </p>
-              )}
-              <div className="job-actions">
-                <button
-                  className="button"
-                  disabled={
-                    busy === job.key ||
-                    busy === `toggle:${job.key}` ||
-                    real.last_status === "running" ||
-                    (job.key !== "metadata" && !operator)
-                  }
-                  onClick={() => action(job.key)}
-                >
-                  {busy === job.key ? <Busy /> : <Play size={15} />}
-                  {real.paused ? t("jobs.retryNow") : t("jobs.runNow")}
-                </button>
-                {!!real.paused && operator && (
-                  <button
-                    className="button"
-                    onClick={() => action(job.key, true)}
-                  >
-                    {t("jobs.resumeSchedule")}
-                  </button>
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      {experimentalEnable && (
-        <ExperimentalJobConfirmation
-          jobKey={experimentalEnable.key}
-          onClose={() => setExperimentalEnable(null)}
-          onConfirm={() => toggleSchedule(experimentalEnable, true)}
-        />
-      )}
+      {jobs.isPending && <Busy />}
+      {jobs.data && <JobSchedules schedules={jobs.data.schedules} preview={preview} />}
       <div className="section-heading run-heading">
-        <h2>{t("jobs.history")}</h2>
+        <h3>{t("jobs.history")}</h3>
         <div className="history-filters" aria-label={t("jobs.history")}>
           <select
             aria-label={t("jobs.filterJob")}
@@ -351,9 +131,12 @@ export function JobsPage() {
                 <tr key={run.id}>
                   <td>
                     <strong>
-                      {run.show_name || jobName(run.job_key.split(":")[0])}
+                      {run.show_name || (run.trigger === "manual_backup" ? t("jobs.backup") : jobName(run.job_key.split(":")[0]))}
                     </strong>
-                    <small>{run.trigger.replaceAll("_", " ")}</small>
+                    <small>{run.trigger === "scheduled_refresh"
+                      ? t("jobs.scheduledRun")
+                      : ["manual_refresh", "manual_backup", "manual"].includes(run.trigger)
+                        ? t("jobs.manual") : run.trigger.replaceAll("_", " ")}</small>
                     {run.error && (
                       <span className="table-error">{run.error}</span>
                     )}
@@ -367,9 +150,9 @@ export function JobsPage() {
                     )}
                   </td>
                   <td>
-                    {run.processed}/{run.candidates}
+                    {run.candidates ? `${run.processed}/${run.candidates}` : run.processed}
                     <small>
-{t("jobs.skippedAttempt", {
+                      {t("jobs.skippedAttempt", {
                         skipped: run.skipped,
                         attempt: run.attempt,
                       })}
@@ -380,8 +163,8 @@ export function JobsPage() {
                   </td>
                   <td>{run.changes}</td>
                   <td>
-                    <span className={"badge " + run.status}>{run.status}</span>
-                    {run.status === "running" && operator && (
+                    <span className={"badge " + run.status}>{t(`jobs.${run.status}`)}</span>
+                    {run.status === "running" && (
                       <button
                         className="icon-button"
                         aria-label={t("jobs.cancel")}

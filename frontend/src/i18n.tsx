@@ -116,6 +116,7 @@ export function LocalizationProvider({
   children: ReactNode;
 }) {
   const [preview, setPreview] = useState<string | null>(null);
+  const [initialized, setInitialized] = useState(false);
   const index = useQuery<LocaleIndex>({
     queryKey: queryKeys.locales(),
     queryFn: ({ signal }) => localeRequest("/locales", signal),
@@ -157,6 +158,9 @@ export function LocalizationProvider({
     void i18n.changeLanguage(activeLocale);
     document.documentElement.lang = activeLocale;
     document.documentElement.dir = catalog.meta.direction || "ltr";
+    // Route elements can mount before their translation subscriptions run.
+    // Install the initial catalog before rendering any of those elements.
+    setInitialized(true);
   }, [active.data, activeLocale, english.data]);
 
   useEffect(() => {
@@ -211,6 +215,7 @@ export function LocalizationProvider({
     );
   }
   if (
+    !initialized ||
     index.isPending ||
     english.isPending ||
     (preview === null && candidateLocale !== "en" && active.isPending)

@@ -52,7 +52,7 @@ For loading changes, delay results and artwork independently. Check the search f
 
 For Calendar, verify four-, five- and six-week months, custom week starts and reuse of the prefetched range. Empty periods should check for follows without loading library progress. Check timezone boundaries, unknown release times, keyboard filtering and recovery from an empty filtered view.
 
-Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, day expansion and collapse, sidebar grouping, keyboard and pointer previews, and mobile and tablet widths. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
+Test simultaneous episodes and separate airings of the same show, partial watched progress, independent downloaded state, daily release dialogs, upcoming groups, keyboard and pointer previews, and mobile and tablet widths. Check board bounds with and without the upcoming panel, compact mode persistence, drawer dismissal and focus return. Advance a controlled clock across the final hour and the release time, including a period in a hidden tab.
 
 For Calendar artwork, verify the default-on setting, saved opt-out under Account → Interface, profile isolation, bounded provider lookups and no artwork requests while disabled. Use local fixtures for failed downloads, mismatched dimensions, missing art, theme contrast and rotation on reload and return visits. Period changes must keep the same image.
 
@@ -64,13 +64,17 @@ Verify artwork storage totals for empty, legacy and categorized caches. Check ad
 
 Verify that fresh installations have torrent downloads disabled and that startup preserves saved choices. Fixtures that exercise downloads must enable them explicitly.
 
-When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Torrent Search route coverage should repeatedly cycle Search, Automation, and Previous Runs and must also prove that navigating away from a pending Search request stays responsive while the abandoned request is cancelled.
+When the bug depends on navigation or lifecycle, keep the same browser document alive in the regression test. A reload can hide leaked listeners, stale state, aborted-request reuse, or cleanup bugs. Cycle through Search, Automation and Previous Runs on desktop and phone layouts. Verify that the heading and navigation stay mounted and retain their positions during delayed loads, and that each section starts at the same height. Navigating away from a pending Search request must stay responsive while the abandoned request is cancelled.
 
-Check grouped admin links at desktop and mobile widths, including the active destination, heading alignment and navigation between Operations and Settings. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft.
+Check the single Settings entry in the administrator's profile menu. Open every account and settings route directly and check that its section heading matches the active link. Verify legacy redirects, the desktop sidebar, drawer dismissal, focus return, resize and navigation with a dirty form. Verify that opening an integration or backup panel does not request unrelated settings. Confirm that leaving a profile panel after approving a discard clears the draft. Check that artwork resets are independent and reversible until saved, and that toasts clear the mobile navigation and save bar.
+
+On Jobs, verify the old Schedules links redirect, the initial view reuses saved previews, and a preset or custom cron draft can be reverted or saved with its enabled state. Check server and profile time zones, manual runs, history filters, and the experimental confirmation.
 
 ### Backend behavior
 
 Run `go test ./...` and `go vet ./...`. Use `go test -race ./...` for concurrency, cancellation, shared state, jobs, provider coordination, live events, or shutdown behavior.
+
+For jobs, check per-run provider counts with local fixtures. Cover a due show, an idle refresh, cache hits, and torrent runs with no pending work. Completion and magnet checks should share a listing while an ambiguous submission still requires a fresh check.
 
 For shared database row handling, compare `go test ./internal/database -run '^$' -bench BenchmarkRows100 -benchmem -count=3` on the same machine and verify independent row values, including binary data and nulls.
 
@@ -96,7 +100,7 @@ Global torrent automation configuration and per-show enrollment are administrati
 
 ### External providers and torrent features
 
-Use deterministic local fixtures. Verify exact request semantics, authentication headers, redirect/error behavior, bounded responses, cancellation, and secret redaction. Feature toggles must be tested at both API and UI boundaries. Torrent automation has one scheduler-owned enabled state shared by Settings and System → Jobs; it defaults off while experimental and enabling it from either surface requires the experimental-feature confirmation.
+Use deterministic local fixtures. Verify exact request semantics, authentication headers, redirect/error behavior, bounded responses, cancellation, and secret redaction. Feature toggles must be tested at both API and UI boundaries. Torrent automation has one scheduler-owned enabled state in Settings → Operations → Jobs. It defaults off while experimental and enabling it requires confirmation.
 
 For manual search, verify confidence appears only with authoritative episode context. Free-text queries containing one conservatively parsed season/episode may resolve against shared local metadata first and the cached TVmaze provider path second; exact unique matches may receive confidence and MB/min metadata, while ambiguous/unresolved queries remain unscored. Remote lookup must not add/follow or persist the show. Confidence must remain separate from quality/size/source ranking. Clicking a result should expand its inline evaluation without activating row actions, show a concise combined identity signal such as `Correct show and episode`, and present strengths and concerns without exposing the internal numeric score. Manual confidence is advisory: an inspected result must remain manually downloadable when the transport is otherwise usable, and a preliminary rejected classification is presented as neutral review/concern evidence rather than a disabled action. Actual fetched torrent payload safety and show/episode identity checks remain authoritative before submission.
 

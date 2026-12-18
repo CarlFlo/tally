@@ -65,7 +65,7 @@ test("calendar artwork saves independently and covers the main area without dist
     await expect(page.locator(".today-cell")).toBeVisible();
     await expect(image).toHaveCount(0);
     expect(lookups).toBe(0);
-    await page.goto("/account");
+    await page.goto("/account/preferences");
     await expect(control).toHaveCount(0);
     const tab = page.getByRole("link", { name: "Interface", exact: true });
     const name = page.getByRole("textbox", { name: "Display name" });
@@ -89,7 +89,7 @@ test("calendar artwork saves independently and covers the main area without dist
       { id: "pilot", show_id: "one", show_name: "Winter Light", season: 1, number: 1,
         airdate: date, airstamp: now.toISOString(), watched: 0, downloaded: 1 },
     ] }));
-    await page.locator('.sidebar nav a[href="/calendar"]').click();
+    await page.locator('#main-navigation a[href="/calendar"]').click();
     await expect(image).toBeVisible();
     await expect(page.locator(".calendar-episode")).toContainText("Winter Light");
     await expect(image).toHaveCSS("object-fit", "cover");
@@ -167,7 +167,7 @@ test("artwork rotates on reload and return to Calendar, staying put between peri
   await expect(root).toHaveAttribute("data-last-fade", "0");
   await expect(image).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator('.sidebar nav a[href="/calendar"]').click();
+  await page.locator('#main-navigation a[href="/calendar"]').click();
   await expect(image).toHaveAttribute("src", /3\.jpg$/);
   await expect(image).toHaveCSS("transition-duration", "0s");
   await expect(image).toHaveCSS("animation-name", "none");

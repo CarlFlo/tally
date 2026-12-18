@@ -43,7 +43,7 @@ export function LoginCredentials({ profile }: { profile: Profile }) {
       </label>
       <button className="button primary" disabled={busy}>
         {busy ? <Busy /> : <ArrowRight size={18} />}
-        {t("login.enterSpace")}
+        {t("nav.login")}
       </button>
       <button
         className="text-button"

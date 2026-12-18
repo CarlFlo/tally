@@ -170,13 +170,15 @@ test("login appearance persists on server, admin routes are private, and users c
   await page.goto("/calendar");
   for (const name of ["Settings", "Jobs", "Statistics", "Logs"])
     await expect(
-      page.locator(".sidebar").getByRole("link", { name, exact: true }),
+      page.locator("#main-navigation").getByRole("link", { name, exact: true }),
     ).toHaveCount(0);
   for (const path of ["settings", "jobs", "statistics"]) {
     expect((await page.request.get(`/api/${path}`)).status()).toBe(403);
     await page.goto(`/${path}`);
     await expect(page).toHaveURL(/\/calendar$/);
   }
+  await page.goto("/settings/integrations/artwork");
+  await expect(page).toHaveURL(/\/calendar$/);
   await page.goto("/profile");
   await page.getByRole("combobox", { name: "Week starts" }).selectOption("0");
   await page.reload();
@@ -231,7 +233,7 @@ test("notification forms test Webhook and Discord locally, preserve settings whe
   const fixture = await (
     await page.request.get("/__fixture/notifications")
   ).json();
-  await page.goto("/admin/configuration/delivery");
+  await page.goto("/settings/integrations/notifications");
   await expect(
     page.getByRole("heading", { name: "Notification Services", exact: true }),
   ).toBeVisible();
@@ -357,7 +359,7 @@ test("notification forms test Webhook and Discord locally, preserve settings whe
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator("#main-navigation")).toBeInViewport();
   await page.screenshot({
     path: "../docs/screenshots/notification-services-mobile.png",
     fullPage: true,

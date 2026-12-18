@@ -19,12 +19,12 @@ test("calendar lists wait for the first response before showing empty states", a
     await expect(page.locator(".agenda .skeleton-releases")).toBeVisible();
     await expect(page.locator(".horizon-scroll .skeleton-releases")).toBeVisible();
     await expect(page.locator(".rail-empty")).toHaveCount(0);
-    await expect(page.getByText("A little breathing room")).toHaveCount(0);
+    await expect(page.getByText("No episodes in this date range")).toHaveCount(0);
   } finally {
     gate.resolve();
   }
   await expect(page.locator(".rail-empty")).toBeVisible();
-  await expect(page.getByText("A little breathing room")).toBeVisible();
+  await expect(page.getByText("No episodes in this date range")).toBeVisible();
   await expect(page.locator(".skeleton-releases")).toHaveCount(0);
 });
 

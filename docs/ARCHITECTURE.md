@@ -55,21 +55,27 @@ The effective authentication method comes from the profile and its credential. A
 
 React Router owns page navigation. The authenticated application shell, query cache, header, and live-event connection remain mounted while route content changes normally. Do not force full application remounts to solve local state problems.
 
+The same primary links appear in the sticky header on desktop and a fixed bottom bar on narrow screens. The server's feature flags determine which links are available. Account and administration pages provide their own contextual navigation. Fixed save controls reserve space above the bottom bar.
+
 Discovery, My Shows, show details and calendar lists use a shared loading surface for pending queries. The query owns readiness. Cached content remains visible during refresh, and Discovery detaches old results immediately when the search changes. Posters reserve their space and reveal independently of the data request. A CSS shimmer follows pending text and poster placeholders. Reduced motion skips both the shimmer and the fades.
 
-Navigation separates personal account state from deployment administration: `/account/*` contains profile preferences, bell notifications, security, and account removal; administrator-only `/admin/operations/*`, `/admin/configuration/*`, `/admin/access/*`, and `/admin/advanced/*` contain deployment-wide work. Legacy `/profile`, `/settings`, and `/system` deep links redirect to their canonical destinations.
+Personal pages live under `/account/*`, starting at `/account/preferences`. The administrator's Settings link opens Jobs at `/settings/operations/jobs`. The former Schedules route (`/settings/maintenance/schedules`) redirects there. Deployment pages follow `/settings/<group>/<page>`, with groups for operations, maintenance, integrations and administration. The route definitions in `settingsRoutes.tsx` supply the sidebar links, section headings and redirects from earlier account, profile, admin, settings and system URLs. Deployment routes and their redirects share the administrator guard.
 
-The shared settings navigation groups admin destinations under Operations, Maintenance, Integrations and Administration. Each page has one outer page container and one primary heading. Operations panels use secondary headings within that shell. Account panels own their own drafts, and each section loads only the settings it displays. Torrent search, automation, run history and downloads load on demand.
+Account and Settings share a page layout with a persistent left sidebar and a section heading matching the selected link. At 1020 CSS pixels and below, a button beside the title opens the same navigation in a left drawer. Each section owns its drafts and requests only the data it displays. Feedback appears at the lower right, above mobile navigation and any visible save bar.
+
+The parent route for Torrent search owns the page heading and section links. Search, Automation and Previous Runs load on demand inside that layout, keeping navigation available while a section loads or displays an error. Automation remains administrator-only and uses the shared unsaved changes bar. Downloads loads independently.
 
 The server places the active profile's validated theme in the HTML before first paint; login and profile-picker pages use the browser appearance preference. The pre-paint bootstrap must preserve this server choice because local storage can be stale across profile changes. React continues to apply the bootstrap preference after loading.
 
-The header and Account → Interface (`/account/interface`) share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference. The header leaves unsaved profile edits intact. Profile, language, date and time settings remain on `/account`.
+The header and Account → Interface (`/account/interface`) share the same appearance picker. Choosing System, Light or Dark immediately saves only the active profile's theme. Both controls reflect the confirmed preference. The header leaves unsaved profile edits intact. Profile, language, date and time settings are on `/account/preferences`.
 
 The shared logo uses the browser's local calendar and switches seasonal artwork at midnight. The seasonal registry supplies both the artwork and the date ranges shown in Diagnostics. Christmas runs from December 14 through 28 inclusive. Artwork stays outside the layout flow and ignores pointer events. Reduced motion keeps it static.
 
 React Query owns server-read caching, deduplication, invalidation, and AbortSignals. Imperative actions that can be superseded use explicit latest-request ownership. Shared API transport is bounded so rapid navigation cannot create unbounded concurrent work or queues.
 
 Calendar uses the same period calculation for navigation and prefetching. A month spans the four to six whole weeks that cover its dates, using the profile's week start. Calendar converts air times to the profile's timezone and discards date padding before applying the watched filter. Empty grids check `/api/shows/presence` for onboarding. This profile-scoped read shares library invalidation with My Shows.
+
+The calendar fills the available viewport and grows with its contents. CSS size containment keeps the upcoming list from determining the board height. Desktop pinning and compact density are local browser choices keyed by profile. Storage failures leave the choices usable in memory. Narrow screens open upcoming releases in a temporary drawer without changing desktop pinning. The month grid opens the day's releases in a dialog from the overflow button or the episode count on phones.
 
 The grid and upcoming list share a release card for episodes of the same show airing together. Different air times stay separate. Episodes without a time group together on their listed date. Agenda lists individual episodes. The preview uses data already loaded for the calendar. Watched and downloaded indicators are independent and require the whole group to have that state. Partly watched releases show progress.
 
@@ -131,7 +137,13 @@ Recent requests lists attempts separately, including retries, and explains local
 
 Shared requests continue only while at least one caller still needs the result. When the last waiter leaves, downstream HTTP work and admission waits are cancelled. Queued work must be removable on cancellation, and every acquired concurrency slot must be released on all success/error paths.
 
+The Jobs page shows schedule controls and run history together. The jobs response includes previews for saved cron expressions. Only changed expressions need a separate preview request. A single draft holds the schedule and enabled state for one job, preserving its original revision across live updates. Running, cancelling and resuming jobs are immediate actions.
+
 Background jobs are bounded and cancellable. Schedules are persisted, wake the scheduler when relevant state changes, and use deployment timezone for execution. Profile timezone affects presentation, not server execution semantics. Torrent automation is a normal scheduler job with a 15-minute cadence and is disabled by default while the feature is experimental. The persisted scheduler-job enabled state is the single server-wide automation master switch; there is no second automation-settings toggle.
+
+The scheduler supplies the run ID through the request context. The provider coordinator attaches it to attempts and cache events so Jobs can report TVmaze, Jackett and qBittorrent activity. A scheduled metadata run checks a limited batch of followed shows due for an update. Each full TVmaze sync requests show details, episodes and seasons. The next check depends on show status and upcoming air dates.
+
+Torrent automation checks local tracking records before requesting a qBittorrent listing. Completion and pending magnet verification share a single listing per run. An ambiguous submission needs a fresh listing to see the result.
 
 Prefer event-driven refresh and filesystem watchers to frequent polling. Watchers are intentionally not masked by a polling fallback on unusual network filesystems unless a future requirement explicitly adds one.
 

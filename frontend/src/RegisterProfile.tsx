@@ -53,7 +53,6 @@ export function RegisterProfile() {
   return (
     <div className="picker-screen">
       <div className="picker-content">
-        <span className="eyebrow">{t("brand.workspace")}</span>
         <h1>
           {t("profile.create")}<span className="accent">.</span>
         </h1>

@@ -4,7 +4,7 @@ import { ShowActionsMenu } from "../ShowActionsMenu";
 import { ShowAutomationEnrollmentButton } from "../ShowAutomationEnrollment";
 import { released } from "../releaseTime";
 import { EpisodeRow, FavoriteButton } from "../EpisodeControls";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -14,6 +14,8 @@ import {
   Check,
   ChevronDown,
   Download,
+  LayoutGrid,
+  List,
   Plus,
   Search,
   Star,
@@ -36,8 +38,10 @@ import { invalidateResources } from "../queryInvalidation";
 
 export { AddShow } from "./Discovery";
 export function ShowsPage({ onAdd }: { onAdd: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const shows = useLocal<Show[]>("shows", "/shows");
+  const [list, setList] = useState(false);
+  const [sort, setSort] = useState("title");
   const [filter, setFilter] = useState("");
   const [status, setStatus] = useState("all");
   const search = useRef<HTMLInputElement>(null);
@@ -50,6 +54,13 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
     if (term && !show.name.toLowerCase().includes(term)) continue;
     (show.favorite ? favorites : others).push(show);
   }
+  const title = useMemo(() => new Intl.Collator(i18n.resolvedLanguage, {
+    numeric: true, sensitivity: "base",
+  }), [i18n.resolvedLanguage]);
+  for (const section of [favorites, others]) {
+    section.sort((a, b) => (sort === "premiere" && (b.premiered || "").localeCompare(a.premiered || "")) ||
+      title.compare(a.name, b.name));
+  }
   const count = favorites.length + others.length;
   function clearFilters() {
     setStatus("all");
@@ -60,8 +71,6 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
     <div className="page library-page">
       <PageHeader
         title={t("library.title")}
-        eyebrow={t("library.eyebrow")}
-        description={t("library.description")}
         actions={
           <button className="button primary" onClick={onAdd}>
             <Plus size={18} />
@@ -90,6 +99,16 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
           <option value="Ended">{t("library.ended")}</option>
           <option value="To Be Determined">{t("library.tbd")}</option>
         </select>
+        <select value={sort} aria-label={t("library.sort")} onChange={e => setSort(e.target.value)}>
+          <option value="title">{t("library.byTitle")}</option>
+          <option value="premiere">{t("library.byPremiere")}</option>
+        </select>
+        <div className="segmented">
+          <button aria-pressed={!list} aria-label={t("library.grid")} title={t("library.grid")}
+            className={list ? "" : "selected"} onClick={() => setList(false)}><LayoutGrid size={16} /></button>
+          <button aria-pressed={list} aria-label={t("library.list")} title={t("library.list")}
+            className={list ? "selected" : ""} onClick={() => setList(true)}><List size={16} /></button>
+        </div>
         {shows.isPending ? (
           <span className="small-text count-placeholder" aria-hidden="true" />
         ) : shows.data && (
@@ -132,7 +151,7 @@ export function ShowsPage({ onAdd }: { onAdd: () => void }) {
                     {group.favorite && <Star size={19} fill="currentColor" />}{" "}
                     {group.title}
                   </h2>
-                  <div className="show-grid">
+                  <div className={list ? "show-list" : "show-grid"}>
                     {group.items.map((show) => (
                       <div className="show-card-shell" key={show.id}>
                         <FavoriteButton show={show} />

@@ -21,6 +21,14 @@ Tally is a self-hosted TV show tracker for following series, seeing what is comi
 
 Torrent downloads are off by default. You can enable search and downloads independently.
 
+Use the header on desktop or the bottom bar on mobile to move between Calendar, My shows and any enabled torrent views. The profile menu opens account and administration pages.
+
+In **Profile** and **Settings**, choose a section on the left. On smaller screens, open the sidebar with the button beside the page title.
+
+In Calendar, toggle **On the horizon** to give the grid more room or see upcoming episodes. **Compact calendar** reduces spacing in Month and Week. The browser remembers these desktop choices for each profile. On phones, tap an episode count in Month to see the day's releases.
+
+In My shows, switch between the poster grid and a list, or sort by title or premiere date. Downloads can be filtered by status and sorted by date or progress.
+
 Use **Account → Interface** to choose System, Light or Dark and turn the Calendar backdrop on or off. When enabled, the calendar rotates through artwork from followed shows on reload and return visits.
 
 ## Quick start
@@ -59,6 +67,8 @@ volumes:
 
 Open **Settings → Integrations → Artwork** as an administrator. Enter either or both credentials and select **Save changes**.
 
+To remove a saved credential, select **Reset** next to that provider's **Test connection** button, then **Save changes**. **Revert changes** cancels unsaved edits.
+
 - Use the **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 - Use a **project API key** from [Fanart.tv](https://fanart.tv/get-an-api-key/).
 
@@ -75,8 +85,17 @@ Tally works without torrent integrations. When wanted, configure them under **Se
 - **Torrent search:** Jackett base URL and API key
 - **Torrent download:** qBittorrent connection details
 - **Notifications:** webhook or Discord destinations
-- **Scheduling:** background job schedules
-- **Backups:** schedule and retention policy
+
+### Background jobs
+
+Open **Settings → Operations → Jobs** to change a schedule, run a job or review recent runs. Choose a preset or enter a five-field cron expression, then select **Save changes**. Schedules use server time. Previews show your local time.
+
+| Job | Default | What runs |
+| --- | --- | --- |
+| Metadata sync | Hourly | Checks TVmaze only for followed shows due for an update. |
+| Torrent automation | Off, every 15 minutes when enabled | Searches Jackett for selected shows, submits matching episodes to qBittorrent and checks tracked downloads. |
+| Automatic backup | Daily at 03:00 | Creates and verifies a local archive, then applies the automatic backup limit set in **Maintenance → Backups**. |
+| Maintenance | Daily at 03:30 | Clears expired sessions and prunes old cache files and history locally. |
 
 ## Recommended deployment
 

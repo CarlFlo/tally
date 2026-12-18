@@ -304,35 +304,6 @@
   width: 28px;
   height: 28px;
 }
-@media (min-width: 1021px) {
-  .calendar-layout:has(.calendar-rail.collapsed) {
-    grid-template-columns: minmax(0, 1fr) 42px;
-  }
-  .calendar-rail.collapsed {
-    padding-left: 10px;
-  }
-  .collapsed .section-heading {
-    flex-direction: column-reverse;
-    gap: 12px;
-  }
-  .collapsed .section-heading h3 {
-    writing-mode: vertical-rl;
-  }
-}
-@media (max-width: 1020px) {
-  .horizon-section .icon-button svg {
-    transform: rotate(-90deg);
-  }
-  .horizon-day {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-    column-gap: 16px;
-  }
-  .horizon-day h4 {
-    grid-column: 1 / -1;
-  }
-}
-
 .release-preview {
   position: fixed;
   z-index: 100;
@@ -362,4 +333,194 @@
 }
 .release-preview p:last-child {
   color: var(--muted);
+}
+
+/* Let the board take the remaining viewport, growing for busy dates. */
+.page.calendar-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-height) - var(--bottom-nav, 0px));
+  padding-block: 18px 12px;
+}
+.calendar-layout {
+  flex: 1;
+  align-items: stretch;
+}
+@media (min-width: 1021px) {
+  .calendar-layout:not(:has(> .calendar-rail)) {
+    grid-template-columns: minmax(0, 1fr) 0px;
+    column-gap: 0;
+  }
+  .calendar-layout > .calendar-rail {
+    min-width: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .calendar-layout {
+      transition: grid-template-columns 180ms ease-out, column-gap 180ms ease-out;
+    }
+  }
+}
+.calendar-section, .calendar-board {
+  display: flex;
+  flex-direction: column;
+}
+.calendar-board, .calendar-board > :is(.month-grid, .agenda) {
+  flex: 1;
+}
+.view-month .day-cell {
+  min-height: 90px;
+}
+.calendar-legend .legend {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.calendar-toolbar .month-controls h1 {
+  font-size: clamp(17px, 1.6vw, 24px);
+  letter-spacing: -.035em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-inline-start: 4px;
+}
+.calendar-toolbar .calendar-tool,
+.calendar-toolbar .calendar-filter-trigger,
+.calendar-toolbar .button.small {
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+.calendar-toolbar .segmented button {
+  font-size: 12px;
+  min-height: 30px;
+}
+.calendar-filter-trigger[data-filtered="true"],
+.calendar-tool[aria-expanded="true"], .calendar-tool[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-bg);
+}
+.calendar-toolbar .arrows .icon-button {
+  width: 34px;
+  min-width: 34px;
+}
+.calendar-toolbar .calendar-add, .calendar-toolbar .button.small {
+  min-height: 38px;
+  padding-block: 7px;
+}
+.calendar-toolbar .calendar-tool {
+  padding: 8px;
+  width: 38px;
+}
+.compact .day-cell {
+  padding: 4px;
+  min-height: 72px;
+}
+.compact .date-line {
+  margin-bottom: 3px;
+}
+.compact .calendar-episode {
+  padding: 3px 5px;
+}
+.compact .calendar-episode strong {
+  font-size: 11px;
+}
+@container (min-width: 145px) {
+  .calendar-episode strong {
+    font-size: 13px;
+  }
+  .calendar-episode small {
+    font-size: 11px;
+  }
+}
+.day-releases {
+  width: min(440px, calc(100% - 28px));
+}
+.day-releases .upcoming-card + .upcoming-card {
+  margin-top: 8px;
+}
+.horizon-drawer .calendar-rail {
+  padding: 0;
+  border: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-rail, .day-releases[open] {
+    animation: calendar-reveal 160ms ease-out;
+  }
+  @keyframes calendar-reveal {
+    from { opacity: .4; transform: translateX(6px); }
+  }
+}
+@media (max-width: 1020px) {
+  .calendar-toolbar .calendar-add span {
+    display: none;
+  }
+  .calendar-toolbar .calendar-add {
+    padding-inline: 10px;
+  }
+  .calendar-toolbar-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 850px) {
+  .calendar-toolbar {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .calendar-toolbar-actions {
+    width: 100%;
+  }
+  .calendar-toolbar .segmented {
+    margin-inline-end: auto;
+  }
+}
+@media (max-width: 600px) {
+  .page.calendar-page {
+    padding-top: 12px;
+  }
+  .calendar-filter-trigger[data-filtered="true"] svg:first-child {
+    color: var(--accent);
+  }
+  .calendar-toolbar .calendar-filter-trigger span,
+  .calendar-toolbar .calendar-filter-trigger svg:last-child {
+    display: none;
+  }
+  .calendar-toolbar .segmented button {
+    font-size: 11px;
+    padding-inline: 7px;
+    min-height: 32px;
+  }
+  .calendar-toolbar .calendar-tool, .calendar-toolbar .calendar-add,
+  .calendar-toolbar .calendar-filter-trigger {
+    width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .month-controls {
+    gap: 4px;
+  }
+  .view-month .day-cell {
+    position: relative;
+    min-height: 60px;
+    padding: 6px 2px;
+  }
+  .view-month .date-line {
+    justify-content: center;
+  }
+  .view-month .date-line > span {
+    font-size: 12px;
+    width: 23px;
+    height: 23px;
+  }
+  .day-summary {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding-top: 24px;
+    font-size: 12px;
+    font-weight: 650;
+    color: color-mix(in srgb, var(--release-color, var(--accent)) 70%, var(--text));
+    background: linear-gradient(transparent 25%, color-mix(in srgb, var(--release-color, var(--accent)) 13%, transparent));
+  }
+  .day-summary:focus-visible {
+    outline-offset: -3px;
+  }
 }

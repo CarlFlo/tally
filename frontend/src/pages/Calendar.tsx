@@ -1,5 +1,5 @@
 import { Handoff, ReleaseSkeletons } from "../Loading";
-import { PageHeader } from "../PageHeader";
+import { useCalendarLayout } from "./useCalendarLayout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -7,6 +7,8 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
+  PanelRight,
+  Rows3,
   Plus,
   Star,
   Tv,
@@ -52,9 +54,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   const [view, setView] = useState(prefs.calendar_view || "month");
   const [group, setGroup] = useState<Set<string> | null>(null);
   const [filter, setFilter] = useState("all");
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const calendarSection = useRef<HTMLElement | null>(null);
-  const [calendarHeight, setCalendarHeight] = useState<number>();
+  const layout = useCalendarLayout(boot.profile!.id);
   const { start, days, from, to, path, prefetchPath } = useMemo(() => {
     const range = calendarRange(date, view, prefs.week_start);
     const next = calendarRange(movePeriod(date, view, 1), view, prefs.week_start);
@@ -91,15 +91,6 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   const presence = useLocal<{ has_shows: boolean }>("shows", "/shows/presence", checkLibrary);
   const showOnboarding = checkLibrary && presence.data?.has_shows === false;
   useEffect(() => {
-    const node = calendarSection.current;
-    if (!node) return;
-    const updateHeight = () => setCalendarHeight(node.getBoundingClientRect().height);
-    updateHeight();
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
     const queryKey = queryKeys.calendar(prefetchPath);
     void cache.prefetchQuery({
       queryKey,
@@ -135,7 +126,6 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
     [episodes.data, prefs.timezone, from, to, todayKey, filter],
   );
   function move(direction: number) {
-    setExpanded([]);
     setDate((current) => movePeriod(current, view, direction));
   }
   async function changeView(next: string) {
@@ -156,67 +146,70 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
   const agendaDay = dateTimeFormatter(locale, { month: "short", weekday: "short" });
   return (
     <div className="page calendar-page">
-      <PageHeader
-        title={t("calendar.yourCalendar")}
-        eyebrow={t("calendar.eyebrow")}
-        actions={
-          <button className="button primary" onClick={onAdd}>
-            <Plus size={18} />
-            {t("calendar.addShow")}
-          </button>
-        }
-      />
-      <div className="calendar-layout">
-        <section className="calendar-section" ref={calendarSection}>
-          <div className="calendar-toolbar">
-            <div className="month-controls">
-              <div className="arrows">
-                <button
-                  className="icon-button"
-                  aria-label={t("calendar.previous")}
-                  onClick={() => move(-1)}
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={t("calendar.next")}
-                  onClick={() => move(1)}
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </div>
-              <button className="button small" onClick={() => {
-                setExpanded([]);
-                setDate(new Date(todayKey + "T12:00:00"));
-              }}>
-                {t("calendar.today")}
-              </button>
-              <h2>{heading}</h2>
-            </div>
-            <div className="calendar-toolbar-actions">
-              <div className="segmented" aria-label={t("calendar.view")}>
-                {["month", "week", "agenda"].map((v) => (
-                  <button
-                    key={v}
-                    className={view === v ? "selected" : ""}
-                    aria-pressed={view === v}
-                    onClick={() => changeView(v)}
-                  >
-                    {t(`calendar.${v}`)}
-                  </button>
-                ))}
-              </div>
-              <CalendarFilter value={filter} onChange={setFilter} />
-            </div>
+      <div className="calendar-toolbar">
+        <div className="month-controls">
+          <div className="arrows">
+            <button
+              className="icon-button"
+              aria-label={t("calendar.previous")}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              className="icon-button"
+              aria-label={t("calendar.next")}
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
+          <button className="button small" onClick={() => {
+            setDate(new Date(todayKey + "T12:00:00"));
+          }}>
+            {t("calendar.today")}
+          </button>
+          <h1 aria-label={t("calendar.yourCalendar") + ". " + heading}>{heading}</h1>
+        </div>
+        <div className="calendar-toolbar-actions">
+          <div className="segmented" aria-label={t("calendar.view")}>
+            {["month", "week", "agenda"].map((v) => (
+              <button
+                key={v}
+                className={view === v ? "selected" : ""}
+                aria-pressed={view === v}
+                onClick={() => changeView(v)}
+              >
+                {t(`calendar.${v}`)}
+              </button>
+            ))}
+          </div>
+          {!layout.phone && view !== "agenda" && (
+            <button className="button calendar-tool" aria-pressed={layout.compact}
+              title={t("calendar.compact")} aria-label={t("calendar.compact")} onClick={layout.toggleCompact}>
+              <Rows3 size={17} />
+            </button>
+          )}
+          <button className="button calendar-tool" aria-expanded={layout.open}
+            title={t("calendar.onHorizon")} aria-label={t("calendar.onHorizon")} onClick={layout.toggle}>
+            <PanelRight size={17} />
+          </button>
+          <CalendarFilter value={filter} onChange={setFilter} />
+          <button className="button primary calendar-add" onClick={onAdd}
+            aria-label={t("calendar.addShow")} title={t("calendar.addShow")}>
+            <Plus size={18} /><span>{t("calendar.addShow")}</span>
+          </button>
+        </div>
+      </div>
+      <div className="calendar-layout">
+        <section className="calendar-section">
           {episodes.error && (
             <ErrorState
               error={episodes.error}
               retry={() => episodes.refetch()}
             />
           )}
-          <div className={"calendar-board view-" + view}>
+          <div className={"calendar-board view-" + view + (layout.compact && !layout.phone ? " compact" : "")}>
             {view !== "agenda" && (
               <div className="weekdays">
                 {days.slice(0, 7).map((day) => (
@@ -300,10 +293,7 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
                 prefs={prefs}
                 groups={groups}
                 now={now}
-                expanded={expanded}
-                toggle={(key) => setExpanded((old) =>
-                  old.includes(key) ? old.filter((day) => day !== key) : [...old, key],
-                )}
+                phone={layout.phone}
                 select={selectRelease}
               />
             )}
@@ -348,16 +338,22 @@ export function CalendarPage({ onAdd }: { onAdd: () => void }) {
             </div>
           )}
         </section>
-        <CalendarHorizon
-          pending={episodes.isPending}
-          days={upcoming}
-          now={now}
-          filtered={hasHiddenUpcoming}
-          prefs={prefs}
-          today={todayKey}
-          select={selectRelease}
-          maxHeight={calendarHeight}
-        />
+        {layout.open && (
+          <CalendarHorizon
+            drawer={layout.narrow}
+            close={layout.toggle}
+            pending={episodes.isPending}
+            days={upcoming}
+            now={now}
+            filtered={hasHiddenUpcoming}
+            prefs={prefs}
+            today={todayKey}
+            select={(release) => {
+              layout.closeDrawer();
+              selectRelease(release);
+            }}
+          />
+        )}
       </div>
       {group && (
         <ReleaseGroupDialog

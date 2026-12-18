@@ -9,10 +9,18 @@ export async function openProfileMenu(page: Page) {
   ).toBeVisible();
 }
 
+export async function openJobs(page: Page) {
+  await openProfileMenu(page);
+  const menu = page.getByRole("navigation", { name: "Profile menu" });
+  await expect(menu.getByRole("link", { name: "System", exact: true })).toHaveCount(0);
+  await menu.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/operations\/jobs$/);
+}
+
 export async function openProfile(page: Page) {
   await openProfileMenu(page);
   await page.getByRole("link", { name: "Profile", exact: true }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await expect(page.locator("#profile-menu")).toHaveCount(0);
 }
 

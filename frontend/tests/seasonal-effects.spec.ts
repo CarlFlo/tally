@@ -53,9 +53,9 @@ test.describe("seasonal logo effects", () => {
     for (const [timestamp, expectedEffect] of cases) {
       await page.clock.setFixedTime(new Date(timestamp));
       await page.goto("/calendar");
-      await expect(page.locator(".sidebar")).toBeVisible();
+      await expect(page.locator(".brand-link")).toBeVisible();
 
-      const overlay = page.locator(".sidebar [data-seasonal-effect]");
+      const overlay = page.locator(".brand-link [data-seasonal-effect]");
       if (expectedEffect) {
         await expect(overlay).toHaveAttribute(
           "data-seasonal-effect",
@@ -79,7 +79,7 @@ test.describe("seasonal logo effects", () => {
     await selectProfileByName(page, "My profile");
     await page.goto("/calendar");
 
-    const overlay = page.locator(".sidebar [data-seasonal-effect]");
+    const overlay = page.locator(".brand-link [data-seasonal-effect]");
     await expect(overlay).toHaveAttribute("data-seasonal-effect", "st-lucia-day");
 
     await page.clock.fastForward(60_000);
@@ -91,9 +91,9 @@ test.describe("seasonal logo effects", () => {
   }) => {
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
-    const logo = page.locator(".sidebar .logo");
+    const logo = page.locator(".brand-link .logo");
     await page.emulateMedia({ reducedMotion: "reduce" });
     const before = await logo.boundingBox();
     expect(before).not.toBeNull();
@@ -121,13 +121,12 @@ test.describe("seasonal logo effects", () => {
       document.documentElement.dataset.theme = "light";
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(overlay).toBeVisible();
     await expect(overlay).toBeInViewport({ ratio: 1 });
     const art = await overlay.boundingBox();
-    const close = await page.getByRole("button", { name: "Close navigation" }).boundingBox();
+    const controls = await page.locator(".topbar-right").boundingBox();
     expect(art!.x).toBeGreaterThanOrEqual(0);
-    expect(art!.x + art!.width).toBeLessThanOrEqual(close!.x);
+    expect(art!.x + art!.width).toBeLessThanOrEqual(controls!.x);
     await overlay.screenshot({ path: "../docs/screenshots/christmas-light.png" });
   });
 
@@ -144,7 +143,7 @@ test.describe("seasonal logo effects", () => {
     });
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
     await page
       .getByRole("combobox", { name: "Effect" })
@@ -153,7 +152,7 @@ test.describe("seasonal logo effects", () => {
 
     await expect(
       page.locator(
-        '.sidebar [data-seasonal-effect="ukraine-independence-day"]',
+        '.brand-link [data-seasonal-effect="ukraine-independence-day"]',
       ),
     ).toBeVisible();
   });
@@ -163,7 +162,7 @@ test.describe("seasonal logo effects", () => {
   }) => {
     await page.clock.setFixedTime(new Date("2026-09-22T12:00:00Z"));
     await selectProfileByName(page, "My profile");
-    await page.goto("/admin/advanced/diagnostics");
+    await page.goto("/settings/administration/debug");
 
     const overrideToggle = page.getByRole("checkbox", {
       name: "Override seasonal effect",
@@ -195,11 +194,11 @@ test.describe("seasonal logo effects", () => {
     expect(Math.abs(overrideBox!.y - selectBox!.y)).toBeLessThanOrEqual(6);
     expect(datesBox!.x).toBeGreaterThan(selectBox!.x + selectBox!.width);
     expect(Math.abs(datesBox!.y - selectBox!.y)).toBeLessThan(12);
-    await expect(page.locator(".sidebar [data-seasonal-effect]")).toHaveCount(0);
+    await expect(page.locator(".brand-link [data-seasonal-effect]")).toHaveCount(0);
 
     await effectSelect.selectOption("ukraine-independence-day");
     await expect(page.getByText("Applies: August 24")).toBeVisible();
-    await expect(page.locator(".sidebar [data-seasonal-effect]")).toHaveCount(0);
+    await expect(page.locator(".brand-link [data-seasonal-effect]")).toHaveCount(0);
 
     await effectSelect.selectOption("easter");
     await expect(page.getByText(/Applies: April 3.*6/)).toBeVisible();
@@ -212,14 +211,14 @@ test.describe("seasonal logo effects", () => {
     await overrideToggle.check();
     await expect(
       page.locator(
-        '.sidebar [data-seasonal-effect="ukraine-independence-day"]',
+        '.brand-link [data-seasonal-effect="ukraine-independence-day"]',
       ),
     ).toBeVisible();
 
     await effectSelect.selectOption("christmas");
     await expect(page.getByText(/Applies: December 14.*28/)).toBeVisible();
     await expect(
-      page.locator('.sidebar [data-seasonal-effect="christmas"]'),
+      page.locator('.brand-link [data-seasonal-effect="christmas"]'),
     ).toBeVisible();
 
     await effectSelect.selectOption("new-year");
@@ -233,10 +232,10 @@ test.describe("seasonal logo effects", () => {
     await expect(overrideToggle).toBeChecked();
     await expect(effectSelect).toHaveValue("christmas");
     await expect(
-      page.locator('.sidebar [data-seasonal-effect="christmas"]'),
+      page.locator('.brand-link [data-seasonal-effect="christmas"]'),
     ).toBeVisible();
 
     await overrideToggle.uncheck();
-    await expect(page.locator(".sidebar [data-seasonal-effect]")).toHaveCount(0);
+    await expect(page.locator(".brand-link [data-seasonal-effect]")).toHaveCount(0);
   });
 });

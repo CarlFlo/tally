@@ -7,6 +7,7 @@ import {
   Download,
   Pause,
   Play,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -48,6 +49,8 @@ export function DownloadsPage() {
   const { notify } = useApp();
   const cache = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState("date");
   const [removing, setRemoving] = useState<DownloadItem | null>(null);
   const downloads = useQuery<DownloadData>({
     queryKey: queryKeys.downloads(),
@@ -134,6 +137,13 @@ export function DownloadsPage() {
   }
 
   const data = downloads.data;
+  const items = (data?.torrents ?? []).filter(item => {
+    if (status === "stopped") return stopped(item.state);
+    if (status === "complete") return item.progress >= 1;
+    if (status === "incomplete") return item.progress < 1;
+    return true;
+  });
+  items.sort((a, b) => (sort === "progress" && b.progress - a.progress) || b.added_on - a.added_on);
   const stats = data?.stats;
   const metrics = [
     {
@@ -165,7 +175,9 @@ export function DownloadsPage() {
     <div className="page">
       <PageHeader
         title={t("downloads.title")}
-        eyebrow={t("downloads.eyebrow")}
+        actions={<button className="button" onClick={() => downloads.refetch({ cancelRefetch: false })}>
+          <RefreshCw size={16} />{t("common.refresh")}
+        </button>}
         description={t("downloads.description")}
       />
 
@@ -183,6 +195,17 @@ export function DownloadsPage() {
         ))}
       </div>
 
+      <div className="downloads-toolbar">
+        <select aria-label={t("downloads.filter")} value={status} onChange={e => setStatus(e.target.value)}>
+          {["all", "incomplete", "complete", "stopped"].map(key =>
+            <option key={key} value={key}>{t("downloads." + key)}</option>
+          )}
+        </select>
+        <select aria-label={t("downloads.sort")} value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="date">{t("downloads.byDate")}</option>
+          <option value="progress">{t("downloads.byProgress")}</option>
+        </select>
+      </div>
       <section className="panel downloads-panel" aria-busy={!data && !downloads.error}>
         {!data ? (
           <p className="muted downloads-status-placeholder">
@@ -194,9 +217,13 @@ export function DownloadsPage() {
           <Empty icon={<Download size={31} />} title={t("downloads.emptyTitle")}>
             {t("downloads.emptyHelp")}
           </Empty>
+        ) : !items.length ? (
+          <Empty title={t("downloads.noMatches")} action={
+            <button className="button" onClick={() => setStatus("all")}>{t("library.clearFilters")}</button>
+          }>{t("library.tryFilter")}</Empty>
         ) : (
           <div className="downloads-list">
-            {data.torrents.map((item) => {
+            {items.map((item) => {
                   const isStopped = stopped(item.state);
                   const progress = Math.max(0, Math.min(100, item.progress * 100));
                   const toggleAction = isStopped ? "start" : "stop";

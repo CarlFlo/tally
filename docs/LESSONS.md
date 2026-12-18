@@ -94,6 +94,8 @@ Stable accessibility contracts improve assistive technology support and make bro
 
 ### Check the whole header when adding controls
 
+When a fixed navigation bar moves to the bottom on small screens, reserve its height in both the page and any fixed save controls. Verify the last actionable item and keyboard focus remain reachable after scrolling, and resize without reloading to catch lingering dialogs or scroll locks.
+
 Moving a trigger can push a neighboring dropdown past the viewport edge even when every button still fits. Anchor wide panels to the header on narrow screens and allow for the scrollbar and any minimum page width. Test the bounds of each open panel, since a visible trigger alone does not prove its contents are reachable.
 
 ## Async work, networking, and performance
@@ -159,6 +161,10 @@ When the application already has server events or filesystem notifications, use 
 Do not add a polling fallback merely to support unusual filesystems unless that compatibility is an explicit product requirement.
 
 ## External integrations
+
+### Check for local work before polling a service
+
+A scheduled tick can be much more frequent than the work it handles. Check all independent sources of pending work locally, then share one read across checks that need the same remote state. Fetch fresh evidence after a write whose result is uncertain. Test the request count for idle runs, overlapping checks and reconciliation.
 
 ### Separate discovery, decision, and execution
 
@@ -309,6 +315,8 @@ Graceful shutdown can legitimately spend time draining work, checkpointing data,
 
 ### Localize at the rendering boundary when context can change
 
+Fetching a catalog and installing it are separate steps. A component that renders between them can miss the initial language change before its subscription starts. Install the initial catalog before mounting translated content. Test a direct page load as well as navigation from an already translated page, including labels outside lazy-loaded panels.
+
 Translated strings have a lifecycle. If a toast, dialog, queued message, or other UI object can survive a locale change, store stable semantic data such as a translation key and interpolate when rendered.
 
 ### Keep the canonical key contract stable
@@ -340,6 +348,8 @@ When behavior changes, review related tests and fixtures immediately. Updating t
 ### Prefer observable synchronization over sleeps
 
 Browser and integration tests should wait for the state transition that proves the operation finished—an API response, row appearance, event, or stable UI condition—rather than relying on arbitrary delays. Fixed sleeps often become flaky as CI load changes and can also hide sequencing bugs.
+
+For hover transitions, move both focus and the pointer outside the control and wait for its idle style before hovering. Dialog dismissal can restore focus to the control, and focus may reveal the same affordance as hover.
 
 ### Keep fixtures semantically real
 

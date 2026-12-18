@@ -1,5 +1,5 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { AlertCircle, CalendarDays, Download, Menu, Search, Tv, X } from "lucide-react";
+import { AlertCircle, CalendarDays, Download, Search, Tv } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createRoot } from "react-dom/client";
@@ -11,7 +11,8 @@ import {
   Routes,
   useLocation,
 } from "react-router-dom";
-import { AdminRoute } from "./AdminRoute";
+import { LogsPage, settingsLogs, settingsRoutes } from "./settingsRoutes";
+import { TorrentLayout } from "./pages/TorrentTabs";
 import { HeaderProfileMenu } from "./HeaderProfileMenu";
 import { InboxDropdown } from "./InboxDropdown";
 import {
@@ -56,22 +57,6 @@ const TorrentAutomationPage = lazy(() =>
 const PreviousTorrentRunsPage = lazy(() =>
   import("./pages/PreviousTorrentRuns").then((module) => ({ default: module.PreviousTorrentRunsPage })),
 );
-const LogsPage = lazy(() =>
-  import("./pages/Logs").then((module) => ({ default: module.LogsPage })),
-);
-const SettingsPage = lazy(() =>
-  import("./pages/Operations").then((module) => ({
-    default: module.SettingsPage,
-  })),
-);
-const ProfilesSettingsPage = lazy(() =>
-  import("./pages/ProfilesSettings").then((module) => ({
-    default: module.ProfilesSettingsPage,
-  })),
-);
-const SystemPage = lazy(() =>
-  import("./pages/System").then((module) => ({ default: module.SystemPage })),
-);
 
 function LocaleFallbackNotice() {
   const { t } = useTranslation();
@@ -110,7 +95,6 @@ function App() {
     queryFn: ({ signal }) => api("/bootstrap", "GET", undefined, signal),
   });
   const [add, setAdd] = useState(false);
-  const [mobile, setMobile] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toast = toasts[0] || null;
   function setToast(value: Toast | null) {
@@ -130,31 +114,19 @@ function App() {
   );
   const pageLabel = pageKey
     ? t(`nav.${pageKey}`)
-    : location.pathname.startsWith("/admin")
-      ? t("nav.administration")
+    : location.pathname.startsWith("/settings")
+      ? t("nav.settings")
       : location.pathname.startsWith("/account")
         ? t("nav.profile")
-        : t("brand.tagline");
+        : location.pathname === "/logs"
+          ? t("nav.logs")
+          : t("nav.login");
   const boot = bootstrap.data;
   const notify = (message: string, error = false, retry?: () => void) =>
     setToast({ message, error, retry });
   useEffect(() => {
-    setMobile(false);
     setAdd(false);
   }, [location.key]);
-  useEffect(() => {
-    if (!mobile) return;
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobile(false);
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [mobile]);
   useEffect(() => {
     const revalidate = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload();
@@ -236,68 +208,36 @@ function App() {
         ) : boot.restricted ? (
           <PasswordGate notify={notify} />
         ) : (
-          <div className={"app-shell" + (mobile ? " mobile-nav-open" : "")}>
-            {mobile && (
-              <div className="mobile-scrim" onClick={() => setMobile(false)} />
-            )}
-            <button
-              className="icon-button mobile-menu"
-              aria-label={mobile ? t("accessibility.closeNavigation") : t("accessibility.openNavigation")}
-              aria-expanded={mobile}
-              aria-controls="main-navigation"
-              onClick={() => setMobile((open) => !open)}
-            >
-              {mobile ? <X size={21} /> : <Menu size={21} />}
-            </button>
-            <aside
-              id="main-navigation"
-              className={"sidebar " + (mobile ? "open" : "")}
-            >
-              <NavLink to="/calendar" className="brand-link">
-                <Logo />
-              </NavLink>
-              <div className="workspace-label">{t("brand.workspace")}</div>
-              <nav aria-label={t("accessibility.mainNavigation")}>
-                <div className="nav-group">
-                  <NavLink to="/calendar">
-                    <CalendarDays size={19} />
-                    {t("nav.calendar")}
-                  </NavLink>
-                  <NavLink to="/shows">
-                    <Tv size={19} />
-                    {t("nav.shows")}
-                  </NavLink>
-                  {boot.torrent_search_enabled && (
-                    <NavLink to="/search">
-                      <Search size={19} />
-                      {t("nav.search")}
-                    </NavLink>
-                  )}
-                  {boot.torrent_downloads_enabled && (
-                    <NavLink to="/downloads">
-                      <Download size={19} />
-                      {t("nav.downloads")}
-                    </NavLink>
-                  )}
-                </div>
-              </nav>
-              <div className="sidebar-bottom">
-                <div className="local-status">
-                  <span className="status-dot" />
-                  Tally v{boot.version}
-                </div>
-              </div>
-            </aside>
+          <div className="app-shell">
             <div className="main-shell">
               <header className="topbar">
-                <div className="topbar-left">
-                  <span className="topbar-breadcrumb">
-                    {t("nav.yourSpace")} <span>/</span>{" "}
-                    <strong>
-                      {pageLabel}
-                    </strong>
-                  </span>
-                </div>
+                <NavLink to="/calendar" className="brand-link">
+                  <Logo />
+                </NavLink>
+                <nav id="main-navigation" aria-label={t("accessibility.mainNavigation")}>
+                  <div className="nav-group">
+                    <NavLink to="/calendar">
+                      <CalendarDays size={19} />
+                      <span>{t("nav.calendar")}</span>
+                    </NavLink>
+                    <NavLink to="/shows">
+                      <Tv size={19} />
+                      <span>{t("nav.shows")}</span>
+                    </NavLink>
+                    {boot.torrent_search_enabled && (
+                      <NavLink to="/search">
+                        <Search size={19} />
+                        <span>{t("nav.search")}</span>
+                      </NavLink>
+                    )}
+                    {boot.torrent_downloads_enabled && (
+                      <NavLink to="/downloads">
+                        <Download size={19} />
+                        <span>{t("nav.downloads")}</span>
+                      </NavLink>
+                    )}
+                  </div>
+                </nav>
                 <div className="topbar-right">
                   <InboxDropdown />
                   <HeaderAppearance />
@@ -328,34 +268,15 @@ function App() {
                     <Route path="/shows/:id" element={<ShowPage />} />
                     <Route
                       path="/search"
-                      element={
-                        boot.torrent_search_enabled ? (
-                          <SearchPage />
-                        ) : (
-                          <Navigate to="/calendar" replace />
-                        )
-                      }
-                    />
-                    <Route
-                      path="/search/automation"
-                      element={
-                        boot.torrent_search_enabled && boot.profile.is_admin ? (
-                          <TorrentAutomationPage />
-                        ) : (
-                          <Navigate to="/search" replace />
-                        )
-                      }
-                    />
-                    <Route
-                      path="/search/runs"
-                      element={
-                        boot.torrent_search_enabled ? (
-                          <PreviousTorrentRunsPage />
-                        ) : (
-                          <Navigate to="/calendar" replace />
-                        )
-                      }
-                    />
+                      element={boot.torrent_search_enabled ? <TorrentLayout /> : <Navigate to="/calendar" replace />}
+                    >
+                      <Route index element={<SearchPage />} />
+                      <Route
+                        path="automation"
+                        element={boot.profile.is_admin ? <TorrentAutomationPage /> : <Navigate to="/search" replace />}
+                      />
+                      <Route path="runs" element={<PreviousTorrentRunsPage />} />
+                    </Route>
                     <Route
                       path="/downloads"
                       element={
@@ -370,83 +291,13 @@ function App() {
                       path="/logs"
                       element={
                         !!boot.profile.is_admin ? (
-                          <Navigate to="/admin/operations/logs" replace />
+                          <Navigate to={settingsLogs} replace />
                         ) : (
                           <LogsPage personal />
                         )
                       }
                     />
-                    <Route element={<AdminRoute />}>
-                      <Route path="/admin/operations/*" element={<SystemPage />} />
-                      <Route path="/system/*" element={<Navigate to="/admin/operations/jobs" replace />} />
-                      <Route
-                        path="/jobs"
-                        element={<Navigate to="/admin/operations/jobs" replace />}
-                      />
-                      <Route
-                        path="/statistics"
-                        element={<Navigate to="/admin/operations/statistics" replace />}
-                      />
-                      <Route
-                        path="/settings/backups"
-                        element={<Navigate to="/admin/configuration/backups" replace />}
-                      />
-                      <Route path="/admin/configuration/schedules" element={<SettingsPage tab="schedules" />} />
-                      <Route path="/admin/configuration/backups" element={<SettingsPage tab="backups" />} />
-                      <Route path="/admin/configuration/integrations/downloader" element={<SettingsPage tab="torrent" />} />
-                      <Route path="/admin/configuration/integrations/search" element={<SettingsPage tab="search" />} />
-                      <Route path="/admin/configuration/integrations/artwork" element={<SettingsPage tab="artwork" />} />
-                      <Route path="/admin/configuration/delivery" element={<SettingsPage tab="notifications" />} />
-                      <Route path="/admin/advanced/diagnostics" element={<SettingsPage tab="debug" />} />
-                      <Route path="/admin/access/profiles" element={<ProfilesSettingsPage />} />
-                      <Route path="/settings" element={<Navigate to="/admin/configuration/schedules" replace />} />
-                      {(
-                        [
-                          "torrent",
-                          "search",
-                          "notifications",
-                          "debug",
-                        ] as const
-                      ).map((tab) => (
-                        <Route
-                          key={tab}
-                        path={"/settings/" + tab}
-                        element={<Navigate to={tab === "torrent" ? "/admin/configuration/integrations/downloader" : tab === "search" ? "/admin/configuration/integrations/search" : tab === "notifications" ? "/admin/configuration/delivery" : tab === "debug" ? "/admin/advanced/diagnostics" : "/account/notifications"} replace />}
-                        />
-                      ))}
-                      <Route
-                        path="/settings/scheduling"
-                        element={<Navigate to="/admin/configuration/schedules" replace />}
-                      />
-                      <Route
-                        path="/settings/profiles"
-                        element={<Navigate to="/admin/access/profiles" replace />}
-                      />
-                    </Route>
-                    <Route
-                      path="/account/danger"
-                      element={<SettingsPage tab="danger" />}
-                    />
-                    <Route
-                      path="/account"
-                      element={<SettingsPage tab="personal" />}
-                    />
-                    <Route
-                      path="/account/interface"
-                      element={<SettingsPage tab="interface" />}
-                    />
-                    <Route
-                      path="/account/notifications"
-                      element={<SettingsPage tab="bell" />}
-                    />
-                    <Route
-                      path="/account/security"
-                      element={<SettingsPage tab="security" />}
-                    />
-                    <Route path="/profile/danger" element={<Navigate to="/account/danger" replace />} />
-                    <Route path="/profile/security" element={<Navigate to="/account/security" replace />} />
-                    <Route path="/profile" element={<Navigate to="/account" replace />} />
-                    <Route path="/settings/bell" element={<Navigate to="/account/notifications" replace />} />
+                    {settingsRoutes}
                     <Route
                       path="/login/*"
                       element={<Navigate to="/calendar" replace />}
@@ -469,7 +320,7 @@ function App() {
                   </Routes>
                 </Suspense>
               </main>
-              <Credits />
+              <Credits version={boot.version} />
             </div>
           </div>
         )}

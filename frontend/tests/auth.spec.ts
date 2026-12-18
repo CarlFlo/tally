@@ -19,7 +19,7 @@ test("local sign-in follows browser history and switching requires sign-out", as
   await page.goBack();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Who's keeping up?" }),
+    page.getByRole("heading", { name: "Choose a profile" }),
   ).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(new RegExp("/login/" + adminID + "$"));
@@ -36,10 +36,10 @@ test("local sign-in follows browser history and switching requires sign-out", as
     ),
   ).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("1234");
-  await page.getByRole("button", { name: "Enter your space" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
   await openProfile(page);
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/account\/preferences$/);
   await page.getByRole("link", { name: "Security", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Your sessions" }),
@@ -52,7 +52,7 @@ test("local sign-in follows browser history and switching requires sign-out", as
   await secondDevicePage.goto("/login");
   await secondDevicePage.getByRole("button", { name: "MY My profile" }).click();
   await secondDevicePage.getByLabel("Password", { exact: true }).fill("1234");
-  await secondDevicePage.getByRole("button", { name: "Enter your space" }).click();
+  await secondDevicePage.getByRole("button", { name: "Sign in" }).click();
   await expect(secondDevicePage).toHaveURL(/\/calendar$/);
   await expect(page.locator(".session-row")).toHaveCount(initialSessionCount + 1);
   const current = page.getByLabel("Current password", { exact: true });
@@ -95,7 +95,7 @@ test("local sign-in follows browser history and switching requires sign-out", as
   const promoted = await page.request.patch(rolePath, { headers, data: { is_admin: true } });
   expect(promoted.ok()).toBe(true);
   try {
-    await page.goto("/account/danger");
+    await page.goto("/account/danger-zone");
     for (const name of ["Remove my administrator access", "Delete my account"]) {
       await page.getByRole("button", { name, exact: true }).click();
       const confirmation = page.getByRole("dialog");
@@ -110,7 +110,7 @@ test("local sign-in follows browser history and switching requires sign-out", as
     expect(demoted.ok()).toBe(true);
   }
 
-  await page.goto("/admin/access/profiles");
+  await page.goto("/settings/administration/profiles");
   const currentProfile = page
     .locator(".profile-settings-list > div")
     .filter({ hasText: "My profile" });
@@ -140,12 +140,12 @@ test("local sign-in follows browser history and switching requires sign-out", as
   await expect(page.locator(".app-shell")).toHaveCount(0);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Who's keeping up?" }),
+    page.getByRole("heading", { name: "Choose a profile" }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "AL Alex" }).click();
   await page.getByLabel("Password", { exact: true }).fill("1234");
-  await page.getByRole("button", { name: "Enter your space" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".header-profile strong")).toHaveText("Alex");
   await expect(otherTab).toHaveURL(/\/calendar$/);
   await expect(otherTab.locator(".header-profile strong")).toHaveText("Alex");

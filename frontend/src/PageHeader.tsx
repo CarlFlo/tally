@@ -1,18 +1,16 @@
 import type { ReactNode } from "react";
 
-export function PageHeader({ title, eyebrow, description, actions, className, as: Heading = "h1" }: {
-  as?: "h1" | "h2";
+export function PageHeader({ title, leading, description, actions }: {
   title: string;
-  eyebrow?: string;
+  leading?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-  className?: string;
 }) {
   return (
-    <div className={`page-heading${className ? ` ${className}` : ""}`}>
+    <div className="page-heading">
+      {leading}
       <div>
-        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-        <Heading>{title}<span className="accent">.</span></Heading>
+        <h1>{title}<span className="accent">.</span></h1>
         {description && <p>{description}</p>}
       </div>
       {actions}

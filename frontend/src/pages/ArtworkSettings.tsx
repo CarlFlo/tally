@@ -1,5 +1,6 @@
+import { ConnectionActions } from "./ConnectionActions";
 import { useQueryClient } from "@tanstack/react-query";
-import { Images, Plug } from "lucide-react";
+import { Images } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectionInput } from "../ConnectionInput";
@@ -17,8 +18,8 @@ type Draft = { revision: number; data: Record<Source, string>; clear_secrets: Re
 
 type TestStatus = "valid" | "rejected" | "unavailable";
 
-function CredentialTest({ provider, credential, saved, name }: {
-  provider: Source; credential: string; saved: boolean; name: string;
+function CredentialActions({ provider, credential, saved, name, onReset }: {
+  provider: Source; credential: string; saved: boolean; name: string; onReset: () => void;
 }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<TestStatus | "testing" | null>(null);
@@ -42,12 +43,13 @@ function CredentialTest({ provider, credential, saved, name }: {
   }
   return (
     <div className="artwork-test">
-      <button className="button small" type="button" onClick={test}
-        aria-label={t("artwork.testProvider", { provider: name })}
-        disabled={status === "testing" || !(credential ? credential.trim() : saved)}>
-        {status === "testing" ? <Busy /> : <Plug size={15} />}
-        {t("artwork.test")}
-      </button>
+      <ConnectionActions
+        provider={name}
+        testing={status === "testing"}
+        disabled={!(credential ? credential.trim() : saved)}
+        onTest={test}
+        onReset={saved ? onReset : undefined}
+      />
       <span role="status" className="small-text" data-result={status}>
         {status && t(`artwork.${status}`)}
       </span>
@@ -89,7 +91,7 @@ export function ArtworkSettings() {
   }
   return (
     <section className="panel settings-card client-settings">
-      <h3><Images size={19} />{t("artwork.title")}</h3>
+      <h3><Images size={19} />{t("artwork.providers")}</h3>
       <p className="muted">{t("artwork.description")}</p>
       <fieldset className="client-fields" disabled={busy}>
         {sources.map(({ id, name, url }) => {
@@ -112,14 +114,9 @@ export function ArtworkSettings() {
               <p className="small-text client-field-help">
                 <a className="text-button" href={url} target="_blank" rel="noreferrer">{t("artwork.getKey", { provider: name })} ↗</a>
               </p>
-              <CredentialTest key={saved.revision} provider={id} name={name}
-                credential={draft?.data[id] ?? ""} saved={configured && !clear} />
-              {configured && (
-                <label className="client-clear-secret">
-                  <input type="checkbox" checked={clear} onChange={event => edit(id, "", event.target.checked)} />
-                  {t("connection.clearSaved", { label })}
-                </label>
-              )}
+              <CredentialActions key={saved.revision} provider={id} name={name}
+                credential={draft?.data[id] ?? ""} saved={configured && !clear}
+                onReset={() => edit(id, "", true)} />
             </div>
           );
         })}
