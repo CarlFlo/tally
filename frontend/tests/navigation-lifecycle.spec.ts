@@ -67,7 +67,9 @@ test("same-document navigation stays responsive with bounded resources during li
   await selectProfileByName(page, "My profile");
   await page.setViewportSize({ width: 1100, height: 740 });
   await page.goto("/settings/maintenance/schedules");
-  await expect(page.locator(".schedule-editor")).toHaveCount(4);
+  await expect(page.locator(".job-card")).toHaveCount(4);
+  await page.getByRole("button", { name: "Edit schedule" }).first().click();
+  await expect(page.locator(".schedule-editor")).toHaveCount(1);
 
   // Bootstrap/localization loading is intentionally outside this test's scope.
   await expect
@@ -116,11 +118,9 @@ test("same-document navigation stays responsive with bounded resources during li
       "/settings/integrations/notifications",
       "/settings/administration/debug",
       "/settings/maintenance/backups",
-      "/settings/maintenance/schedules",
       "/settings/operations/jobs",
       "/settings/operations/statistics",
       "/settings/operations/logs",
-      "/settings/operations/jobs",
     ]) {
       if (cycle % 2) await page.getByRole("button", { name: "Open navigation" }).click();
       await page.locator(`.settings-tabs a[href="${path}"]`).click();
@@ -128,8 +128,10 @@ test("same-document navigation stays responsive with bounded resources during li
     }
 
     await page.getByRole("button", { name: "Open profile menu" }).click();
-    await page.locator('#profile-menu a[href="/settings/maintenance/schedules"]').click();
-    await expect(page.locator(".schedule-editor")).toHaveCount(4);
+    await page.locator('#profile-menu a[href="/settings/operations/jobs"]').click();
+    await expect(page.locator(".job-card")).toHaveCount(4);
+    await page.getByRole("button", { name: "Edit schedule" }).first().click();
+    await expect(page.locator(".schedule-editor")).toHaveCount(1);
 
     if (cycle === 0) baseline = await eventListeners();
   }

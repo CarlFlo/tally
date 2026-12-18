@@ -7,8 +7,8 @@ import (
 type triggerKey struct{}
 
 type Info struct {
-	Trigger, JobID string
-	Force          bool
+	Trigger string
+	Force   bool
 }
 
 func WithInfo(ctx context.Context, i Info) context.Context {

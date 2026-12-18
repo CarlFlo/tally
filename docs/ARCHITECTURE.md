@@ -59,7 +59,7 @@ The same primary links appear in the sticky header on desktop and a fixed bottom
 
 Discovery, My Shows, show details and calendar lists use a shared loading surface for pending queries. The query owns readiness. Cached content remains visible during refresh, and Discovery detaches old results immediately when the search changes. Posters reserve their space and reveal independently of the data request. A CSS shimmer follows pending text and poster placeholders. Reduced motion skips both the shimmer and the fades.
 
-Personal pages live under `/account/*`, starting at `/account/preferences`. The administrator's Settings link opens `/settings/maintenance/schedules`. Deployment pages follow `/settings/<group>/<page>`, with groups for operations, maintenance, integrations and administration. The route definitions in `settingsRoutes.tsx` supply the sidebar links, section headings and redirects from earlier account, profile, admin, settings and system URLs. Deployment routes and their redirects share the administrator guard.
+Personal pages live under `/account/*`, starting at `/account/preferences`. The administrator's Settings link opens Jobs at `/settings/operations/jobs`. The former Schedules route (`/settings/maintenance/schedules`) redirects there. Deployment pages follow `/settings/<group>/<page>`, with groups for operations, maintenance, integrations and administration. The route definitions in `settingsRoutes.tsx` supply the sidebar links, section headings and redirects from earlier account, profile, admin, settings and system URLs. Deployment routes and their redirects share the administrator guard.
 
 Account and Settings share a page layout with a persistent left sidebar and a section heading matching the selected link. At 1020 CSS pixels and below, a button beside the title opens the same navigation in a left drawer. Each section owns its drafts and requests only the data it displays. Feedback appears at the lower right, above mobile navigation and any visible save bar.
 
@@ -137,7 +137,13 @@ Recent requests lists attempts separately, including retries, and explains local
 
 Shared requests continue only while at least one caller still needs the result. When the last waiter leaves, downstream HTTP work and admission waits are cancelled. Queued work must be removable on cancellation, and every acquired concurrency slot must be released on all success/error paths.
 
+The Jobs page shows schedule controls and run history together. The jobs response includes previews for saved cron expressions. Only changed expressions need a separate preview request. A single draft holds the schedule and enabled state for one job, preserving its original revision across live updates. Running, cancelling and resuming jobs are immediate actions.
+
 Background jobs are bounded and cancellable. Schedules are persisted, wake the scheduler when relevant state changes, and use deployment timezone for execution. Profile timezone affects presentation, not server execution semantics. Torrent automation is a normal scheduler job with a 15-minute cadence and is disabled by default while the feature is experimental. The persisted scheduler-job enabled state is the single server-wide automation master switch; there is no second automation-settings toggle.
+
+The scheduler supplies the run ID through the request context. The provider coordinator attaches it to attempts and cache events so Jobs can report TVmaze, Jackett and qBittorrent activity. A scheduled metadata run checks a limited batch of followed shows due for an update. Each full TVmaze sync requests show details, episodes and seasons. The next check depends on show status and upcoming air dates.
+
+Torrent automation checks local tracking records before requesting a qBittorrent listing. Completion and pending magnet verification share a single listing per run. An ambiguous submission needs a fresh listing to see the result.
 
 Prefer event-driven refresh and filesystem watchers to frequent polling. Watchers are intentionally not masked by a polling fallback on unusual network filesystems unless a future requirement explicitly adds one.
 

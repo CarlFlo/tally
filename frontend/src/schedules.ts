@@ -16,10 +16,7 @@ export const jobDescription = (key: string) =>
   key === "metadata"
     ? i18n.t("jobs.metadataDescription")
     : key === "torrent_automation"
-      ? i18n.t("jobs.torrentAutomationDescription", {
-          defaultValue:
-            "Checks released episodes for verified torrent candidates using the global automation policy.",
-        })
+      ? i18n.t("jobs.torrentAutomationDescription")
       : key === "backup"
         ? i18n.t("jobs.backupDescription")
         : i18n.t("jobs.maintenanceDescription");
@@ -45,10 +42,15 @@ export const commonSchedules: Record<string, readonly [string, string][]> = {
   backup: [
     ["schedule.daily0300", "0 3 * * *"],
     ["schedule.sunday0300", "0 3 * * 0"],
-    ["schedule.every2Weeks", "0 3 */14 * *"],
+    ["schedule.monthDays", "0 3 */14 * *"],
     ["schedule.firstMonth0300", "0 3 1 * *"],
   ],
 };
+
+export function scheduleDescription(key: string, spec: string, description?: string) {
+  const preset = commonSchedules[key]?.find(([, value]) => value === spec);
+  return preset ? i18n.t(preset[0]) : description || spec;
+}
 
 export function scheduleRunLabel(
   value: number,

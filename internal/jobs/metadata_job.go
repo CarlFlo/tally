@@ -7,7 +7,7 @@ import (
 	"github.com/CarlFlo/tally/internal/metadata"
 )
 
-func (s *Service) runMetadata(ctx context.Context, id, trigger, show string) (result runResult, err error) {
+func (s *Service) runMetadata(ctx context.Context, trigger, show string) (result runResult, err error) {
 	result.Attempt = 1
 
 	query := `SELECT s.id,x.external_id,s.provider_updated_at FROM shows s JOIN external_ids x ON x.internal_id=s.id AND x.provider='tvmaze' AND x.kind='show' WHERE EXISTS(SELECT 1 FROM profile_shows p WHERE p.show_id=s.id) AND s.next_check_at<=? ORDER BY s.next_check_at LIMIT ?`
@@ -30,7 +30,7 @@ func (s *Service) runMetadata(ctx context.Context, id, trigger, show string) (re
 			err = e
 			return result, err
 		}
-		work := metadata.WithInfo(ctx, metadata.Info{Trigger: trigger, JobID: id, Force: trigger == "manual_refresh"})
+		work := metadata.WithInfo(ctx, metadata.Info{Trigger: trigger, Force: trigger == "manual_refresh"})
 		_, e = s.Metadata.Sync(work, row["external_id"].(string))
 		if e != nil {
 			result.Skipped++

@@ -194,20 +194,23 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   });
   await page.goto("/settings/maintenance/schedules");
   const editor = page
-    .locator(".schedule-editor")
+    .locator(".job-card")
     .filter({
       has: page.getByRole("heading", { name: "Metadata sync", exact: true }),
     });
+  await expect(page).toHaveURL("/settings/operations/jobs");
+  await expect(editor).toContainText("TVmaze");
+  await editor.getByRole("button", { name: "Edit schedule" }).click();
   const deploymentSettings = await (await page.request.get("/api/settings")).json();
   await expect(page.getByText(
-    `Cron schedules use the server timezone: ${deploymentSettings.timezone}.`,
+    `Schedules use server time (${deploymentSettings.timezone}). Run times appear in your time zone.`,
     { exact: true },
   )).toBeVisible();
   const stored = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
   await editor.getByLabel("Cron expression").fill("20 * * * *");
-  await editor.getByLabel("Run automatically").setChecked(!stored.enabled);
+  await editor.getByLabel("Run Metadata sync automatically").setChecked(!stored.enabled);
   const stagedSchedule = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
@@ -231,7 +234,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(previewPanel.getByText("Cron expression", { exact: true })).toHaveCount(0);
   await expect(previewPanel.getByText("Timezone", { exact: true })).toHaveCount(0);
   await expect(previewPanel).toContainText("Description");
-  await expect(previewPanel.getByText("Next 3 runs", { exact: true })).toBeVisible();
+  await expect(previewPanel.getByText("Next 3 times", { exact: true })).toBeVisible();
   await expect(previewPanel).not.toContainText("UTC");
   const previewResponse = await page.request.post("/api/settings/scheduling/preview", {
     headers,
@@ -265,8 +268,9 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     stored.enabled ? "Metadata sync disabled" : "Metadata sync enabled",
   );
   await page.reload();
+  await editor.getByRole("button", { name: "Edit schedule" }).click();
   await expect(editor.getByLabel("Cron expression")).toHaveValue("20 * * * *");
-  await expect(editor.getByLabel("Run automatically")).toBeChecked({
+  await expect(editor.getByLabel("Run Metadata sync automatically")).toBeChecked({
     checked: !Boolean(stored.enabled),
   });
   await page.screenshot({
@@ -363,7 +367,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   const backupJob = page
     .locator(".job-card")
     .filter({ has: page.getByRole("heading", { name: "Automatic backup", exact: true }) });
-  await expect(backupJob).toContainText("Create backups of application data and saved settings.");
+  await expect(backupJob).toContainText("Creates and verifies a local backup of Tally data and settings.");
   await expect(backupJob.getByText(/Schedule ·/)).toHaveCount(0);
   await backupJob.getByRole("button", { name: "Run now", exact: true }).click();
   await expect
@@ -504,10 +508,12 @@ test("calendar combines season releases, groups horizon dates, and expands every
     "11px",
   );
   const horizonScroll = page.locator(".horizon-scroll");
-  const idleScrollbarColor = await horizonScroll.evaluate(
-    (element) => getComputedStyle(element).scrollbarColor,
-  );
-  expect(idleScrollbarColor).toMatch(/rgba\(0, 0, 0, 0\)/);
+  // Closing the dialog returns focus to the rail, which also reveals the thumb.
+  await expect(season).toBeFocused();
+  await today.locator(".more-episodes").focus();
+  await page.mouse.move(0, 0);
+  const idleScrollbarColor = "rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)";
+  await expect(horizonScroll).toHaveCSS("scrollbar-color", idleScrollbarColor);
   const scrollbarTransition = await horizonScroll.evaluate(
     (element) => getComputedStyle(element).transitionProperty,
   );

@@ -1949,57 +1949,72 @@ body:has(.has-unsaved-changes) .toast {
 }
 .job-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (min-width: 1440px) {
-  .job-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 16px;
 }
 .job-card {
-  display: flex;
-  flex-direction: column;
-  padding: 23px;
+  padding: 18px 22px;
 }
-.job-card-head {
+.job-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.6fr) minmax(180px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.job-purpose h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.job-purpose p, .job-timing small, .job-actions small {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.job-timing {
+  overflow-wrap: anywhere;
+}
+.job-timing span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 21px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
 }
-.job-card h3 {
-  font-size: 16px;
-  margin-bottom: 7px;
-}
-.job-card > p {
-  font-size: 11px;
-  color: var(--muted);
-  min-height: 37px;
-}
-.job-card dl {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-  margin: 18px 0 21px;
-}
-.job-card dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 10px;
-  margin: 10px 0;
-}
-.job-card dt {
-  color: var(--dim);
-}
-.job-card dd {
-  margin: 0;
-}
-.job-card code {
-  font-size: 10px;
+.job-timing svg {
+  color: var(--accent);
+  flex-shrink: 0;
 }
 .job-actions {
-  margin-top: auto;
+  align-items: center;
+  margin-top: 12px;
+}
+.job-actions small {
+  margin-right: auto;
+}
+.job-actions [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 760px) {
+  .job-card {
+    padding: 16px;
+  }
+  .job-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .job-summary .metric-icon {
+    display: none;
+  }
+  .job-purpose, .job-actions small {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+  }
+  .job-actions small {
+    font-size: 11px;
+  }
 }
 .run-heading {
   margin: 32px 0 15px;
@@ -2729,16 +2744,6 @@ td .table-error {
   .torrent-file-icon {
     display: none;
   }
-  .job-card {
-    padding: 19px;
-  }
-  .job-card dl > div {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .job-card h3 {
-    font-size: 14px;
-  }
 }
 @media (max-width: 1020px) {
   .calendar-layout {
@@ -2788,18 +2793,6 @@ td .table-error {
   }
   .settings-columns {
     grid-template-columns: 1fr;
-  }
-  .job-cards {
-    gap: 12px;
-  }
-  .job-card {
-    padding: 15px;
-  }
-  .job-card-head .badge {
-    font-size: 8px;
-  }
-  .job-card p {
-    font-size: 10px;
   }
   .search-layout {
     grid-template-columns: 190px minmax(0, 1fr);
@@ -3005,25 +2998,6 @@ td .table-error {
   }
   .manual-badge {
     display: none;
-  }
-  .job-cards {
-    grid-template-columns: 1fr;
-  }
-  .job-card {
-    padding: 21px;
-  }
-  .job-card-head {
-    margin-bottom: 14px;
-  }
-  .job-card p {
-    font-size: 11px;
-    min-height: 0;
-  }
-  .job-card dl > div {
-    font-size: 11px;
-  }
-  .job-card h3 {
-    font-size: 16px;
   }
   .settings-card {
     padding: 20px;
@@ -3623,7 +3597,6 @@ td .table-error {
   margin: 16px 0;
 }
 .editable-settings .toggle-setting,
-.schedule-editor .toggle-setting,
 .settings-card .toggle-setting,
 .toggle-setting {
   display: flex;
@@ -3661,23 +3634,13 @@ td .table-error {
   min-width: 0;
 }
 .job-card.is-disabled,
-.indexer-editor.is-disabled,
-.schedule-editor.is-disabled {
+.indexer-editor.is-disabled {
   background: var(--surface2);
   border-style: dashed;
-}
-.job-card.is-disabled > h3,
-.job-card.is-disabled > p,
-.job-card.is-disabled > dl {
-  opacity: 0.65;
 }
 .job-card.has-failed {
   border-color: var(--danger);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 14%, transparent);
-}
-.job-card .job-mini-stats {
-  font-size: 11px;
-  margin: 10px 0 14px;
 }
 .job-card .job-pause-notice {
   color: var(--danger);
@@ -3751,10 +3714,6 @@ td .table-error {
 .job-schedule-toggle:has(input:disabled) {
   cursor: default;
   opacity: 0.78;
-}
-.job-card dl dd {
-  max-width: 65%;
-  text-align: right;
 }
 .job-actions,
 .history-filters,

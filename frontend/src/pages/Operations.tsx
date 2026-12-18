@@ -1,6 +1,6 @@
 import { ArtworkSettings } from "./ArtworkSettings";
 import { ArtworkCache } from "./ArtworkCache";
-import { SchedulingBackupsSettings } from "./BackupSettings";
+import { BackupSettings } from "./BackupSettings";
 import { BellNotificationSettings } from "./BellNotificationSettings";
 import { DangerZone } from "./DangerZone";
 import { DebugSettings } from "./DeploymentSettings";
@@ -17,8 +17,7 @@ const panels = {
   bell: <BellNotificationSettings />,
   security: <ProfileSecurity />,
   danger: <DangerZone />,
-  schedules: <SchedulingBackupsSettings section="schedules" />,
-  backups: <SchedulingBackupsSettings section="backups" />,
+  backups: <BackupSettings />,
   torrent: <DownloaderSettings />,
   search: <JackettSettings />,
   artwork: (

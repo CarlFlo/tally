@@ -358,6 +358,9 @@ func TestAutomationMagnetVerificationStaysPendingUntilFilesResolve(t *testing.T)
 	if processed, err := service.Run(context.Background()); err != nil || processed != 1 {
 		t.Fatalf("initial magnet run failed: processed=%d err=%v", processed, err)
 	}
+	if client.downloadsCalls != 0 {
+		t.Fatal("listed downloads before any episode was tracked")
+	}
 	if processed, err := service.Run(context.Background()); err != nil || processed != 0 {
 		t.Fatalf("pending metadata should not count as completed verification: processed=%d err=%v", processed, err)
 	}
@@ -370,6 +373,15 @@ func TestAutomationMagnetVerificationStaysPendingUntilFilesResolve(t *testing.T)
 	}
 	if client.removeCalls != 0 {
 		t.Fatal("pending magnet metadata was removed")
+	}
+	if client.downloadsCalls != 1 || client.resolvedCalls != 1 {
+		t.Fatalf("completion and verification should share one listing: %+v", client)
+	}
+	if _, err = db.Exec("UPDATE episodes SET downloaded=1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.Run(context.Background()); err != nil || client.resolvedCalls != 2 {
+		t.Fatalf("completed downloads must still verify pending magnets: calls=%d err=%v", client.resolvedCalls, err)
 	}
 }
 
@@ -756,6 +768,17 @@ func TestAutomationNoOpsWhenRequiredTorrentCapabilityIsDisabled(t *testing.T) {
 	}
 }
 
+func TestAutomationRequiresConfiguredClientBeforeSearch(t *testing.T) {
+	now := time.Date(2026, 9, 17, 19, 0, 0, 0, time.UTC)
+	db := automationTestStore(t, now)
+	searchCalls := 0
+	service := automationService(db, automationRequester{searchCalls: &searchCalls}, &automationClient{}, now)
+	service.Clients = &ClientStore{DB: db, Control: service.Control}
+	if _, err := service.Run(t.Context()); !errors.Is(err, ErrNoClient) || searchCalls != 0 {
+		t.Fatalf("unconfigured client: searches=%d err=%v", searchCalls, err)
+	}
+}
+
 func TestAutomationNeverPolicySuppressesGlobalAutomation(t *testing.T) {
 	now := time.Date(2026, 9, 17, 19, 0, 0, 0, time.UTC)
 	db := automationTestStore(t, now)
@@ -768,8 +791,8 @@ func TestAutomationNeverPolicySuppressesGlobalAutomation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if processed != 0 || searchCalls != 0 || client.added != 0 {
-		t.Fatalf("never policy did not suppress automation: processed=%d searches=%d added=%d", processed, searchCalls, client.added)
+	if processed != 0 || searchCalls != 0 || client.added != 0 || client.downloadsCalls != 0 {
+		t.Fatalf("never policy did not suppress automation: processed=%d searches=%d added=%d listings=%d", processed, searchCalls, client.added, client.downloadsCalls)
 	}
 }
 
@@ -997,6 +1020,9 @@ func TestAutomationMarksTrackedEpisodeDownloadedAtCompletionThreshold(t *testing
 	if downloaded != 1 {
 		t.Fatal("episode was not marked downloaded at the configured threshold")
 	}
+	if _, err := service.Run(context.Background()); err != nil || client.downloadsCalls != 1 {
+		t.Fatalf("expected a single listing across submission, completion and idle runs: calls=%d err=%v", client.downloadsCalls, err)
+	}
 }
 
 func TestAutomationRechecksCapabilityBeforeSubmission(t *testing.T) {
@@ -1039,7 +1065,7 @@ func TestAutomationReconcilesAmbiguousClientFailureByInfoHash(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if processed != 1 || client.added != 1 || client.downloadsCalls != 2 {
+	if processed != 1 || client.added != 1 || client.downloadsCalls != 1 {
 		t.Fatalf("client failure was not reconciled: processed=%d added=%d downloads=%d", processed, client.added, client.downloadsCalls)
 	}
 	runs, err := (AutomationStore{DB: db}).ListRuns(context.Background(), 10)

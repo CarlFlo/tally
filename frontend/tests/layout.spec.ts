@@ -66,7 +66,6 @@ test("shared page headers align and scrollbars do not move content", async ({
       "/account/security",
       "/account/notifications",
       "/account/danger-zone",
-      "/settings/maintenance/schedules",
       "/settings/integrations/torrent-client",
       "/settings/integrations/torrent-search",
       "/settings/integrations/artwork",
@@ -105,7 +104,7 @@ test("shared page headers align and scrollbars do not move content", async ({
           expect(box.x + box.width).toBeLessThan(content.x);
         }
         await expect(nav.getByRole("group")).toHaveCount(admin ? 4 : 0);
-        await expect(nav.getByRole("link")).toHaveCount(admin ? 11 : 5);
+        await expect(nav.getByRole("link")).toHaveCount(admin ? 10 : 5);
         const current = nav.locator('a[aria-current="page"]');
         await expect(current).toHaveAttribute("href", path);
         await expect(section).toHaveText(await current.innerText());
@@ -150,13 +149,49 @@ test("deployment settings keep one navigation and load only the active section",
   await nav.locator('a[href="/settings/integrations/torrent-search"]').click();
   await expect(page.getByLabel("Jackett base URL", { exact: true })).toBeVisible();
   expect([...requests]).toEqual(["/api/settings/search"]);
+  requests.clear();
   const operations = nav.getByRole("group", { name: "Operations" });
   await operations.getByRole("link", { name: "Jobs", exact: true }).click();
   await expect(page.locator(".job-card")).toHaveCount(4);
   await expect(nav.getByRole("link")).toHaveText(links);
-  await nav.getByRole("link", { name: "Schedules", exact: true }).click();
-  await expect(page.locator(".schedule-editor")).toHaveCount(4);
-  expect(requests.has("/api/settings/backups")).toBe(false);
+  await expect(nav.getByRole("link", { name: "Schedules", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Run history" })).toBeVisible();
+  for (const card of await page.locator(".job-card").all()) {
+    await card.getByRole("button", { name: "Edit schedule" }).click();
+    await expect(card.getByLabel("Cron expression")).toBeVisible();
+    await expect(card.locator(".schedule-preview li")).toHaveCount(3);
+    await expect(card.getByRole("button", { name: "Run now" })).toBeVisible();
+  }
+  expect([...requests]).toEqual([]);
+  await page.goto("/settings/maintenance/schedules");
+  await expect(page).toHaveURL("/settings/operations/jobs");
+  await expect(nav.locator('a[aria-current="page"]')).toHaveText("Jobs");
+});
+
+test("Jobs previews preset changes without saving and protects a single schedule draft", async ({ page }) => {
+  await selectProfileByName(page, "My profile");
+  await page.goto("/settings/scheduling");
+  await expect(page).toHaveURL("/settings/operations/jobs");
+  const card = page.getByRole("region", { name: "Automatic backup" });
+  await card.getByRole("button", { name: "Edit schedule" }).click();
+  const cron = card.getByLabel("Cron expression");
+  const saved = await cron.inputValue();
+  const preset = card.getByRole("combobox");
+  const days = "1st, 15th and 29th at 03:00";
+  await expect(preset.getByRole("option", { name: days })).toHaveAttribute("value", "0 3 */14 * *");
+  const change = saved === "0 3 */14 * *" ? "Every Sunday at 03:00" : days;
+  await preset.selectOption({ label: change });
+  await expect(card.locator(".schedule-preview-description")).toHaveText(change);
+  await expect(cron).not.toHaveValue(saved);
+  await expect(card.getByRole("button", { name: "Run now" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(1);
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("link", { name: "Backups", exact: true }).click();
+  await expect(page).toHaveURL("/settings/operations/jobs");
+  await expect(card.locator(".schedule-preview-description")).toHaveText(change);
+  await page.getByRole("button", { name: "Revert changes" }).click();
+  await expect(cron).toHaveValue(saved);
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
 });
 
 test("settings drawer follows navigation, respects drafts and closes on resize", async ({ page }) => {
@@ -209,6 +244,8 @@ test("the legacy jobs URL opens a localized panel with room for each schedule la
   await expect(page).toHaveURL("/settings/operations/jobs");
   await expect(page.locator("html")).toHaveAttribute("lang", "uk");
   await expect(page.locator(".settings-content > h2")).toHaveText("Завдання");
+  await expect(page.getByRole("button", { name: "Змінити розклад" })).toHaveCount(4);
+  await expect(page.locator(".job-purpose").first()).toContainText("Оновлює дані");
   const switches = page.locator(".job-schedule-toggle");
   await expect(switches).toHaveCount(4);
   for (const control of await switches.all()) {

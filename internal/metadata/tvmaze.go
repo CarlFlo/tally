@@ -25,7 +25,7 @@ func (m *TVMaze) get(ctx context.Context, path, entity string, ttl time.Duration
 	if base == "" {
 		base = "https://api.tvmaze.com"
 	}
-	r, e := m.Control.Do(ctx, providers.Request{Provider: "tvmaze", URL: base + path, Entity: entity, Trigger: i.Trigger, JobID: i.JobID, TTL: ttl, Force: i.Force})
+	r, e := m.Control.Do(ctx, providers.Request{Provider: "tvmaze", URL: base + path, Entity: entity, Trigger: i.Trigger, TTL: ttl, Force: i.Force})
 	if e != nil {
 		return e
 	}

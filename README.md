@@ -85,8 +85,17 @@ Tally works without torrent integrations. When wanted, configure them under **Se
 - **Torrent search:** Jackett base URL and API key
 - **Torrent download:** qBittorrent connection details
 - **Notifications:** webhook or Discord destinations
-- **Scheduling:** background job schedules
-- **Backups:** schedule and retention policy
+
+### Background jobs
+
+Open **Settings → Operations → Jobs** to change a schedule, run a job or review recent runs. Choose a preset or enter a five-field cron expression, then select **Save changes**. Schedules use server time. Previews show your local time.
+
+| Job | Default | What runs |
+| --- | --- | --- |
+| Metadata sync | Hourly | Checks TVmaze only for followed shows due for an update. |
+| Torrent automation | Off, every 15 minutes when enabled | Searches Jackett for selected shows, submits matching episodes to qBittorrent and checks tracked downloads. |
+| Automatic backup | Daily at 03:00 | Creates and verifies a local archive, then applies the automatic backup limit set in **Maintenance → Backups**. |
+| Maintenance | Daily at 03:30 | Clears expired sessions and prunes old cache files and history locally. |
 
 ## Recommended deployment
 

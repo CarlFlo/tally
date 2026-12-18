@@ -14,8 +14,6 @@ export async function openJobs(page: Page) {
   const menu = page.getByRole("navigation", { name: "Profile menu" });
   await expect(menu.getByRole("link", { name: "System", exact: true })).toHaveCount(0);
   await menu.getByRole("link", { name: "Settings", exact: true }).click();
-  await page.getByRole("navigation", { name: "Deployment settings" })
-    .getByRole("link", { name: "Jobs", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/operations\/jobs$/);
 }
 

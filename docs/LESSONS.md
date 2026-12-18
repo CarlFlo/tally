@@ -162,6 +162,10 @@ Do not add a polling fallback merely to support unusual filesystems unless that 
 
 ## External integrations
 
+### Check for local work before polling a service
+
+A scheduled tick can be much more frequent than the work it handles. Check all independent sources of pending work locally, then share one read across checks that need the same remote state. Fetch fresh evidence after a write whose result is uncertain. Test the request count for idle runs, overlapping checks and reconciliation.
+
 ### Separate discovery, decision, and execution
 
 An external search provider should not become the authority for whether a result is safe or correct, and an execution client should not be asked to receive unvalidated work merely so the application can inspect it afterward. Keep the stages explicit: discover candidates cheaply, decide locally from normalized metadata and authoritative application context, inspect the selected payload when possible, then execute the approved side effect.
@@ -344,6 +348,8 @@ When behavior changes, review related tests and fixtures immediately. Updating t
 ### Prefer observable synchronization over sleeps
 
 Browser and integration tests should wait for the state transition that proves the operation finished—an API response, row appearance, event, or stable UI condition—rather than relying on arbitrary delays. Fixed sleeps often become flaky as CI load changes and can also hide sequencing bugs.
+
+For hover transitions, move both focus and the pointer outside the control and wait for its idle style before hovering. Dialog dismissal can restore focus to the control, and focus may reveal the same affordance as hover.
 
 ### Keep fixtures semantically real
 

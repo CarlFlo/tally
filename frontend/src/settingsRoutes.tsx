@@ -1,7 +1,7 @@
 import { lazy, type ReactElement } from "react";
 import { Navigate, Route } from "react-router-dom";
 import {
-  Activity, Bell, CalendarClock, ChartNoAxesCombined, Download, Globe,
+  Activity, Bell, ChartNoAxesCombined, Download, Globe,
   HardDrive, Images, Palette, ScrollText, ShieldCheck, Trash2, UserRound,
   Users, Wrench, type LucideIcon,
 } from "lucide-react";
@@ -15,7 +15,7 @@ const Statistics = lazy(() => import("./pages/Statistics").then(m => ({ default:
 export const LogsPage = lazy(() => import("./pages/Logs").then(m => ({ default: m.LogsPage })));
 
 export const accountHome = "/account/preferences";
-export const settingsHome = "/settings/maintenance/schedules";
+export const settingsHome = "/settings/operations/jobs";
 export const settingsLogs = "/settings/operations/logs";
 
 type Destination = {
@@ -47,8 +47,11 @@ const deployment: SettingsGroup[] = [
   {
     title: "system.title",
     links: [
-      { path: "/settings/operations/jobs", label: "nav.jobs", icon: Activity,
-        element: <Jobs />, aliases: ["/admin/operations/jobs", "/admin/operations/*", "/system/*", "/jobs"] },
+      { path: settingsHome, label: "nav.jobs", icon: Activity,
+        element: <Jobs />, aliases: [
+          "/admin/operations/jobs", "/admin/operations/*", "/system/*", "/jobs",
+          "/settings", "/settings/maintenance/schedules", "/admin/configuration/schedules", "/settings/scheduling",
+        ] },
       { path: "/settings/operations/statistics", label: "nav.statistics", icon: ChartNoAxesCombined,
         element: <Statistics />, aliases: ["/admin/operations/statistics", "/system/statistics", "/statistics"] },
       { path: settingsLogs, label: "nav.logs", icon: ScrollText,
@@ -58,8 +61,6 @@ const deployment: SettingsGroup[] = [
   {
     title: "settings.maintenance",
     links: [
-      { path: settingsHome, label: "settings.schedules", icon: CalendarClock,
-        element: <SettingsPage tab="schedules" />, aliases: ["/admin/configuration/schedules", "/settings", "/settings/scheduling"] },
       { path: "/settings/maintenance/backups", label: "settings.backups", icon: HardDrive,
         element: <SettingsPage tab="backups" />, aliases: ["/admin/configuration/backups", "/settings/backups"] },
     ],

@@ -615,19 +615,20 @@ test("settings categories persist connections, schedules, debug previews and sta
   });
   expect(restoreSearch.ok()).toBe(true);
   await page
-    .getByRole("link", { name: "Schedules", exact: true })
+    .getByRole("link", { name: "Jobs", exact: true })
     .click();
-  const schedule = page.locator(".schedule-editor").filter({
+  const schedule = page.locator(".job-card").filter({
     has: page.getByRole("heading", { name: "Maintenance", exact: true }),
   });
   const maintenanceStored = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "maintenance");
+  await schedule.getByRole("button", { name: "Edit schedule" }).click();
   await schedule
     .getByLabel("Cron expression")
     .fill("15 8 * * 1-5");
   await schedule
-    .getByRole("checkbox", { name: "Run automatically" })
+    .getByRole("checkbox", { name: "Run Maintenance automatically" })
     .setChecked(!Boolean(maintenanceStored.enabled));
   await page
     .locator(".unsaved-changes-bar.has-unsaved-changes")
@@ -637,11 +638,12 @@ test("settings categories persist connections, schedules, debug previews and sta
     maintenanceStored.enabled ? "Maintenance disabled" : "Maintenance enabled",
   );
   await page.reload();
+  await schedule.getByRole("button", { name: "Edit schedule" }).click();
   await expect(
     schedule.getByLabel("Cron expression"),
   ).toHaveValue("15 8 * * 1-5");
   await expect(
-    schedule.getByRole("checkbox", { name: "Run automatically" }),
+    schedule.getByRole("checkbox", { name: "Run Maintenance automatically" }),
   ).toBeChecked({ checked: !Boolean(maintenanceStored.enabled) });
   await page.getByRole("link", { name: "Debug", exact: true }).click();
   const environment = page.locator(".environment-settings");
@@ -736,6 +738,8 @@ test("settings categories persist connections, schedules, debug previews and sta
   ).toHaveValue("100");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/settings/maintenance/schedules");
+  await schedule.getByRole("button", { name: "Edit schedule" }).click();
+  await expect(schedule.getByLabel("Cron expression")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

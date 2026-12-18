@@ -251,33 +251,6 @@
   height: 38px;
   flex: 0 0 38px;
 }
-.compact-schedule.settings-card {
-  padding: 18px 22px;
-}
-.compact-schedule fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.schedule-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.schedule-heading h3 {
-  margin: 0;
-}
-.schedule-description {
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 10px;
-}
-.schedule-heading .toggle-setting {
-  margin: 0;
-  font-size: 12px;
-}
 .schedule-fields {
   display: flex;
   align-items: end;
@@ -294,9 +267,6 @@
 .schedule-fields button {
   flex-shrink: 0;
   min-height: 39px;
-}
-.compact-schedule .small-text {
-  margin: 9px 0 0;
 }
 .schedule-preview {
   margin-top: 12px;
@@ -332,35 +302,34 @@
 .schedule-preview li + li { margin-top: 3px; }
 .settings-card-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .settings-card-list > .settings-card { margin-bottom: 0; }
-.schedule-editor.settings-card { padding: 22px 25px; }
-.schedule-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.schedule-editor {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 16px;
+}
 .schedule-editor-body {
   display: grid;
   grid-template-columns: minmax(0, 13fr) minmax(280px, 7fr);
   gap: 18px;
   align-items: stretch;
-  margin-top: 14px;
 }
 .schedule-editor .schedule-fields {
   display: grid;
-  grid-template-columns: minmax(150px, .8fr) minmax(200px, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   align-content: start;
-  align-items: end;
+  align-items: start;
   margin-top: 0;
 }
 .schedule-editor .schedule-fields label {
   display: grid;
-  grid-template-rows: auto 48px 18px;
+  grid-template-rows: auto 48px auto;
+  min-width: 0;
   align-content: end;
 }
 .schedule-editor .schedule-fields select,
 .schedule-editor .schedule-fields input { width: 100%; margin-top: 6px; }
 .schedule-editor .schedule-fields small { display: block; min-height: 15px; margin-top: 5px; color: var(--muted); }
-.schedule-editor .schedule-fields button {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
 .schedule-editor .schedule-preview {
   margin-top: 0;
   min-height: 100%;
@@ -520,18 +489,6 @@
   }
   .topbar-right {
     gap: 4px;
-  }
-  .compact-schedule.settings-card {
-    padding: 16px;
-  }
-  .schedule-heading {
-    gap: 10px;
-  }
-  .schedule-heading h3 {
-    font-size: 14px;
-  }
-  .schedule-heading .toggle-setting {
-    font-size: 11px;
   }
   .schedule-fields {
     flex-wrap: wrap;

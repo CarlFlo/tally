@@ -313,7 +313,7 @@ test("library, calendar, episode state, profiles, jobs and responsive layout", a
     .filter({ has: page.getByRole("heading", { name: "Metadata sync" }) })
     .getByRole("button", { name: "Run now" })
     .click();
-  await expect(page.locator("table")).toContainText("success");
+  await expect(page.locator("table")).toContainText("Success");
   await page.getByRole("link", { name: "Statistics", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Statistics", level: 2, exact: true }),

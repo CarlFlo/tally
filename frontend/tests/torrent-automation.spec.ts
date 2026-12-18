@@ -397,7 +397,7 @@ test("automation page exposes release filters trust rules and disabled capabilit
   await page.unroute("**/api/bootstrap");
 });
 
-test("experimental torrent automation schedule is confirmed and shared across jobs and settings", async ({
+test("experimental torrent automation requires confirmation and saving on Jobs", async ({
   page,
 }) => {
   await selectProfileByName(page, "My profile");
@@ -429,10 +429,10 @@ test("experimental torrent automation schedule is confirmed and shared across jo
   try {
     await page.goto("/settings/maintenance/schedules");
     const settingsCard = page
-      .locator(".schedule-editor")
+      .locator(".job-card")
       .filter({ hasText: "Torrent automation" });
     const settingsToggle = settingsCard.getByRole("checkbox", {
-      name: "Run automatically",
+      name: "Run Torrent automation automatically",
     });
     await expect(settingsToggle).not.toBeChecked();
     await settingsToggle.click();
@@ -445,7 +445,7 @@ test("experimental torrent automation schedule is confirmed and shared across jo
     await page.goto("/settings/operations/jobs");
     const jobCard = page.locator(".job-card").filter({ hasText: "Torrent automation" });
     const jobsToggle = jobCard.getByRole("checkbox", {
-      name: "Toggle automatic schedule for Torrent automation",
+      name: "Run Torrent automation automatically",
     });
     await expect(jobsToggle).not.toBeChecked();
     await jobsToggle.click();
@@ -459,18 +459,23 @@ test("experimental torrent automation schedule is confirmed and shared across jo
       })
       .click();
     await expect(jobsToggle).toBeChecked();
+    const staged = await (await page.request.get("/api/settings/scheduling")).json();
+    expect(!!staged.find((row: any) => row.key === "torrent_automation").enabled).toBe(false);
+    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("Torrent automation enabled");
 
     await page.goto("/settings/maintenance/schedules");
     const linkedSettingsCard = page
-      .locator(".schedule-editor")
+      .locator(".job-card")
       .filter({ hasText: "Torrent automation" });
     const linkedSettingsToggle = linkedSettingsCard.getByRole("checkbox", {
-      name: "Run automatically",
+      name: "Run Torrent automation automatically",
     });
     await expect(linkedSettingsToggle).toBeChecked();
     await linkedSettingsToggle.uncheck();
     await expect(linkedSettingsToggle).not.toBeChecked();
     await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText("Torrent automation disabled");
 
     await page.goto("/settings/operations/jobs");
     await expect(
@@ -478,7 +483,7 @@ test("experimental torrent automation schedule is confirmed and shared across jo
         .locator(".job-card")
         .filter({ hasText: "Torrent automation" })
         .getByRole("checkbox", {
-          name: "Toggle automatic schedule for Torrent automation",
+          name: "Run Torrent automation automatically",
         }),
     ).not.toBeChecked();
   } finally {
