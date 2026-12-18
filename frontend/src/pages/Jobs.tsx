@@ -6,6 +6,7 @@ import { jobName } from "../schedules";
 import { queryKeys } from "../queryKeys";
 import { invalidateResources } from "../queryInvalidation";
 import { JobSchedules } from "./JobSchedules";
+import { HistoryResultFilter } from "./HistoryResultFilter";
 
 export function JobsPage() {
   const { t } = useTranslation();
@@ -77,38 +78,17 @@ export function JobsPage() {
             <option value="backup">{t("jobs.backup")}</option>
             <option value="maintenance">{t("jobs.maintenance")}</option>
           </select>
-          <div className="history-result-filter" role="group" aria-label={t("jobs.filterResult")}>
-            <select
-              aria-label={t("jobs.filterResult")}
-              value={status}
-              onChange={(e) => preference("job_status_filter", e.target.value)}
-            >
-              {[
-                "all",
-                "success",
-                "failed",
-                "running",
-                "cancelled",
-                "interrupted",
-              ].map((value) => (
-                <option key={value} value={value}>
-                  {value === "all"
-                    ? t("jobs.allResults")
-                    : t(`jobs.${value}`)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className={"filter-not-toggle" + (statusNot ? " active" : "")}
-              aria-label={t("jobs.filterResultNot")}
-              aria-pressed={statusNot}
-              disabled={status === "all"}
-              onClick={() => preference("job_status_filter_not", !statusNot)}
-            >
-              {t("jobs.not")}
-            </button>
-          </div>
+          <HistoryResultFilter
+            label={t("jobs.filterResult")}
+            value={status}
+            exclude={statusNot}
+            onChange={value => preference("job_status_filter", value)}
+            onExclude={value => preference("job_status_filter_not", value)}
+          >
+            {["success", "failed", "running", "cancelled", "interrupted"].map(value => (
+              <option key={value} value={value}>{t(`jobs.${value}`)}</option>
+            ))}
+          </HistoryResultFilter>
         </div>
       </div>
       <p className="muted small-text">{t("jobs.latest")}</p>

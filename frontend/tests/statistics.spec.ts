@@ -1,29 +1,112 @@
 import { expect, test } from "@playwright/test";
 import { selectProfileByName } from "./navigation";
 
-test("statistics update when a separate download check records a request", async ({ page }) => {
+test("statistics lists scroll independently with their controls outside", async ({ page }) => {
   await selectProfileByName(page, "My profile");
-  await page.goto("/settings/operations/statistics");
-  const total = page.locator(".stat-card strong").first();
-  await expect(total).toBeVisible();
-  const highlights = () => page.locator(".live-value, .request-history li").evaluateAll(
-    nodes => nodes.filter(node => node.getAnimations().length).map(node => node.tagName),
-  );
-  expect(await highlights()).toEqual([]);
-  const before = Number(await total.innerText());
+  const rows = Array.from({ length: 20 }, (_, id) => ({
+    id: id + 1, provider: "tmdb", trigger: "image_cache", reason: "fresh cache",
+    entity: "", status_code: 0, retry_count: 0, duration_ms: 0, created_at: 1700000000,
+  })).reverse();
+  await page.route("**/api/statistics?*", route => route.fulfill({ json: {
+    through_day: "2026-01-30", summary: [], daily: [], states: [], requests: rows,
+    next_scans: rows.map(row => ({ id: String(row.id), name: `Show ${row.id}`, next_check_at: row.created_at })),
+  } }));
+  await page.goto("/statistics");
+  await expect(page.getByRole("heading", { name: "Next metadata checks" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Recent requests rows|Next metadata checks rows/ })).toHaveCount(0);
+  const lists = [
+    { list: page.getByRole("list", { name: "Recent requests" }), control: page.getByRole("combobox", { name: "Filter requests by provider" }) },
+    { list: page.getByRole("region", { name: "Next metadata checks" }), control: page.getByRole("heading", { name: "Next metadata checks" }) },
+  ];
+  for (const [width, height] of [[1440, 600], [390, 420]]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [index, { list, control }] of lists.entries()) {
+      const other = lists[1 - index].list;
+      const otherTop = await other.evaluate(element => element.scrollTop);
+      await expect(list).toHaveCSS("max-height", `${height}px`);
+      await list.evaluate(element => { element.scrollTop = 0; });
+      await list.focus();
+      const controlTop = (await control.boundingBox())!.y;
+      await page.keyboard.press("End");
+      await expect.poll(() => list.evaluate(element =>
+        Math.abs(element.scrollHeight - element.clientHeight - element.scrollTop),
+      )).toBeLessThan(2);
+      expect(await list.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+      expect(await other.evaluate(element => element.scrollTop)).toBe(otherTop);
+      expect((await control.boundingBox())!.y).toBeCloseTo(controlTop, 0);
+    }
+  }
+});
 
-  const response = await page.request.get("/api/torrents/downloads");
-  expect(response.ok()).toBeTruthy();
-  await expect(total).toHaveText(String(before + 1));
-  const latest = page.locator(".request-history li").first();
-  await expect(latest).toContainText("Check download progress");
-  await expect(latest).toContainText("qBittorrent");
-  expect(await highlights()).toEqual(expect.arrayContaining(["SPAN", "LI"]));
-  await expect.poll(highlights).toEqual([]);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  expect((await page.request.get("/api/torrents/downloads")).ok()).toBeTruthy();
-  await expect(total).toHaveText(String(before + 2));
-  expect(await highlights()).toEqual([]);
+test("recent request filters persist and live updates highlight matching downloads", async ({ page }) => {
+  await selectProfileByName(page, "My profile");
+  const { preferences } = await (await page.request.get("/api/bootstrap")).json();
+  const { request_provider, request_activity, request_result, request_result_not } = preferences;
+  try {
+    const saved = await page.request.patch("/api/preferences", {
+      headers: { "X-Tally-CSRF": "1" },
+      data: { request_provider: "tmdb-images", request_activity: "all", request_result: "all", request_result_not: false },
+    });
+    expect(saved.ok()).toBeTruthy();
+    expect((await page.request.get("/api/torrents/downloads")).ok()).toBeTruthy();
+    await page.goto("/settings/operations/statistics");
+    const provider = page.getByLabel("Filter requests by provider");
+    const activity = page.getByLabel("Filter requests by activity");
+    const result = page.getByRole("combobox", { name: "Filter requests by result" });
+    const exclude = page.getByRole("button", { name: "Exclude the selected result" });
+    await expect(provider).toHaveValue("tmdb");
+    await expect(provider.locator('option[value$="-images"]')).toHaveCount(0);
+    await expect(exclude).toBeDisabled();
+    await provider.selectOption("qbittorrent");
+    await expect(provider).toHaveValue("qbittorrent");
+    await activity.selectOption("downloads");
+    await expect(activity).toHaveValue("downloads");
+    await result.selectOption("cached");
+    await expect(page.getByText("No requests match these filters.")).toBeVisible();
+    await exclude.click();
+    const latest = page.locator(".request-history li").first();
+    await expect(latest).toContainText("Check download progress");
+    // Revealing an existing match by changing filters is not a new arrival.
+    expect(await latest.evaluate(el => el.getAnimations().length)).toBe(0);
+    await page.reload();
+    await expect(provider).toHaveValue("qbittorrent");
+    await expect(activity).toHaveValue("downloads");
+    await expect(result).toHaveValue("cached");
+    await expect(exclude).toHaveAttribute("aria-pressed", "true");
+    await expect(latest).toContainText("Check download progress");
+    const total = page.locator(".stat-card strong .live-value").first();
+    const before = Number((await total.innerText()).replace(/\D/g, ""));
+    const highlights = () => page.locator(".live-value, .request-history li").evaluateAll(
+      nodes => nodes.filter(node => node.getAnimations().length).length,
+    );
+    expect(await highlights()).toBe(0);
+    const checkDownload = async (expectedTotal: number) => {
+      const previous = Number(await latest.getAttribute("data-request-id"));
+      expect(previous).toBeGreaterThan(0);
+      expect((await page.request.get("/api/torrents/downloads")).ok()).toBeTruthy();
+      await expect.poll(async () => Number(await latest.getAttribute("data-request-id"))).toBeGreaterThan(previous);
+      await expect(latest).toContainText("Check download progress");
+      await expect(latest).toContainText("qBittorrent");
+      await expect(total).toHaveText(expectedTotal.toLocaleString("en-GB"));
+    };
+    await checkDownload(before + 1);
+    expect(await total.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0);
+    expect(await latest.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect.poll(highlights).toBe(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await checkDownload(before + 2);
+    expect(await highlights()).toBe(0);
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await result.selectOption("all");
+    await expect(exclude).toBeDisabled();
+  } finally {
+    const response = await page.request.patch("/api/preferences", {
+      headers: { "X-Tally-CSRF": "1" },
+      data: { request_provider, request_activity, request_result, request_result_not },
+    });
+    expect(response.ok()).toBeTruthy();
+  }
 });
 
 test("recent requests explain provider work, retries, local results and failures", async ({ page }) => {
@@ -44,6 +127,7 @@ test("recent requests explain provider work, retries, local results and failures
     { trigger: "legacy", reason: "legacy", entity: "opaque-id" },
     { provider: "tmdb-images", trigger: "image_cache", show_name: "Foundation", entity: "title:Foundation", status_code: 200 },
     { provider: "tvmaze-images", trigger: "image_cache", entity: "", status_code: 200 },
+    { provider: "tmdb", trigger: "artwork_match", show_name: "Foundation", entity: "title:Foundation", status_code: 200 },
   ];
   let requests = 0;
   await page.route("**/api/statistics?*", (route) => {
@@ -88,13 +172,14 @@ test("recent requests explain provider work, retries, local results and failures
   await expect(entries.nth(12).locator("strong + span")).toHaveText("TMDB images · Foundation");
   await expect(entries.nth(13).locator("strong")).toHaveText("Load artwork");
   await expect(entries.nth(13).locator("strong + span")).toHaveText("TVmaze images");
+  await expect(entries.nth(14).locator("strong")).toHaveText("Find show ID");
+  await expect(entries.nth(14).locator("strong + span")).toHaveText("TMDB · Foundation");
   await expect(history).not.toContainText("title:Foundation");
   await page.setViewportSize({ width: 1440, height: 1250 });
   await history.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await history.screenshot({ path: "../docs/screenshots/recent-requests.png" });
 
-  await history.getByRole("checkbox", { name: "Problems only" }).check();
-  await expect(entries).toHaveCount(5);
+  await expect(history.getByRole("checkbox", { name: "Problems only" })).toHaveCount(0);
   await expect(history).toContainText("Provider rate limit reached");
   await expect(history).toContainText("Access denied");
   await expect(history).toContainText("Requests temporarily paused");
@@ -120,6 +205,7 @@ test("recent requests explain provider work, retries, local results and failures
   });
   await page.reload();
   const translated = page.getByRole("region", { name: "Останні запити" });
+  await expect(translated).toContainText("Пошук ідентифікатора серіалу");
   await expect(translated).toContainText("Планове оновлення метаданих");
   await expect(translated).toContainText("Використано дані з кешу");
   await expect(translated).toContainText("Повторна спроба 1");

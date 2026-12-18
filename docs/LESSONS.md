@@ -351,6 +351,10 @@ When behavior changes, review related tests and fixtures immediately. Updating t
 
 Browser and integration tests should wait for the state transition that proves the operation finished—an API response, row appearance, event, or stable UI condition—rather than relying on arbitrary delays. Fixed sleeps often become flaky as CI load changes and can also hide sequencing bugs.
 
+When comparing element positions across a responsive breakpoint, read both rectangles in one browser evaluation and retry the relative layout assertion. Separate measurements can capture different scroll positions during reflow.
+
+For concurrent requests, hold the response until the expected callers have joined. A single network call can also result from sequential cache hits, so check the request classification as well.
+
 For hover transitions, move both focus and the pointer outside the control and wait for its idle style before hovering. Dialog dismissal can restore focus to the control, and focus may reveal the same affordance as hover.
 
 ### Keep fixtures semantically real

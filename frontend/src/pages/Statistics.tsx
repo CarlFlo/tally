@@ -6,6 +6,7 @@ import { api, Busy, dateLabel, Empty, ErrorState, useApp } from "../lib";
 import { queryKeys } from "../queryKeys";
 import { useProfilePreference } from "../useProfilePreference";
 import { LiveValue } from "./LiveValue";
+import { HistoryResultFilter } from "./HistoryResultFilter";
 import { providerName, RecentRequests, type ProviderRequest } from "./RecentRequests";
 
 type ProviderSummary = {
@@ -47,37 +48,25 @@ export function StatisticsPage() {
   const { t, i18n } = useTranslation();
   const { boot } = useApp();
   const save = useProfilePreference({ showConfirmation: false });
-  const requestLimit = boot.preferences.request_limit || 20,
-    scanLimit = boot.preferences.scan_limit || 20;
-  const path = `/statistics?request_limit=${requestLimit}&scan_limit=${scanLimit}`;
+  const {
+    request_provider: savedProvider = "all",
+    request_activity: activity = "all",
+    request_result: result = "all",
+    request_result_not: exclude = false,
+  } = boot.preferences;
+  const provider = savedProvider.replace(/-images$/, "");
+  const filters = new URLSearchParams({
+    request_provider: provider,
+    request_activity: activity,
+    request_result: result,
+    request_result_not: exclude ? "1" : "0",
+  }).toString();
+  const path = `/statistics?${filters}`;
   const stats = useQuery({
     queryKey: queryKeys.local("statistics", path),
     queryFn: ({ signal }) => api<Statistics>(path, "GET", undefined, signal),
     placeholderData: keepPreviousData,
   });
-  function limitControl(
-    key: "request_limit" | "scan_limit",
-    label: string,
-    value: number,
-  ) {
-    return (
-      <label className="row-limit">
-        {t("statistics.show")}{" "}
-        <select
-          aria-label={label}
-          value={value}
-          onChange={(e) => save({ [key]: Number(e.target.value) })}
-        >
-          {[20, 50, 100].map((n) => (
-            <option value={n} key={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  }
-
   const { data } = stats;
   const error = stats.error && <ErrorState error={stats.error} retry={() => void stats.refetch()} />;
   if (!data) return error || <Busy />;
@@ -226,23 +215,51 @@ export function StatisticsPage() {
           </Empty>
         )}
       </div>
-      <div className="section-heading run-heading">
+      <div className="section-heading run-heading request-heading">
         <h3>{t("statistics.recent")}</h3>
-        {limitControl("request_limit", t("statistics.recentRows"), requestLimit)}
+        <div className="history-filters" role="group" aria-label={t("statistics.recent")}>
+          <select aria-label={t("statistics.filterProvider")} value={provider}
+            onChange={event => save({ request_provider: event.target.value })}>
+            <option value="all">{t("statistics.allProviders")}</option>
+            {["tvmaze", "tmdb", "fanart", "jackett", "qbittorrent", "webhook"].map(id => (
+              <option key={id} value={id}>{providerName(id, t)}</option>
+            ))}
+          </select>
+          <select aria-label={t("statistics.filterActivity")} value={activity}
+            onChange={event => save({ request_activity: event.target.value })}>
+            {["all", "artwork", "metadata", "discovery", "torrent_search", "downloads", "tests", "notification"].map(id => (
+              <option key={id} value={id}>{t(`statistics.activities.${id}`)}</option>
+            ))}
+          </select>
+          <HistoryResultFilter
+            label={t("statistics.filterResult")}
+            value={result}
+            exclude={exclude && result !== "all"}
+            onChange={value => save({ request_result: value, request_result_not: value !== "all" && exclude })}
+            onExclude={value => save({ request_result_not: value })}
+          >
+            {["success", "failed", "cached", "local", "paused", "rateLimited", "retry"].map(id => (
+              <option key={id} value={id}>{t(`statistics.outcomes.${id}`)}</option>
+            ))}
+          </HistoryResultFilter>
+        </div>
       </div>
-      <RecentRequests requests={data.requests} />
+      <RecentRequests requests={data.requests} filters={filters} pending={stats.isPlaceholderData}
+        filtered={provider !== "all" || activity !== "all" || result !== "all"} />
       <section className="panel next-scans">
         <div className="section-heading">
-          <h3>{t("statistics.nextChecks")}</h3>
-          {limitControl("scan_limit", t("statistics.nextRows"), scanLimit)}
+          <h3 id="next-metadata-checks-heading">{t("statistics.nextChecks")}</h3>
         </div>
-        {!data.next_scans.length && <p className="muted">{t("statistics.noChecks")}</p>}
-        {data.next_scans.map((s) => (
-          <div className="setting-row" key={s.id}>
-            <span>{s.name}</span>
-            <span className="muted"><LiveValue>{dateLabel(s.next_check_at)}</LiveValue></span>
+        {data.next_scans.length ? (
+          <div className="statistics-list-scroll" role="region" aria-labelledby="next-metadata-checks-heading" tabIndex={0}>
+            {data.next_scans.map((s) => (
+              <div className="setting-row" key={s.id}>
+                <span>{s.name}</span>
+                <span className="muted"><LiveValue>{dateLabel(s.next_check_at)}</LiveValue></span>
+              </div>
+            ))}
           </div>
-        ))}
+        ) : <p className="muted">{t("statistics.noChecks")}</p>}
       </section>
     </>
   );

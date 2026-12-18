@@ -128,7 +128,11 @@ func TestArtworkProvidersRotateAndFallBackOnDemand(t *testing.T) {
 	wantEntity := artworkEntity("First")
 	s.Metadata.Artwork.Control = artworkRequester(func(ctx context.Context, req providers.Request) (providers.Response, error) {
 		calls = append(calls, req.Provider)
-		if _, ok := ctx.Deadline(); !ok || req.TTL < 24*time.Hour || req.Trigger != "image_cache" || !req.NoRetry || req.MaxBytes == 0 {
+		wantTrigger := "image_cache"
+		if strings.Contains(req.URL, "/find/") {
+			wantTrigger = "artwork_match"
+		}
+		if _, ok := ctx.Deadline(); !ok || req.TTL < 24*time.Hour || req.Trigger != wantTrigger || !req.NoRetry || req.MaxBytes == 0 {
 			t.Error("unbounded artwork request")
 		}
 		if req.Entity != wantEntity {

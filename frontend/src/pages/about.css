@@ -1,0 +1,42 @@
+.about-tally {
+  max-width: 720px;
+}
+.about-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.about-tally > p.muted {
+  margin: 14px 0 30px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.about-source {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.about-source:last-child {
+  padding-bottom: 0;
+}
+.about-source a {
+  color: var(--accent);
+  font-weight: 600;
+  justify-self: start;
+}
+.about-source img {
+  display: block;
+}
+@media (max-width: 600px) {
+  .about-source {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

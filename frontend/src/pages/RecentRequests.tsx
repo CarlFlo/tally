@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { displayLocale } from "../dateFormatting";
 import { dateLabel, Empty } from "../lib";
@@ -60,8 +60,8 @@ function requestOutcome(row: ProviderRequest) {
     case "shared metadata": return { label: "shared", local: true, tone: "running" };
     case "duplicate/coalesced": return { label: "joined", local: true, tone: "running" };
     case "not due": return { label: "early", local: true, tone: "" };
-    case "provider backoff": return { label: "paused", local: true, tone: "pending", issue: true };
-    case "response error": return { label: "responseError", tone: "failed", issue: true };
+    case "provider backoff": return { label: "paused", local: true, tone: "pending" };
+    case "response error": return { label: "responseError", tone: "failed" };
     case "request":
       if (row.status_code >= 200 && row.status_code < 300) {
         return { label: "success", tone: "success" };
@@ -69,24 +69,30 @@ function requestOutcome(row: ProviderRequest) {
       return {
         label: failure(row.status_code),
         tone: row.status_code === 429 ? "pending" : "failed",
-        issue: true,
       };
     default: return { label: "unknown", tone: "" };
   }
 }
 
-export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
+type HistoryProps = {
+  requests: ProviderRequest[];
+  filters: string;
+  filtered: boolean;
+  pending: boolean;
+};
+
+export function RecentRequests({ requests, filters, filtered, pending }: HistoryProps) {
   const { t, i18n } = useTranslation();
-  const [issuesOnly, setIssuesOnly] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const newest = requests[0]?.id ?? 0;
-  const previous = useRef(newest);
+  const previous = useRef({ newest, filters });
   useLayoutEffect(() => {
-    const last = previous.current;
-    previous.current = newest;
+    if (pending) return;
+    const { newest: last, filters: lastFilters } = previous.current;
+    previous.current = { newest, filters };
+    if (filters !== lastFilters) return;
     if (!list.current || newest <= last || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // History is newest first. Expanding the limit or changing the filter
-    // should never draw attention to old entries.
+    // History is newest first. Only highlight newly arrived rows.
     for (const row of list.current.children) {
       if (Number(row.getAttribute("data-request-id")) <= last) break;
       row.animate([
@@ -95,8 +101,9 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
         { backgroundColor: "transparent", boxShadow: "inset 3px 0 transparent" },
       ], { duration: 1600, easing: "ease-out" });
     }
-  }, [newest]);
+  }, [newest, filters, pending]);
   if (!requests.length) {
+    if (filtered) return <div className="panel request-history"><p role="status">{t("statistics.noMatches")}</p></div>;
     return (
       <div className="panel">
         <Empty title={t("statistics.emptyRequests")}>
@@ -107,14 +114,13 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
   }
   const rows = requests.map((row) => {
     const outcome = requestOutcome(row);
-    if (issuesOnly && !outcome.issue) return null;
     const called = !outcome.local && outcome.label !== "unknown";
     const show = row.show_name || (
       row.provider === "tvmaze" && row.reason !== "shared metadata" && /^\d+$/.test(row.entity)
         ? t("statistics.showNumber", { id: row.entity }) : ""
     );
     const action = activity(row, t);
-    const showFirst = show && row.trigger !== "image_cache";
+    const showFirst = show && row.trigger !== "image_cache" && row.trigger !== "artwork_match";
     const subtitle = showFirst ? action : show;
     const details = [
       row.status_code > 0 && `HTTP ${row.status_code}`,
@@ -144,14 +150,10 @@ export function RecentRequests({ requests }: { requests: ProviderRequest[] }) {
   });
   return (
     <section className="panel request-history" aria-label={t("statistics.recent")}>
-      <div className="request-tools">
-        <p>{t("statistics.recentHelp")}</p>
-        <label>
-          <input type="checkbox" checked={issuesOnly} onChange={(e) => setIssuesOnly(e.target.checked)} />
-          {t("statistics.issuesOnly")}
-        </label>
-      </div>
-      {rows.some(Boolean) ? <ul ref={list}>{rows}</ul> : <p role="status">{t("statistics.noIssues")}</p>}
+      <p className="request-tools">{t("statistics.recentHelp")}</p>
+      <ul ref={list} className="statistics-list-scroll" tabIndex={0} aria-label={t("statistics.recent")}>
+        {rows}
+      </ul>
     </section>
   );
 }

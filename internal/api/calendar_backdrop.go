@@ -81,14 +81,15 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 		for _, row := range rows {
 			// Advance past missing artwork too, so three misses cannot
 			// permanently hide the rest of the library.
-			round := result.Next / row["total"].(int64)
+			total := row["total"].(int64)
+			round, position := result.Next/total, result.Next%total
 			result.Next++
 			title, _ = row["name"].(string)
 			tvdb, _ := row["tvdb"].(string)
 			imdb, _ := row["imdb"].(string)
 			if keys.Configured() || fallback != "" {
 				ids := metadata.ShowIDs{TVDB: tvdb, IMDB: imdb}
-				primary, result.Fallback = s.providerBackdrop(ctx, ids, keys, artworkEntity(title), round, fallback)
+				primary, result.Fallback = s.providerBackdrop(ctx, ids, keys, artworkEntity(title), round, position, fallback)
 				if primary != nil || fallback != "" || ctx.Err() != nil {
 					break
 				}
@@ -115,16 +116,17 @@ func (s *Server) calendarBackdrop(w http.ResponseWriter, r *http.Request, sessio
 	return nil
 }
 
-// Alternate sources on successive passes. Only look up the second catalogue
-// on a miss, or when the browser reports a failed image for this position.
-func (s *Server) providerBackdrop(ctx context.Context, ids metadata.ShowIDs, keys settings.Artwork, entity string, round int64, fallback string) (*metadata.Artwork, string) {
+// Stagger sources by show and flip each show's preference on the next pass.
+// This also rotates providers for libraries with an even number of shows.
+// Check the second catalogue only on a miss or a failed image.
+func (s *Server) providerBackdrop(ctx context.Context, ids metadata.ShowIDs, keys settings.Artwork, entity string, round, position int64, fallback string) (*metadata.Artwork, string) {
 	client := s.Metadata.Artwork
 	first, second := "tmdb", ""
 	if keys.TMDB == "" {
 		first = "fanart"
 	} else if keys.Fanart != "" {
 		second = "fanart"
-		if round%2 == 1 {
+		if (position+round)%2 == 1 {
 			first, second = second, first
 		}
 		round /= 2

@@ -2,13 +2,14 @@ import { lazy, type ReactElement } from "react";
 import { Navigate, Route } from "react-router-dom";
 import {
   Activity, Bell, ChartNoAxesCombined, Download, Globe,
-  HardDrive, Images, Palette, ScrollText, ShieldCheck, Trash2, UserRound,
+  HardDrive, Images, Info, Palette, ScrollText, ShieldCheck, Trash2, UserRound,
   Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { AdminRoute } from "./AdminRoute";
 import { SettingsLayout } from "./pages/SettingsNavigation";
 
 const SettingsPage = lazy(() => import("./pages/Operations"));
+const About = lazy(() => import("./pages/About"));
 const Profiles = lazy(() => import("./pages/ProfilesSettings").then(m => ({ default: m.ProfilesSettingsPage })));
 const Jobs = lazy(() => import("./pages/Jobs").then(m => ({ default: m.JobsPage })));
 const Statistics = lazy(() => import("./pages/Statistics").then(m => ({ default: m.StatisticsPage })));
@@ -85,6 +86,8 @@ const deployment: SettingsGroup[] = [
         element: <Profiles />, aliases: ["/admin/access/profiles", "/settings/profiles"] },
       { path: "/settings/administration/debug", label: "settings.debug", icon: Wrench,
         element: <SettingsPage tab="debug" />, aliases: ["/admin/advanced/diagnostics", "/settings/debug"] },
+      { path: "/settings/administration/about", label: "about.title", icon: Info,
+        element: <About /> },
     ],
   },
 ];

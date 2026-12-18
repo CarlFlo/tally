@@ -38,7 +38,19 @@ func New(ctx context.Context, db *database.Store, dir string, concurrency, retri
 		return nil, err
 	}
 	cache.SetMaxOpenConns(1)
-	if _, err = cache.Exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA wal_autocheckpoint=1000; CREATE TABLE IF NOT EXISTS responses (key TEXT PRIMARY KEY,body BLOB NOT NULL,etag TEXT NOT NULL,modified TEXT NOT NULL,content_type TEXT NOT NULL,expires INTEGER NOT NULL)"); err != nil {
+	if _, err = cache.Exec(`
+		PRAGMA journal_mode=WAL;
+		PRAGMA busy_timeout=5000;
+		PRAGMA wal_autocheckpoint=1000;
+		CREATE TABLE IF NOT EXISTS responses (key TEXT PRIMARY KEY,body BLOB NOT NULL,etag TEXT NOT NULL,modified TEXT NOT NULL,content_type TEXT NOT NULL,expires INTEGER NOT NULL);
+		CREATE TABLE IF NOT EXISTS artwork_links (match_key TEXT PRIMARY KEY, listing_key TEXT NOT NULL);
+		CREATE TRIGGER IF NOT EXISTS forget_artwork_match AFTER DELETE ON responses
+		WHEN OLD.key GLOB 'artwork:*'
+		BEGIN DELETE FROM artwork_links WHERE match_key=OLD.key; END;
+		CREATE TRIGGER IF NOT EXISTS replace_artwork_match AFTER UPDATE OF body ON responses
+		WHEN OLD.key GLOB 'artwork:*'
+		BEGIN DELETE FROM artwork_links WHERE match_key=OLD.key; END;
+	`); err != nil {
 		cache.Close()
 		return nil, err
 	}

@@ -44,7 +44,11 @@ For appearance changes, verify that the header and Account agree after a save, p
 
 For Statistics, keep the page open while another request contacts a provider. Verify that the total and recent history update together without a reload. Check that highlights fade and stay off on initial load and with reduced motion.
 
-Check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that filtering recent problems uses the loaded rows, that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
+Verify that Recent requests returns at most 100 matches in newest-first order and Next metadata checks returns at most 100 entries in due order. With long lists on desktop and phone layouts, verify that both lists scroll independently. Check that keyboard scrolling reaches the last row while the controls stay outside the scrolling regions.
+
+Combine provider, activity and result filters, exclude a result and reload. Check that matching live rows arrive, that older matches beyond the unfiltered row limit appear, and that totals stay independent of filters. Verify that changing filters keeps historical rows free of new-entry highlights.
+
+Check that the chart and totals cover the same 30 UTC days. Test retries, cache revalidation, local checks, provider pauses and failed transfers. Verify that known shows display their titles and that phone layouts keep the results readable. Artwork rows place the action first and show the provider and any known show title below. Cover artwork titles for provider listings, poster fallbacks and Calendar backdrops, including Discovery results that have yet to be followed and older entries without show context.
 
 For discovery card actions, check their visibility on mouse hover, keyboard focus and touch devices. Verify label contrast in both themes and confirm that reduced motion disables the button animation. In the details overlay, verify that the action stays clear of genre tags and keeps its position when toggled on desktop and phone layouts.
 
@@ -58,9 +62,11 @@ Test simultaneous episodes and separate airings of the same show, partial watche
 
 For Calendar artwork, verify the default-on setting, saved opt-out under Account → Interface, profile isolation, bounded provider lookups and no artwork requests while disabled. Verify that a successful first choice skips the other catalogue and that a failed file tries the other source once at the same position. Use local fixtures for failed downloads, mismatched dimensions, missing art, theme contrast and rotation on reload and return visits. Period changes must keep the same image.
 
+Check provider rotation with one show and an even-sized library. Both configured sources should get a turn during the first multi-show pass. Verify that a repeat TMDB backdrop records one cached listing and that expiry, rematching and cache clearing prevent stale reuse.
+
 Check that artwork fades in, disappears immediately on navigation, respects reduced motion, stays centered and blends into wide margins without upscaling. Verify navigation to Interface with a dirty profile form and confirm the tab and header reflect the same saved theme.
 
-Use local artwork fixtures to check exact TVDB and IMDb matching, provider-specific headers, mixed results, partial outages, CDN restrictions, a failed primary file and the final poster fallback. Verify that only administrators can configure sources. Check secret preservation, redaction, explicit removal, stale revisions and the Credits dialog.
+Use local artwork fixtures to check exact TVDB and IMDb matching, provider-specific headers, mixed results, partial outages, CDN restrictions, a failed primary file and the final poster fallback. Verify that only administrators can configure sources. Check secret preservation, redaction, explicit removal and stale revisions. Verify that Administration → About shows the installed version and provider credits together.
 
 Verify artwork storage totals for empty, legacy and categorized caches. Check admin authorization, live updates from another client, confirmation, cancellation and retention of drafts, temporary downloads and unrelated provider responses. Exercise each credential test with fresh requests, including saved values, draft isolation, rejection and provider failure. Editing a field must clear its previous result.
 

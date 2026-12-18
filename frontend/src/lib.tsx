@@ -110,8 +110,10 @@ export type Prefs = {
   date_format: string;
   debug_mode: boolean;
   debug_job_state: string;
-  request_limit: number;
-  scan_limit: number;
+  request_provider: string;
+  request_activity: string;
+  request_result: string;
+  request_result_not: boolean;
   job_type_filter: string;
   job_status_filter: string;
   job_status_filter_not: boolean;

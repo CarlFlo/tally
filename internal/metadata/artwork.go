@@ -41,14 +41,18 @@ func (ids ShowIDs) source() (string, string) {
 
 // Requests with credentials only go to fixed API origins. CDN downloads use
 // separate, unauthenticated requests. The coordinator caches public listings.
-func (a ArtworkClient) get(ctx context.Context, provider, url, entity string, headers http.Header, out any) bool {
+func artworkRequest(provider, url, entity string, headers http.Header) providers.Request {
+	return providers.Request{
+		Provider: provider, URL: url, Entity: entity, Trigger: "image_cache", Header: headers,
+		TTL: 7 * 24 * time.Hour, NoRetry: true, MaxBytes: 2 << 20,
+	}
+}
+
+func (a ArtworkClient) get(ctx context.Context, req providers.Request, out any) bool {
 	if a.Control == nil || ctx.Err() != nil {
 		return false
 	}
-	res, err := a.Control.Do(ctx, providers.Request{
-		Provider: provider, URL: url, Entity: entity, Trigger: "image_cache", Header: headers,
-		TTL: 7 * 24 * time.Hour, NoRetry: true, MaxBytes: 2 << 20,
-	})
+	res, err := a.Control.Do(ctx, req)
 	return err == nil && json.Unmarshal(res.Body, out) == nil
 }
 
@@ -66,13 +70,29 @@ func TMDBImage(raw string) bool {
 
 func FanartImage(raw string) bool { return fanartFile.MatchString(raw) }
 
+type artworkLinks interface {
+	CachedArtwork(context.Context, providers.Request) []byte
+	LinkArtwork(context.Context, providers.Request, providers.Request, []byte)
+}
+
 func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token, entity string, posterOnly bool) ShowArtwork {
 	var out ShowArtwork
 	id, source := ids.source()
-	if token == "" || id == "" {
+	if token == "" || id == "" || a.Control == nil || ctx.Err() != nil {
 		return out
 	}
 	headers := http.Header{"Authorization": {"Bearer " + token}}
+	find := artworkRequest("tmdb", tmdbAPI+"/find/"+id+"?external_source="+source+"_id", cmp.Or(entity, id), headers)
+	find.Trigger = "artwork_match"
+	links, _ := a.Control.(artworkLinks)
+	if !posterOnly && links != nil {
+		if body := links.CachedArtwork(ctx, find); body != nil {
+			var images tmdbImages
+			if json.Unmarshal(body, &images) == nil {
+				return images.artwork(out)
+			}
+		}
+	}
 	var match struct {
 		TV []struct {
 			ID     int
@@ -80,7 +100,8 @@ func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token, entity stri
 		} `json:"tv_results"`
 	}
 	// Only accept one exact series match, never a similarly named movie or episode.
-	if !a.get(ctx, "tmdb", tmdbAPI+"/find/"+id+"?external_source="+source+"_id", cmp.Or(entity, id), headers, &match) ||
+	res, err := a.Control.Do(ctx, find)
+	if err != nil || json.Unmarshal(res.Body, &match) != nil ||
 		len(match.TV) != 1 || match.TV[0].ID <= 0 {
 		return out
 	}
@@ -90,16 +111,27 @@ func (a ArtworkClient) TMDB(ctx context.Context, ids ShowIDs, token, entity stri
 			return out
 		}
 	}
-	type image struct {
+	var images tmdbImages
+	series := strconv.Itoa(match.TV[0].ID)
+	listing := artworkRequest("tmdb", tmdbAPI+"/tv/"+series+"/images", cmp.Or(entity, series), headers)
+	if !a.get(ctx, listing, &images) {
+		return out
+	}
+	if links != nil {
+		links.LinkArtwork(ctx, find, listing, res.Body)
+	}
+	return images.artwork(out)
+}
+
+type tmdbImages struct {
+	Backdrops, Posters []struct {
 		Path          string `json:"file_path"`
 		Language      string `json:"iso_639_1"`
 		Width, Height int
 	}
-	var images struct{ Backdrops, Posters []image }
-	series := strconv.Itoa(match.TV[0].ID)
-	if !a.get(ctx, "tmdb", tmdbAPI+"/tv/"+series+"/images", cmp.Or(entity, series), headers, &images) {
-		return out
-	}
+}
+
+func (images tmdbImages) artwork(out ShowArtwork) ShowArtwork {
 	for _, img := range images.Backdrops {
 		if img.Language == "" && tmdbFile.MatchString(img.Path) {
 			out.Backgrounds = append(out.Backgrounds, Artwork{tmdbCDN + "original" + img.Path, img.Width, img.Height})
@@ -130,7 +162,7 @@ func (a ArtworkClient) Fanart(ctx context.Context, ids ShowIDs, key, entity stri
 		ShowBackground, Show4KBackground, TVPoster []image
 	}
 	url := "https://webservice.fanart.tv/v3.2/tv/" + id + "?source=" + source
-	if !a.get(ctx, "fanart", url, cmp.Or(entity, id), http.Header{"Api-Key": {key}}, &images) ||
+	if !a.get(ctx, artworkRequest("fanart", url, cmp.Or(entity, id), http.Header{"Api-Key": {key}}), &images) ||
 		(source == "tvdb" && images.TVDB.String() != id) {
 		return out
 	}

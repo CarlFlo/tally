@@ -486,7 +486,7 @@ test("show season state toggles only released episodes", async ({ page }) => {
   });
 });
 
-test("settings categories persist connections, schedules, debug previews and statistics limits", async ({
+test("settings categories persist connections, schedules and debug previews", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -714,29 +714,6 @@ test("settings categories persist connections, schedules, debug previews and sta
     path: "../docs/screenshots/jobs-previews-desktop.png",
     fullPage: true,
   });
-  await page.goto("/statistics");
-  await expect(
-    page.getByRole("combobox", { name: "Recent requests rows" }),
-  ).toHaveValue("20");
-  await page
-    .getByRole("combobox", { name: "Recent requests rows" })
-    .selectOption("50");
-  await page
-    .getByRole("combobox", { name: "Next metadata checks rows" })
-    .selectOption("100");
-  await expect
-    .poll(async () => {
-      const boot = await (await page.request.get("/api/bootstrap")).json();
-      return [boot.preferences.request_limit, boot.preferences.scan_limit];
-    })
-    .toEqual([50, 100]);
-  await page.reload();
-  await expect(
-    page.getByRole("combobox", { name: "Recent requests rows" }),
-  ).toHaveValue("50");
-  await expect(
-    page.getByRole("combobox", { name: "Next metadata checks rows" }),
-  ).toHaveValue("100");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/settings/maintenance/schedules");
   await schedule.getByRole("button", { name: "Edit schedule" }).click();

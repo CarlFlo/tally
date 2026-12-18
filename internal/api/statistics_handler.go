@@ -9,15 +9,17 @@ import (
 
 // Limit history before resolving titles. Shared metadata records use Tally's
 // show ID, while TVmaze calls use the external show ID.
-const recentProviderRequests = `
-	SELECT r.*, CASE WHEN r.trigger='image_cache' AND substr(r.entity,1,6)='title:'
+func recentProviderRequests(where string) string {
+	return `
+	SELECT r.*, CASE WHEN r.trigger IN ('image_cache','artwork_match') AND substr(r.entity,1,6)='title:'
 		THEN substr(r.entity,7) ELSE COALESCE(s.name,'') END AS show_name
-	FROM (SELECT * FROM provider_requests ORDER BY id DESC LIMIT ?) r
+	FROM (SELECT * FROM provider_requests` + where + ` ORDER BY id DESC LIMIT ?) r
 	LEFT JOIN external_ids x ON r.provider='tvmaze' AND r.reason!='shared metadata'
 		AND x.provider='tvmaze' AND x.kind='show' AND x.external_id=r.entity
 	LEFT JOIN shows s ON r.provider='tvmaze' AND s.id=CASE
 		WHEN r.reason='shared metadata' THEN r.entity ELSE x.internal_id END
 	ORDER BY r.id DESC`
+}
 
 func (s *Server) statistics(w http.ResponseWriter, r *http.Request, _ auth.Session) error {
 	query := r.URL.Query()
@@ -26,6 +28,11 @@ func (s *Server) statistics(w http.ResponseWriter, r *http.Request, _ auth.Sessi
 		return err
 	}
 	scanLimit, err := rowLimit(query.Get("scan_limit"))
+	if err != nil {
+		return err
+	}
+
+	history, args, err := filteredRequests(query, requestLimit)
 	if err != nil {
 		return err
 	}
@@ -54,7 +61,7 @@ func (s *Server) statistics(w http.ResponseWriter, r *http.Request, _ auth.Sessi
 	if err != nil {
 		return err
 	}
-	requests, err := s.DB.Rows(r.Context(), recentProviderRequests, requestLimit)
+	requests, err := s.DB.Rows(r.Context(), history, args...)
 	if err != nil {
 		return err
 	}

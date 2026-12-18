@@ -3,7 +3,7 @@
     "locale": "en",
     "name": "English",
     "direction": "ltr",
-    "catalogVersion": 80
+    "catalogVersion": 84
   },
   "common": {
     "save": "Save",
@@ -201,6 +201,13 @@
     "requestTimedOut": "Request timed out",
     "tooManyRequests": "Too many pending requests. Please try again.",
     "localizationLoadFailed": "Localization could not be loaded."
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "description": "Tally is a self-hosted TV show tracker. Follow your favorite series, see when new episodes air and keep track of what you’ve watched.",
+    "tvmaze": "Show information and episode schedules",
+    "fanart": "Series posters and backgrounds"
   },
   "footer": {
     "credits": "Credits"
@@ -536,14 +543,33 @@
     "healthy": "healthy",
     "quietTitle": "A quiet start.",
     "quietHelp": "Provider statistics appear after your first search or sync.",
-    "recentRows": "Recent requests rows",
     "emptyRequests": "Nothing to report yet.",
     "emptyRequestsHelp": "Local calendar browsing doesn't make provider requests.",
-    "nextRows": "Next metadata checks rows",
-    "show": "Show",
     "recentHelp": "Each row shows one attempt or a check Tally handled locally. Retries appear separately.",
-    "issuesOnly": "Problems only",
-    "noIssues": "No failed or paused requests in these entries.",
+    "filterProvider": "Filter requests by provider",
+    "filterActivity": "Filter requests by activity",
+    "filterResult": "Filter requests by result",
+    "allProviders": "All providers",
+    "noMatches": "No requests match these filters.",
+    "activities": {
+      "all": "All activities",
+      "artwork": "Artwork",
+      "metadata": "Metadata",
+      "discovery": "Discovery",
+      "torrent_search": "Torrent searches",
+      "downloads": "Downloads",
+      "tests": "Connection tests",
+      "notification": "Notifications"
+    },
+    "outcomes": {
+      "success": "Succeeded",
+      "failed": "Failed",
+      "cached": "Cache hits",
+      "local": "Local checks",
+      "paused": "Paused",
+      "rateLimited": "Rate limited",
+      "retry": "Retries"
+    },
     "retryNumber": "Retry {{number}}",
     "duration": "{{ms}} ms",
     "seconds": "{{seconds}} s",
@@ -559,6 +585,7 @@
       "user_search": "Show lookup",
       "show_suggestions": "Show suggestions",
       "image_cache": "Load artwork",
+      "artwork_match": "Find show ID",
       "artwork_test": "Test artwork credentials",
       "torrent_search": "Torrent search",
       "torrent_send": "Torrent transfer",

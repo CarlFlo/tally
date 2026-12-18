@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { selectProfileByName } from "./navigation";
 
-test("Artwork saves private credentials independently and credits stay outside the footer", async ({ page }) => {
+test("Artwork saves credentials independently and About contains the version and credits", async ({ page }) => {
   await selectProfileByName(page, "My profile");
   const path = "/api/settings/artwork";
   const read = async () => (await page.request.get(path)).json();
@@ -48,16 +48,20 @@ test("Artwork saves private credentials independently and credits stay outside t
     await expect(remove).toHaveCount(0);
     expect((await read()).secrets_configured).toEqual({ tmdb: false, fanart: true });
     await expect(page.locator("footer")).toHaveCount(0);
-    const version = page.locator(".page-heading .settings-version");
-    await expect(version).toContainText("Tally v");
-    await version.getByRole("button", { name: "Credits" }).click();
-    const credits = page.getByRole("dialog", { name: "Credits" });
-    await expect(credits).toContainText("This product uses the TMDB API");
-    await expect.poll(() => credits.getByRole("img", { name: "TMDB" }).evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    await expect(credits.getByRole("link", { name: "Fanart.tv" })).toBeVisible();
-    await expect(version.getByRole("link")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(credits).toHaveCount(0);
+    const { version } = await (await page.request.get("/api/bootstrap")).json();
+    await expect(page.locator(".page-heading")).not.toContainText(version);
+    await expect(page.getByText("This product uses the TMDB API")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Credits", exact: true })).toHaveCount(0);
+    await page.getByRole("group", { name: "Administration" }).getByRole("link", { name: "About" }).click();
+    await expect(page).toHaveURL(/\/settings\/administration\/about$/);
+    const attribution = page.locator(".settings-content");
+    await expect(attribution.getByText(`Version ${version}`, { exact: true })).toBeVisible();
+    await expect(attribution.getByRole("heading", { name: "Credits" })).toBeVisible();
+    await expect(attribution.getByRole("link", { name: "TVmaze" })).toBeVisible();
+    await expect(attribution.getByRole("link", { name: "CC BY-SA" })).toBeVisible();
+    await expect(attribution).toContainText("This product uses the TMDB API");
+    await expect.poll(() => attribution.getByRole("img", { name: "TMDB" }).evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(attribution.getByRole("link", { name: "Fanart.tv", exact: true })).toBeVisible();
   } finally {
     const saved = await read();
     const result = await page.request.put(path, {

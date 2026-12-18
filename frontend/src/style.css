@@ -488,10 +488,6 @@ code {
     50% { opacity: 0.52; transform: scale(0.7); }
   }
 }
-.settings-version {
-  color: var(--muted);
-  font-size: 11px;
-}
 .profile-button {
   display: flex;
   align-items: center;
@@ -649,25 +645,6 @@ code {
 }
 .library-page > .page-heading > .button {
   align-self: flex-start;
-}
-.credits-link {
-  color: inherit;
-  font-size: 11px;
-  padding: 6px 0 6px 10px;
-}
-.credits-link:hover, .credits a {
-  color: var(--accent);
-}
-.dialog.credits {
-  max-width: min(440px, 94vw);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.credits p {
-  margin: 8px 0 16px;
-}
-.credits p:last-child {
-  margin-bottom: 0;
 }
 .public-warning {
   margin: 16px 38px 0;
@@ -2013,8 +1990,16 @@ body:has(.has-unsaved-changes) .toast {
 .table-scroll {
   overflow: auto;
 }
+.jobs-history-scroll,
+.statistics-list-scroll {
+  --history-list-height: 600px;
+}
 .jobs-history-scroll {
-  height: 600px;
+  height: var(--history-list-height);
+}
+.statistics-list-scroll {
+  max-height: var(--history-list-height);
+  overflow: auto;
 }
 .jobs-history-scroll th {
   position: sticky;
@@ -3747,8 +3732,9 @@ td .table-error {
     justify-content: flex-start;
     margin-left: 0;
   }
-  .jobs-history-scroll {
-    height: 420px;
+  .jobs-history-scroll,
+  .statistics-list-scroll {
+    --history-list-height: 420px;
   }
 }
 .debug-panel {
@@ -3761,16 +3747,6 @@ td .table-error {
 }
 .debug-button {
   margin-top: 12px;
-}
-.row-limit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.row-limit select {
-  width: 75px;
 }
 @media (max-width: 760px) {
   .discovery-grid {

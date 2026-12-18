@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createBackup } from "./backupArchives";
 import { openJobs, openProfileMenu, selectProfileByName } from "./navigation";
 const headers = { "X-Tally-CSRF": "1" };
 
@@ -223,7 +224,13 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   const stored = (
     await (await page.request.get("/api/settings/scheduling")).json()
   ).find((job: any) => job.key === "metadata");
-  await editor.getByLabel("Cron expression").fill("20 * * * *");
+  const draftCron = stored.schedule === "20 * * * *" ? "25 * * * *" : "20 * * * *";
+  const previewResponse = page.waitForResponse(response =>
+    response.url().endsWith("/api/settings/scheduling/preview") &&
+    response.request().postDataJSON()?.schedule === draftCron && response.ok(),
+  );
+  await editor.getByLabel("Cron expression").fill(draftCron);
+  const previewData = await (await previewResponse).json();
   await editor.getByLabel("Run Metadata sync automatically").setChecked(!stored.enabled);
   await expect(page.getByRole("status")).toContainText(
     stored.enabled ? "Metadata sync disabled" : "Metadata sync enabled",
@@ -236,28 +243,30 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(
     page.getByRole("button", { name: "Save changes", exact: true }),
   ).toBeVisible();
-  await expect(editor.getByLabel("Cron expression")).toHaveValue("20 * * * *");
+  await expect(editor.getByLabel("Cron expression")).toHaveValue(draftCron);
 
-  const fieldsBox = await editor.locator(".schedule-fields").boundingBox();
-  const previewBox = await editor.locator(".schedule-preview").boundingBox();
-  expect(fieldsBox).not.toBeNull();
-  expect(previewBox).not.toBeNull();
-  expect(previewBox!.x).toBeGreaterThan(fieldsBox!.x + fieldsBox!.width);
-  expect(Math.abs(previewBox!.y - fieldsBox!.y)).toBeLessThan(8);
-  const desktopContentWidth = fieldsBox!.width + previewBox!.width;
-  expect(previewBox!.width / desktopContentWidth).toBeGreaterThan(0.32);
-  expect(previewBox!.width / desktopContentWidth).toBeLessThan(0.38);
+  // Read both rectangles in one frame so scrolling cannot skew their relative positions.
+  const layout = () => editor.evaluate(card => {
+    const fields = card.querySelector(".schedule-fields")!.getBoundingClientRect();
+    const preview = card.querySelector(".schedule-preview")!.getBoundingClientRect();
+    return {
+      horizontalGap: preview.left - fields.right,
+      verticalGap: preview.top - fields.bottom,
+      topOffset: Math.abs(preview.top - fields.top),
+      share: preview.width / (fields.width + preview.width),
+    };
+  });
+  const desktop = await layout();
+  expect(desktop.horizontalGap).toBeGreaterThan(0);
+  expect(desktop.topOffset).toBeLessThan(8);
+  expect(desktop.share).toBeGreaterThan(0.32);
+  expect(desktop.share).toBeLessThan(0.38);
   const previewPanel = editor.locator(".schedule-preview");
   await expect(previewPanel.getByText("Cron expression", { exact: true })).toHaveCount(0);
   await expect(previewPanel.getByText("Timezone", { exact: true })).toHaveCount(0);
   await expect(previewPanel).toContainText("Description");
   await expect(previewPanel.getByText("Next 3 times", { exact: true })).toBeVisible();
   await expect(previewPanel).not.toContainText("UTC");
-  const previewResponse = await page.request.post("/api/settings/scheduling/preview", {
-    headers,
-    data: { schedule: "20 * * * *" },
-  });
-  const previewData = await previewResponse.json();
   const expectedFirstRun = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/New_York",
     day: "numeric",
@@ -270,11 +279,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(previewPanel.locator("li").first()).toHaveText(expectedFirstRun);
 
   await page.setViewportSize({ width: 1000, height: 1000 });
-  const stackedFieldsBox = await editor.locator(".schedule-fields").boundingBox();
-  const stackedPreviewBox = await editor.locator(".schedule-preview").boundingBox();
-  expect(stackedFieldsBox).not.toBeNull();
-  expect(stackedPreviewBox).not.toBeNull();
-  expect(stackedPreviewBox!.y).toBeGreaterThan(stackedFieldsBox!.y + stackedFieldsBox!.height);
+  await expect.poll(async () => (await layout()).verticalGap).toBeGreaterThan(0);
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   await page
@@ -284,7 +289,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(page.locator(".has-unsaved-changes")).toHaveCount(0);
   await page.reload();
   await editor.getByRole("button", { name: "Edit schedule" }).click();
-  await expect(editor.getByLabel("Cron expression")).toHaveValue("20 * * * *");
+  await expect(editor.getByLabel("Cron expression")).toHaveValue(draftCron);
   await expect(editor.getByLabel("Run Metadata sync automatically")).toBeChecked({
     checked: !Boolean(stored.enabled),
   });
@@ -331,18 +336,17 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await expect(
     page.getByText("Effective configuration", { exact: true }),
   ).toHaveCount(0);
-  await page.getByLabel("Automatic backups to keep").fill("3");
+  const retention = page.getByLabel("Automatic backups to keep");
+  const newRetention = (await retention.inputValue()) === "3" ? "4" : "3";
+  await retention.fill(newRetention);
   await page
     .getByRole("button", { name: "Save changes", exact: true })
     .click();
   await expect(page.getByRole("status")).toContainText("Backup settings saved");
   await page.reload();
-  await expect(page.getByLabel("Automatic backups to keep")).toHaveValue("3");
-  await page
-    .getByRole("button", { name: "Create manual backup", exact: true })
-    .click();
-  const manualBackup = page.locator(".backup-row").filter({ hasText: "Manual" }).first();
-  await expect(manualBackup).toBeVisible({ timeout: 15_000 });
+  await expect(retention).toHaveValue(newRetention);
+  const manualBackup = await createBackup(page);
+  await expect(manualBackup).toBeVisible();
   const backupDelete = manualBackup.getByRole("button", {
     name: "Delete",
     exact: true,
@@ -372,6 +376,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await download.click();
   const archive = await downloaded;
   expect(archive.suggestedFilename()).toMatch(/\.zip$/);
+  await expect(manualBackup.locator("strong")).toHaveText(archive.suggestedFilename());
   expect(await archive.failure()).toBeNull();
   await page.screenshot({
     path: "../docs/screenshots/backup-settings.png",
@@ -384,15 +389,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
     .filter({ has: page.getByRole("heading", { name: "Automatic backup", exact: true }) });
   await expect(backupJob).toContainText("Creates and verifies a local backup of Tally data and settings.");
   await expect(backupJob.getByText(/Schedule ·/)).toHaveCount(0);
-  await backupJob.getByRole("button", { name: "Run now", exact: true }).click();
-  await expect
-    .poll(async () => {
-      const data = await (await page.request.get("/api/backups")).json();
-      return data.records.some((record: any) => record.kind === "auto");
-    }, { timeout: 15_000 })
-    .toBe(true);
-  await page.goto("/settings/maintenance/backups");
-  await expect(page.locator(".backup-row").filter({ hasText: "Automatic" }).first()).toBeVisible();
+  await expect(await createBackup(page, backupJob)).toBeVisible();
 
   const bell = page.getByRole("button", { name: /^Notifications/ });
   await expect(bell).toHaveAccessibleName(/unread/);
@@ -436,7 +433,7 @@ test("header navigation, persistent inbox, compact schedules, and downloadable b
   await page
     .getByRole("textbox", { name: "Search logs" })
     .fill("metadata schedule");
-  await expect(page.locator(".activity-list")).toContainText("20 * * * *");
+  await expect(page.locator(".activity-list")).toContainText(draftCron);
 });
 
 test("calendar combines season releases, groups horizon dates, and expands every show", async ({

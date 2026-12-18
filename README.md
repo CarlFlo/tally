@@ -72,7 +72,7 @@ To remove a saved credential, select **Reset** next to that provider's **Test co
 - Use the **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
 - Use a **project API key** from [Fanart.tv](https://fanart.tv/get-an-api-key/).
 
-Calendar alternates between configured artwork services on successive passes through your shows. It checks the second service only if the first has no suitable background or the image fails to load. Posters use TMDB first, then Fanart.tv. TVmaze provides fallback artwork when no preferred source is available. You can use Tally without adding keys. These credentials apply to every profile and are included in database backups. Leave a saved field blank to keep it or use its clear checkbox to remove it.
+Calendar alternates the first choice between TMDB and Fanart.tv across shows and switches the first choice for each show on the next pass. It checks the second service only if the first has no suitable background or the image fails to load. Posters use TMDB first, then Fanart.tv. TVmaze provides fallback artwork when no preferred source is available. You can use Tally without adding keys. These credentials apply to every profile and are included in database backups. Leave a saved field blank to keep it or use its clear checkbox to remove it.
 
 Select **Test credentials** beside either field to check it without saving. Leave the field blank to test its saved value. A failed connection may prevent verification even when the credential is valid.
 

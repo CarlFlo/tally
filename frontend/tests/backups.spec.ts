@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createBackup } from "./backupArchives";
 import { selectProfileByName } from "./navigation";
 
 const headers = { "X-Tally-CSRF": "1" };
@@ -10,10 +11,7 @@ test("backup archives restore relationships/preferences and delete without fake 
 
   const keep = page.getByLabel("Automatic backups to keep");
   const originalKeep = await keep.inputValue();
-  await page
-    .getByRole("button", { name: "Create manual backup", exact: true })
-    .click();
-  const row = page.locator(".backup-row").filter({ hasText: "Manual" }).first();
+  const row = await createBackup(page);
   await expect(row.getByRole("button", { name: "Restore", exact: true })).toBeVisible({
     timeout: 15_000,
   });

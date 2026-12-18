@@ -9,6 +9,27 @@ import (
 	"time"
 )
 
+func waitForSharedCallers(t *testing.T, c *Coordinator, count int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		c.flightMu.Lock()
+		waiters := 0
+		for _, f := range c.flights {
+			waiters += f.waiters
+		}
+		joined := len(c.flights) == 1 && waiters == count
+		c.flightMu.Unlock()
+		if joined {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("expected %d callers on one shared request, saw %d callers", count, waiters)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
 func TestSharedRequestCancelsAfterLastWaiter(t *testing.T) {
 	c := control(t)
 	started, stopped := make(chan struct{}), make(chan struct{})
@@ -32,22 +53,7 @@ func TestSharedRequestCancelsAfterLastWaiter(t *testing.T) {
 	defer cancelSecond()
 	other := make(chan error, 1)
 	go func() { _, err := c.Do(second, req); other <- err }()
-	deadline := time.Now().Add(time.Second)
-	for {
-		c.flightMu.Lock()
-		joined := false
-		for _, f := range c.flights {
-			joined = f.waiters == 2
-		}
-		c.flightMu.Unlock()
-		if joined {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("second waiter did not join")
-		}
-		time.Sleep(time.Millisecond)
-	}
+	waitForSharedCallers(t, c, 2)
 	cancel()
 	if err := <-done; !errors.Is(err, context.Canceled) {
 		t.Fatalf("first caller: %v", err)

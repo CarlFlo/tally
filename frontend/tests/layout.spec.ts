@@ -71,6 +71,7 @@ test("shared page headers align and scrollbars do not move content", async ({
       "/settings/integrations/artwork",
       "/settings/integrations/notifications",
       "/settings/administration/debug",
+      "/settings/administration/about",
       "/settings/maintenance/backups",
       "/settings/administration/profiles",
       "/settings/operations/jobs",
@@ -104,7 +105,7 @@ test("shared page headers align and scrollbars do not move content", async ({
           expect(box.x + box.width).toBeLessThan(content.x);
         }
         await expect(nav.getByRole("group")).toHaveCount(admin ? 4 : 0);
-        await expect(nav.getByRole("link")).toHaveCount(admin ? 10 : 5);
+        await expect(nav.getByRole("link")).toHaveCount(admin ? 11 : 5);
         const current = nav.locator('a[aria-current="page"]');
         await expect(current).toHaveAttribute("href", path);
         await expect(section).toHaveText(await current.innerText());
